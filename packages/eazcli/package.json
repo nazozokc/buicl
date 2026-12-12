@@ -18,7 +18,8 @@
   "exports": {
     ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
     "./testing": { "types": "./dist/testing.d.ts", "import": "./dist/testing.js" },
-    "./config": { "types": "./dist/config.d.ts", "import": "./dist/config.js" }
+    "./config": { "types": "./dist/config.d.ts", "import": "./dist/config.js" },
+    "./prompt": { "types": "./dist/prompt.d.ts", "import": "./dist/prompt.js" }
   },
   "files": ["dist", "README.md", "LICENSE"],
   "scripts": {

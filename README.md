@@ -109,7 +109,7 @@ interface CliConfig {
 }
 ```
 
-返り値の `Cli` は `run(argv?, { io? })` と `help(path?, { color? })` を持つ。
+返り値の `Cli` は `run(argv?, { io? })`、`help(path?, { color? })`、`completion(shell)` を持つ。
 
 ### `command(declaration)`
 
@@ -170,6 +170,53 @@ interface RunContext<A> {
 }
 ```
 
+### シェル補完
+
+`cli.completion(shell)` は bash / zsh / fish 向けの補完スクリプトを返す。スクリプトを標準出力に出して、各シェルの起動設定から読み込める。
+
+```sh
+# bash（例: ~/.bashrc）
+eval "$(my-cli completion bash)"
+# zsh は生成結果を補完ディレクトリに保存して compinit から読み込む
+my-cli completion zsh > ~/.zsh/completions/_my-cli
+```
+
+コマンド内からは `RunContext.completion(shell)` を利用できる。`fish` を含む対応シェル名は `SUPPORTED_SHELLS` と `Shell` 型で公開する。
+
+### JSON / XDG 設定
+
+設定ローダは `eazcli/config` サブパスから読み込むため、設定を使わない CLI ではファイルシステム API をロードしない。既定では `$XDG_CONFIG_HOME/<app>/config.json`（未設定なら `~/.config/<app>/config.json`）を読み、ファイルがなければ `defaults` を返す。明示した `file` は存在必須で、相対パスは `cwd` 基準。JSON の不正や読み込み失敗は `ConfigError`。
+
+```ts
+import { loadConfig } from "eazcli/config";
+
+const { data, path } = loadConfig({
+  app: "my-cli",
+  defaults: { color: "auto", limit: 20 },
+  validate(value) {
+    // アプリ固有の検証を行い、型を絞り込む
+    if (typeof value !== "object" || value === null) throw new Error("expected an object");
+    return value as { color: string; limit: number };
+  },
+});
+```
+
+`findUp(name, from?)` は祖先ディレクトリを探す独立したユーティリティであり、`loadConfig` の自動検索には使われない。
+
+### 対話プロンプト
+
+`eazcli/prompt` は Node.js の `readline` を使った `text` / `confirm` / `select` を提供する。TTY は必須ではなく、標準入力・標準出力のほか、テストなどでストリームを差し替えられる。入力終了や Ctrl-C は `PromptCancelledError` になる。
+
+```ts
+import { confirm, select, text } from "eazcli/prompt";
+
+const name = await text("名前", { default: "Ada" });
+const proceed = await confirm("続けますか？"); // 既定は No
+const mode = await select("モード", ["fast", "safe"] as const); // "fast" | "safe"
+```
+
+`text` の `validate` は問題があればエラーメッセージを返し、再入力を促す。`select` も範囲外の番号では再入力を促す。
+
 ## パース規則
 
 | 書き方              | 意味                                                 |
@@ -214,9 +261,8 @@ expect(capture.stdout()).toBe("hello world\n");
 ## 設計方針
 
 - **プラグイン機構は持たない。** 拡張点はフックだけ。依存グラフを浅く保つため
-- **`process` に触れるのは `createIO()` と `main()` だけ。** それ以外は純関数
-- **設定ファイル・対話プロンプト・シェル補完は v0.1 の範囲外。** 設定は `ctx.io.env` と自前のローダで扱う
-- **YAML/TOML パーサは同梱しない。** 「ゼロ依存」と両立しないため
+- **`process` に触れるのは `createIO()` と `main()` だけ。** それ以外は純関数（設定ローダは明示的なサブパス API）
+- **JSON 設定は `eazcli/config` に分離。** YAML/TOML パーサは「ゼロ依存」と両立しないため同梱しない
 - **定義時の検証を優先する。** 実行して初めて分かる誤りを減らす
 
 ## 開発
@@ -231,8 +277,8 @@ node examples/otenki.ts --help   # 同梱サンプル
 
 ## ロードマップ
 
-- v0.2 — シェル補完の生成（bash / zsh / fish）、JSON + XDG の設定ローダ
-- v0.3 — `node:readline` ベースのプロンプト（text / confirm / select）
+- v0.2 — ✅ シェル補完の生成（bash / zsh / fish）、JSON + XDG の設定ローダ
+- v0.3 — ✅ `node:readline` ベースのプロンプト（text / confirm / select）
 - それ以降 — 共通オプション（`cli.args`）の型付き合成、manpage 生成
 
 ## ライセンス

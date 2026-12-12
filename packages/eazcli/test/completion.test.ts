@@ -132,7 +132,7 @@ describe("api", () => {
     });
 
     const capture = captureIO();
-    const code = await script.run(["completion", "fish"], { io: capture.io });
+    const code = await script.run(["completion", "--shell", "fish"], { io: capture.io });
     expect(code).toBe(0);
     expect(capture.stdout()).toContain("complete -c demo");
   });
