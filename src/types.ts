@@ -1,0 +1,221 @@
+/**
+ * The public type surface: argument specifications, command declarations and
+ * everything a `run` function receives.
+ *
+ * A spec is a plain object. The builders in `arg.ts` return these shapes, so a
+ * spec written by hand and one written with a builder are interchangeable —
+ * serialisability is the point, not an accident.
+ */
+
+/** Discriminant of every argument specification. */
+export type ArgKind = "string" | "number" | "boolean" | "positional";
+
+/** Shared fields of every argument specification. */
+interface ArgBase {
+  readonly description?: string;
+}
+
+/** A `--name <value>` option whose value stays a string. */
+export interface StringArg extends ArgBase {
+  readonly kind: "string";
+  readonly short?: string;
+  readonly multiple?: boolean;
+  readonly required?: boolean;
+  readonly default?: string;
+  readonly choices?: readonly string[];
+}
+
+/** A `--name <value>` option coerced to a finite number. */
+export interface NumberArg extends ArgBase {
+  readonly kind: "number";
+  readonly short?: string;
+  readonly multiple?: boolean;
+  readonly required?: boolean;
+  readonly default?: number;
+  readonly min?: number;
+  readonly max?: number;
+}
+
+/** A `--name` switch. `negatable` (default `true`) enables `--no-name`. */
+export interface BooleanArg extends ArgBase {
+  readonly kind: "boolean";
+  readonly short?: string;
+  readonly required?: boolean;
+  readonly default?: boolean;
+  readonly negatable?: boolean;
+}
+
+/** A bare value such as `<file>`; `multiple` turns it into `<file...>`. */
+export interface PositionalArg extends ArgBase {
+  readonly kind: "positional";
+  readonly required?: boolean;
+  readonly multiple?: boolean;
+  readonly default?: string;
+}
+
+/** Any option, i.e. an argument spelled with dashes. */
+export type OptionArg = StringArg | NumberArg | BooleanArg;
+
+/** Any argument specification. */
+export type Arg = OptionArg | PositionalArg;
+
+/** A named table of argument specifications. */
+export type Args = Record<string, Arg>;
+
+/** The value a single specification produces. */
+export type ArgValue<S extends Arg> = S extends { readonly kind: "boolean" }
+  ? boolean
+  : S extends { readonly kind: "number" }
+    ? WithMany<S, number>
+    : S extends { readonly kind: "string" }
+      ? WithMany<S, StringChoice<S>>
+      : S extends { readonly kind: "positional" }
+        ? WithMany<S, string>
+        : never;
+
+type WithMany<S, V> = S extends { readonly multiple: true } ? V[] : V;
+
+/** Literal union of `choices`, or `string` when the spec has none. */
+type StringChoice<S> = S extends { readonly choices: readonly (infer C)[] } ? C : string;
+
+/**
+ * Whether a value is always present in `values`.
+ *
+ * Positionals always are (a repeated one is at least `[]`), and so are options
+ * carrying a `default` or marked `required`. Everything else is optional.
+ */
+export type IsPresent<S extends Arg> = S extends { readonly kind: "positional" }
+  ? S extends { readonly multiple: true }
+    ? true
+    : S extends { readonly default: unknown }
+      ? true
+      : S extends { readonly required: false }
+        ? false
+        : true
+  : S extends { readonly required: true }
+    ? true
+    : S extends { readonly default: unknown }
+      ? true
+      : false;
+
+type Prettify<T> = { [K in keyof T]: T[K] } & {};
+
+/** The `values` object produced from an argument table. */
+export type Values<A extends Args> = Prettify<
+  { [K in keyof A as IsPresent<A[K]> extends true ? K : never]: ArgValue<A[K]> } & {
+    [K in keyof A as IsPresent<A[K]> extends true ? never : K]?: ArgValue<A[K]>;
+  }
+>;
+
+/** Shells with a generated completion script. */
+export type Shell = "bash" | "zsh" | "fish";
+
+/** Everything the toolkit itself needs to talk to the outside world. */
+export interface IO {
+  /** Write to standard output, newline included by the caller. */
+  stdout(text: string): void;
+  /** Write to standard error, newline included by the caller. */
+  stderr(text: string): void;
+  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly isTTY: boolean;
+  readonly color: boolean;
+}
+
+/** Identity of the CLI, handed to every run function. */
+export interface CliInfo {
+  readonly name: string;
+  readonly version?: string;
+  readonly description?: string;
+}
+
+/** What a command's `run` function receives. */
+export interface RunContext<A extends Args = Args> {
+  /** Parsed and validated values, keyed by the spec names. */
+  readonly values: Values<A>;
+  /** Positional tokens the declared arguments did not claim. */
+  readonly positionals: readonly string[];
+  /** Tokens after `--`, untouched. */
+  readonly rest: readonly string[];
+  /** Resolved command path, e.g. `["tag", "rename"]`; empty for the root. */
+  readonly path: readonly string[];
+  readonly io: IO;
+  readonly cli: CliInfo;
+  /** Render a completion script for this CLI. Pure; safe to call at runtime. */
+  readonly completion: (shell: Shell) => string;
+}
+
+/** What a `run` function may return; a number becomes the exit code. */
+// biome-ignore lint/suspicious/noConfusingVoidType: a command that returns nothing is allowed
+export type CommandResult = void | number | Promise<void | number>;
+
+/**
+ * A registered command, with its argument types erased.
+ *
+ * Registration cannot keep `A` without making the command map unusable, so the
+ * erased shape is what the tree stores. `CommandDeclaration` is the typed form
+ * `command()` accepts; the cast lives there and nowhere else.
+ */
+export interface Command {
+  readonly description?: string;
+  readonly args?: Args;
+  /** Extra names that resolve to this command. */
+  readonly aliases?: readonly string[];
+  readonly commands?: CommandMap;
+  /** Keep the command out of the help listing. */
+  readonly hidden?: boolean;
+  /** Examples shown in the command help, as `[invocation, description]`. */
+  readonly examples?: readonly (readonly [string, string])[];
+  readonly run?: (ctx: RunContext) => CommandResult;
+}
+
+/** A command declaration with typed arguments, as accepted by `command()`. */
+export interface CommandDeclaration<A extends Args = Args> extends Omit<Command, "args" | "run"> {
+  readonly args?: A;
+  readonly run?: (ctx: RunContext<A>) => CommandResult;
+}
+
+/** A name-to-command table. */
+export type CommandMap = Readonly<Record<string, Command>>;
+
+/** Lifecycle hooks around a single invocation. */
+export interface Hooks {
+  readonly beforeRun?: (ctx: RunContext<Args>) => void | Promise<void>;
+  readonly afterRun?: (ctx: RunContext<Args>) => void | Promise<void>;
+  /** Return an exit code to replace the default error report. */
+  readonly onError?: (error: unknown, io: IO) => number | undefined | Promise<number | undefined>;
+}
+
+/** The declaration handed to `defineCli`. */
+export interface CliConfig {
+  readonly name: string;
+  readonly version?: string;
+  readonly description?: string;
+  readonly commands?: CommandMap;
+  readonly hooks?: Hooks;
+  /** Extra lines printed at the bottom of the root help. */
+  readonly footer?: readonly string[];
+}
+
+/** A defined CLI. */
+export interface Cli {
+  readonly name: string;
+  readonly version?: string;
+  readonly description?: string;
+  /** Run one invocation and resolve to its exit code. Never calls `process.exit`. */
+  run(argv?: readonly string[], options?: RunOptions): Promise<number>;
+  /** Render help for a command path as a plain string. */
+  help(path?: readonly string[], options?: HelpOptions): string;
+  /** Render a completion script for the given shell. */
+  completion(shell: Shell): string;
+}
+
+/** Options for `Cli.run`. */
+export interface RunOptions {
+  readonly io?: Partial<IO>;
+}
+
+/** Options for `Cli.help`. */
+export interface HelpOptions {
+  /** Force ANSI styling on or off; defaults to off. */
+  readonly color?: boolean;
+}

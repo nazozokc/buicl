@@ -1,0 +1,38 @@
+/** Small helpers shared by the parser, the help renderer and the CLI builder. */
+
+import type { Arg, OptionArg, PositionalArg } from "./types.ts";
+
+/** `dryRun` → `dry-run`: the flag spelling of a spec key. */
+export const kebab = (name: string): string =>
+  name.replace(/[A-Z]/g, (character) => `-${character.toLowerCase()}`);
+
+/** Narrow a spec to a positional one. */
+export const isPositional = (spec: Arg): spec is PositionalArg => spec.kind === "positional";
+
+/** Narrow a spec to an option one. */
+export const isOption = (spec: Arg): spec is OptionArg => spec.kind !== "positional";
+
+/** True when an option may repeat. Booleans never do. */
+export const isRepeated = (spec: OptionArg): boolean =>
+  spec.kind !== "boolean" && spec.multiple === true;
+
+/** `--flag` or `-f, --flag`, the label used in help listings. */
+export const flagLabel = (key: string, spec: OptionArg): string => {
+  const long = `--${kebab(key)}`;
+  return spec.short === undefined ? long : `-${spec.short}, ${long}`;
+};
+
+/**
+ * Remove control characters from text that came from outside (argv, a config
+ * file, an API response) before it reaches a terminal.
+ */
+export const sanitize = (text: string): string =>
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: stripping them is the point
+  text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
+
+/**
+ * True when a token can be consumed as an option value: anything that does not
+ * look like a flag, plus negative numbers so `--lat -33.86` keeps working.
+ */
+export const isValueLike = (token: string): boolean =>
+  token === "-" || !token.startsWith("-") || /^-\d/.test(token);

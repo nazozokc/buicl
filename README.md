@@ -1,0 +1,240 @@
+# eazcli
+
+ゼロ依存・型安全な CLI ツールキット。コマンドツリーを一度宣言すれば、パース・検証・ヘルプ・終了コードはすべてその宣言から導出される。
+
+```ts
+import { arg, command, defineCli, main } from "eazcli";
+
+const cli = defineCli({
+  name: "greet",
+  version: "0.1.0",
+  description: "greet someone",
+  commands: {
+    hello: command({
+      description: "greet one person",
+      args: {
+        name: arg.positional({ description: "who to greet" }),
+        loud: arg.boolean({ short: "l", description: "shout" }),
+      },
+      run: ({ values, io }) => {
+        const greeting = `hello ${values.name}`;
+        io.stdout(`${values.loud === true ? greeting.toUpperCase() : greeting}\n`);
+      },
+    }),
+  },
+});
+
+await main(cli);
+```
+
+```console
+$ greet hello world
+hello world
+$ greet hello world -l
+HELLO WORLD
+$ greet hello
+✗ missing required argument '<name>'
+Run `greet help` for usage.
+```
+
+## 特徴
+
+- **ランタイム依存ゼロ** — Node 標準のみ。`node:util` の `parseArgs` も使わない（サブコマンド・短オプション束・`--no-x` を扱えないため）
+- **宣言が唯一の真実** — 型推論・パース・検証・ヘルプが同じ宣言から出る
+- **`run()` は終了コードを返すだけ** — `process.exit` を呼ばない。テストにモックが要らない
+- **ヘルプは純関数** — `cli.help()` が文字列を返すので、テスト・ドキュメント生成・manpage 生成に使い回せる
+- **定義時に落ちる** — short 重複、予約名、`required` と `default` の矛盾、可変長位置引数の位置などは `import` 時点で例外
+- **日本語と絵文字の幅を測る** — East Asian Width と結合文字を自前実装。`padEnd` による列ズレがない
+
+## インストール
+
+```sh
+pnpm add eazcli
+```
+
+Node 22 以上。ESM のみ。
+
+## クイックスタート
+
+```ts
+import { arg, command, defineCli, main } from "eazcli";
+
+const cli = defineCli({
+  name: "notes",
+  version: "1.0.0",
+  description: "keep notes from the terminal",
+  commands: {
+    add: command({
+      description: "add a note",
+      args: {
+        text: arg.positional({ description: "note body" }),
+        tags: arg.string({ short: "t", multiple: true, description: "tag, repeatable" }),
+        mode: arg.oneOf(["append", "replace"], { default: "append", description: "write mode" }),
+      },
+      run: ({ values, io }) => {
+        // values.tags: string[] | undefined
+        // values.mode: "append" | "replace"
+        io.stdout(`saved ${values.text} (${values.mode})\n`);
+      },
+    }),
+    list: command({
+      description: "list notes",
+      args: { limit: arg.number({ short: "n", min: 1, max: 500 }) },
+      run: ({ values, io }) => {
+        io.stdout(`${values.limit ?? 20} notes\n`);
+      },
+    }),
+  },
+});
+
+await main(cli);
+```
+
+## API
+
+### `defineCli(config)`
+
+```ts
+interface CliConfig {
+  name: string;
+  version?: string;
+  description?: string;
+  commands?: Record<string, Command>;
+  hooks?: {
+    beforeRun?: (ctx: RunContext) => void | Promise<void>;
+    afterRun?: (ctx: RunContext) => void | Promise<void>;
+    onError?: (error: unknown, io: IO) => number | undefined | Promise<number | undefined>;
+  };
+  footer?: readonly string[]; // ルートヘルプの末尾に出す行
+}
+```
+
+返り値の `Cli` は `run(argv?, { io? })` と `help(path?, { color? })` を持つ。
+
+### `command(declaration)`
+
+```ts
+interface CommandDeclaration<A> {
+  description?: string;
+  args?: A;
+  aliases?: readonly string[]; // 別名。パスは正規名に解決される
+  commands?: Record<string, Command>; // ネストしたサブコマンド
+  hidden?: boolean; // ヘルプ一覧に出さない
+  examples?: readonly (readonly [string, string])[]; // [実行例, 説明]
+  run?: (ctx: RunContext<A>) => void | number | Promise<void | number>;
+}
+```
+
+`run` が数値を返すと、それがそのまま終了コードになる。
+
+### 引数ビルダー
+
+| ビルダー                          | 値の型                          | CLI 表記                   |
+| --------------------------------- | ------------------------------- | -------------------------- |
+| `arg.string({...})`               | `string` / `string[]`           | `--name <value>`           |
+| `arg.number({...})`               | `number` / `number[]`           | `--name <value>`（数値検証） |
+| `arg.boolean({...})`              | `boolean`                       | `--name` / `--no-name`     |
+| `arg.oneOf([...], {...})`         | `"a" \| "b"`                    | `--name <value>`（列挙検証） |
+| `arg.positional({...})`           | `string` / `string[]`           | `<file>` / `[<file>...]`   |
+
+共通オプション: `description`、`short`、`multiple`、`required`、`default`。
+`number` は `min` / `max`、`oneOf` は `choices` を持つ。`boolean` は `negatable: false` で `--no-` を禁止できる。
+
+キーは **camelCase**、フラグは **kebab-case** に自動変換される（`dryRun` → `--dry-run`）。
+
+### `Values<typeof args>`
+
+```ts
+const args = {
+  file: arg.positional(),                          // 必須 → string
+  out: arg.string(),                               // 任意 → string | undefined
+  port: arg.number({ default: 8080 }),             // → number
+  mode: arg.oneOf(["dev", "prod"], { default: "dev" }), // → "dev" | "prod"
+  tags: arg.string({ multiple: true }),            // → string[] | undefined
+  rest: arg.positional({ multiple: true }),        // → string[]
+};
+```
+
+`default` があれば出力型から `undefined` が消える。位置引数は `required: false` のときだけ任意になる。
+
+### `RunContext`
+
+```ts
+interface RunContext<A> {
+  values: Values<A>;        // 宣言から推論された値
+  positionals: string[];    // 宣言していない残りの位置引数
+  rest: string[];           // `--` 以降
+  path: string[];           // 例: ["tag", "add"]
+  io: IO;                   // stdout/stderr/env/color
+  cli: { name; version?; description? };
+}
+```
+
+## パース規則
+
+| 書き方              | 意味                                                 |
+| ------------------- | ---------------------------------------------------- |
+| `--name value`      | 値を取る（次のトークンがフラグ形でなければ消費）     |
+| `--name=value`      | 値を取る（空文字も有効）                             |
+| `--no-name`         | boolean を `false` に（`negatable: false` なら拒否） |
+| `-n value`          | 短オプション                                         |
+| `-n=value`          | 短オプション + インライン値                          |
+| `-nvalue`           | 値を取る短オプションの密着値                         |
+| `-abc`              | boolean の束。値必須オプションは最後に置ける         |
+| `-33.86`            | 既知の short でなければ位置引数（負の緯度など）      |
+| `--`                | 以降はすべて `rest`                                  |
+
+未知のフラグは Levenshtein 距離で候補を提示する。
+
+## エラーと終了コード
+
+| 種類                                       | 終了コード |
+| ------------------------------------------ | ---------- |
+| 成功                                       | 0          |
+| `UsageError`（呼び方の誤り）               | 2          |
+| それ以外の例外                             | 1          |
+| `--help` / `--version` / `help <command>`  | 0          |
+
+`UsageError` に `hint` を渡すと、メッセージの下にそのまま表示される。`onError` フックを定義すると、報告と終了コードを丸ごと差し替えられる。
+
+## テスト
+
+`eazcli/testing` の `captureIO()` を渡すだけで、`process` に触れずに統合テストが書ける。
+
+```ts
+import { captureIO } from "eazcli/testing";
+
+const capture = captureIO();
+const code = await cli.run(["hello", "world"], { io: capture.io });
+
+expect(code).toBe(0);
+expect(capture.stdout()).toBe("hello world\n");
+```
+
+## 設計方針
+
+- **プラグイン機構は持たない。** 拡張点はフックだけ。依存グラフを浅く保つため
+- **`process` に触れるのは `createIO()` と `main()` だけ。** それ以外は純関数
+- **設定ファイル・対話プロンプト・シェル補完は v0.1 の範囲外。** 設定は `ctx.io.env` と自前のローダで扱う
+- **YAML/TOML パーサは同梱しない。** 「ゼロ依存」と両立しないため
+- **定義時の検証を優先する。** 実行して初めて分かる誤りを減らす
+
+## 開発
+
+```sh
+pnpm typecheck   # tsc --noEmit
+pnpm test        # vitest
+pnpm lint        # biome
+pnpm build       # tsdown (ESM + d.ts)
+node examples/otenki.ts --help   # 同梱サンプル
+```
+
+## ロードマップ
+
+- v0.2 — シェル補完の生成（bash / zsh / fish）、JSON + XDG の設定ローダ
+- v0.3 — `node:readline` ベースのプロンプト（text / confirm / select）
+- それ以降 — 共通オプション（`cli.args`）の型付き合成、manpage 生成
+
+## ライセンス
+
+MIT

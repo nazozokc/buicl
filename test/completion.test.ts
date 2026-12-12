@@ -1,0 +1,139 @@
+import { spawnSync } from "node:child_process";
+import { describe, expect, it } from "vitest";
+import { arg } from "../src/arg.ts";
+import { defineCli } from "../src/cli.ts";
+import { command } from "../src/command.ts";
+import { SUPPORTED_SHELLS } from "../src/completion.ts";
+import { UsageError } from "../src/errors.ts";
+import { captureIO } from "../src/testing.ts";
+import type { Shell } from "../src/types.ts";
+
+const cli = defineCli({
+  name: "demo",
+  version: "1.0.0",
+  commands: {
+    hello: command({
+      description: "say hello",
+      args: {
+        name: arg.positional(),
+        loud: arg.boolean({ short: "l", description: "shout" }),
+        mode: arg.oneOf(["dev", "prod"], { description: "runtime mode" }),
+      },
+      run: () => {},
+    }),
+    tag: command({
+      description: "manage tags",
+      commands: {
+        add: command({ description: "add a tag", run: () => {} }),
+        rename: command({ description: "rename a tag", aliases: ["mv"], run: () => {} }),
+      },
+    }),
+  },
+});
+
+const bash = cli.completion("bash");
+
+describe("bash", () => {
+  it("registers a completion function", () => {
+    expect(bash).toContain("_demo() {");
+    expect(bash).toContain("complete -F _demo demo");
+  });
+
+  it("completes root commands and builtins", () => {
+    expect(bash).toMatch(/""\) COMPREPLY=.*compgen -W "hello tag help --help --version"/);
+  });
+
+  it("walks into a subcommand", () => {
+    expect(bash).toContain('":hello") path="hello"');
+    expect(bash).toContain('"tag:add") path="tag add"');
+  });
+
+  it("resolves aliases to the canonical path", () => {
+    expect(bash).toContain('"tag:mv") path="tag rename"');
+  });
+
+  it("offers negated booleans", () => {
+    expect(bash).toContain("--no-loud");
+  });
+
+  it("is valid bash syntax", () => {
+    const result = spawnSync("bash", ["-n"], { input: bash, encoding: "utf8" });
+    if (result.error !== undefined) return;
+    expect(result.status).toBe(0);
+  });
+});
+
+describe("zsh", () => {
+  const zsh = cli.completion("zsh");
+
+  it("declares the compdef header", () => {
+    expect(zsh.startsWith("#compdef demo")).toBe(true);
+  });
+
+  it("describes commands with _describe", () => {
+    expect(zsh).toContain("_describe -t commands");
+    expect(zsh).toContain("'hello:say hello'");
+  });
+
+  it("walks into a nested command", () => {
+    expect(zsh).toContain('"tag:add") path="tag add"');
+  });
+
+  it("describes options", () => {
+    expect(zsh).toContain("'--loud:shout'");
+  });
+});
+
+describe("fish", () => {
+  const fish = cli.completion("fish");
+
+  it("disables file completion only without positionals", () => {
+    // `hello` takes a positional, so file completion must stay on.
+    expect(fish).not.toContain("complete -c demo -f");
+  });
+
+  it("completes root commands", () => {
+    expect(fish).toContain("-n '__fish_use_subcommand' -a 'hello' -d 'say hello'");
+  });
+
+  it("scopes options to their command", () => {
+    expect(fish).toContain("-n '__fish_seen_subcommand_from hello' -l loud -s l -d 'shout'");
+  });
+
+  it("marks value-taking options", () => {
+    expect(fish).toContain("-l mode -r -a 'dev prod' -d 'runtime mode'");
+  });
+
+  it("lists aliases", () => {
+    expect(fish).toContain("-a 'mv' -d 'rename a tag'");
+  });
+});
+
+describe("api", () => {
+  it("supports every advertised shell", () => {
+    for (const shell of SUPPORTED_SHELLS) {
+      expect(cli.completion(shell)).toContain("demo");
+    }
+  });
+
+  it("rejects an unknown shell", () => {
+    expect(() => cli.completion("nushell" as Shell)).toThrow(UsageError);
+  });
+
+  it("is reachable from a command through the context", async () => {
+    const script = defineCli({
+      name: "demo",
+      commands: {
+        completion: command({
+          args: { shell: arg.oneOf(["bash", "zsh", "fish"], { required: true }) },
+          run: ({ values, io, completion }) => io.stdout(completion(values.shell)),
+        }),
+      },
+    });
+
+    const capture = captureIO();
+    const code = await script.run(["completion", "fish"], { io: capture.io });
+    expect(code).toBe(0);
+    expect(capture.stdout()).toContain("complete -c demo");
+  });
+});

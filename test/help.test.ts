@@ -1,0 +1,147 @@
+import { describe, expect, it } from "vitest";
+import { arg } from "../src/arg.ts";
+import { defineCli } from "../src/cli.ts";
+import { command } from "../src/command.ts";
+
+const cli = defineCli({
+  name: "demo",
+  version: "1.0.0",
+  description: "demo cli",
+  commands: {
+    hello: command({
+      description: "say hello",
+      args: {
+        name: arg.positional({ description: "who to greet" }),
+        loud: arg.boolean({ short: "l", description: "shout" }),
+        mode: arg.oneOf(["dev", "prod"], {
+          short: "m",
+          default: "dev",
+          description: "runtime mode",
+        }),
+      },
+      examples: [["demo hello world", "greet the world"]],
+      run: () => {},
+    }),
+    tag: command({
+      description: "manage tags",
+      commands: {
+        add: command({ description: "add a tag", run: () => {} }),
+        rename: command({ description: "rename a tag", aliases: ["mv"], run: () => {} }),
+      },
+    }),
+    secret: command({ description: "hidden", hidden: true, run: () => {} }),
+  },
+  footer: ["Docs: https://example.com"],
+});
+
+describe("root help", () => {
+  const help = cli.help();
+
+  it("shows the name and version", () => {
+    expect(help).toContain("demo v1.0.0");
+  });
+
+  it("shows the description", () => {
+    expect(help).toContain("demo cli");
+  });
+
+  it("shows the usage line", () => {
+    expect(help).toContain("USAGE:");
+    expect(help).toContain("  demo <command> [options]");
+  });
+
+  it("lists visible commands and skips hidden ones", () => {
+    expect(help).toContain("hello");
+    expect(help).toContain("tag");
+    expect(help).not.toContain("secret");
+  });
+
+  it("lists the help command once", () => {
+    expect(help.match(/^ {2}help /gmu)?.length).toBe(1);
+  });
+
+  it("lists the builtin options", () => {
+    expect(help).toContain("-h, --help");
+    expect(help).toContain("-V, --version");
+  });
+
+  it("prints the footer and the follow-up hint", () => {
+    expect(help).toContain("Docs: https://example.com");
+    expect(help).toContain("Run `demo help <command>` for a command's options.");
+  });
+
+  it("aligns descriptions in one column", () => {
+    const lines = help.split("\n").filter((line) => line.startsWith("  ") && line.includes("say"));
+    expect(lines).toHaveLength(1);
+  });
+});
+
+describe("command help", () => {
+  const help = cli.help(["hello"]);
+
+  it("titles with the command path", () => {
+    expect(help.split("\n")[0]).toBe("demo hello");
+  });
+
+  it("shows the description", () => {
+    expect(help).toContain("say hello");
+  });
+
+  it("shows positional symbols in usage", () => {
+    expect(help).toContain("demo hello <name> [options]");
+  });
+
+  it("shows arguments", () => {
+    expect(help).toContain("ARGUMENTS:");
+    expect(help).toContain("who to greet");
+  });
+
+  it("shows options with their short form", () => {
+    expect(help).toContain("-l, --loud");
+    expect(help).toContain("-m, --mode");
+  });
+
+  it("shows examples", () => {
+    expect(help).toContain("EXAMPLES:");
+    expect(help).toContain("demo hello world");
+  });
+});
+
+describe("group help", () => {
+  const help = cli.help(["tag"]);
+
+  it("shows subcommands", () => {
+    expect(help).toContain("add a tag");
+    expect(help).toContain("rename a tag");
+  });
+
+  it("shows a command usage line", () => {
+    expect(help).toContain("demo tag <command> [options]");
+  });
+
+  it("does not list the aliases as separate commands", () => {
+    expect(help.match(/^ {2}mv /gmu)).toBeNull();
+  });
+});
+
+describe("aliases", () => {
+  it("resolves an alias path", () => {
+    expect(cli.help(["tag", "mv"])).toContain("rename a tag");
+  });
+});
+
+describe("errors", () => {
+  it("rejects an unknown path", () => {
+    expect(() => cli.help(["nope"])).toThrow(/unknown command 'nope'/);
+  });
+});
+
+describe("colour", () => {
+  it("is off by default", () => {
+    expect(cli.help()).not.toContain("\u001b[");
+  });
+
+  it("can be turned on", () => {
+    expect(cli.help([], { color: true })).toContain("\u001b[");
+  });
+});

@@ -1,0 +1,203 @@
+import { describe, expect, it } from "vitest";
+import { arg } from "../src/arg.ts";
+import { defineCli } from "../src/cli.ts";
+import { command } from "../src/command.ts";
+import { UsageError } from "../src/errors.ts";
+import { captureIO } from "../src/testing.ts";
+import type { RunContext } from "../src/types.ts";
+
+const seen: RunContext[] = [];
+const hookOrder: string[] = [];
+
+const cli = defineCli({
+  name: "demo",
+  version: "1.2.3",
+  description: "demo cli",
+  hooks: {
+    beforeRun: () => {
+      hookOrder.push("before");
+    },
+    afterRun: () => {
+      hookOrder.push("after");
+    },
+  },
+  commands: {
+    hello: command({
+      args: { name: arg.positional(), loud: arg.boolean({ short: "l" }) },
+      run: (ctx) => {
+        seen.push(ctx as RunContext);
+        ctx.io.stdout(`hello ${ctx.values.name}${ctx.values.loud === true ? "!" : ""}\n`);
+      },
+    }),
+    fail: command({ run: () => 3 }),
+    boom: command({
+      run: () => {
+        throw new Error("kaboom");
+      },
+    }),
+    usage: command({
+      run: () => {
+        throw new UsageError("bad flag combo", { hint: "Try `demo usage --safe`." });
+      },
+    }),
+    args: command({
+      run: (ctx) => {
+        ctx.io.stdout(`${JSON.stringify({ positionals: ctx.positionals, rest: ctx.rest })}\n`);
+      },
+    }),
+    nested: command({
+      commands: {
+        deep: command({ run: (ctx) => ctx.io.stdout(`${ctx.path.join("/")}\n`) }),
+      },
+    }),
+  },
+});
+
+const run = async (argv: readonly string[]) => {
+  seen.length = 0;
+  hookOrder.length = 0;
+  const capture = captureIO();
+  const code = await cli.run(argv, { io: capture.io });
+  return { code, stdout: capture.stdout(), stderr: capture.stderr() };
+};
+
+describe("run", () => {
+  it("runs the command and exits 0", async () => {
+    const result = await run(["hello", "world"]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toBe("hello world\n");
+  });
+
+  it("passes parsed values", async () => {
+    await run(["hello", "world", "-l"]);
+    expect(seen[0]?.values).toEqual({ name: "world", loud: true });
+  });
+
+  it("passes the command path", async () => {
+    const result = await run(["nested", "deep"]);
+    expect(result.stdout).toBe("nested/deep\n");
+  });
+
+  it("keeps extra positionals and rest", async () => {
+    const result = await run(["args", "a", "--", "b", "c"]);
+    expect(JSON.parse(result.stdout)).toEqual({ positionals: ["a"], rest: ["b", "c"] });
+  });
+
+  it("uses the number a command returns", async () => {
+    expect((await run(["fail"])).code).toBe(3);
+  });
+});
+
+describe("builtins", () => {
+  it("prints the version", async () => {
+    const result = await run(["--version"]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toBe("1.2.3\n");
+  });
+
+  it("prints help for --help", async () => {
+    const result = await run(["--help"]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain("USAGE:");
+  });
+
+  it("prints help even when required arguments are missing", async () => {
+    const result = await run(["hello", "--help"]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain("demo hello");
+    expect(result.stderr).toBe("");
+  });
+
+  it("prints help for `help <command>`", async () => {
+    const result = await run(["help", "hello"]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain("demo hello");
+  });
+
+  it("puts the root help on stderr when no command is given", async () => {
+    const result = await run([]);
+    expect(result.code).toBe(1);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("USAGE:");
+  });
+
+  it("puts group help on stderr when the group is invoked alone", async () => {
+    const result = await run(["nested"]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("demo nested <command>");
+  });
+});
+
+describe("errors", () => {
+  it("exits 2 for a usage error and hints at help", async () => {
+    const result = await run(["hello"]);
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain("missing required argument");
+    expect(result.stderr).toContain("Run `demo help` for usage.");
+  });
+
+  it("prints a custom hint", async () => {
+    const result = await run(["usage"]);
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain("Try `demo usage --safe`.");
+  });
+
+  it("exits 2 for an unknown command with a suggestion", async () => {
+    const result = await run(["helo", "world"]);
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain("did you mean 'hello'");
+  });
+
+  it("exits 1 for a runtime error without a hint", async () => {
+    const result = await run(["boom"]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("✗ kaboom");
+    expect(result.stderr).not.toContain("for usage");
+  });
+});
+
+describe("hooks", () => {
+  it("wraps the run function", async () => {
+    await run(["hello", "world"]);
+    expect(hookOrder).toEqual(["before", "after"]);
+  });
+
+  it("skips them when parsing fails", async () => {
+    await run(["hello"]);
+    expect(hookOrder).toEqual([]);
+  });
+});
+
+describe("onError", () => {
+  it("can replace the report and the exit code", async () => {
+    const custom = defineCli({
+      name: "x",
+      hooks: {
+        onError: (_error, io) => {
+          io.stderr("custom\n");
+          return 7;
+        },
+      },
+      commands: { boom: command({ run: () => Promise.reject(new Error("nope")) }) },
+    });
+
+    const capture = captureIO();
+    const code = await custom.run(["boom"], { io: capture.io });
+    expect(code).toBe(7);
+    expect(capture.stderr()).toBe("custom\n");
+  });
+});
+
+describe("io", () => {
+  it("does not colour when the IO says so", async () => {
+    const capture = captureIO({ color: false });
+    await cli.run(["hello"], { io: capture.io });
+    expect(capture.stderr()).not.toContain("\u001b[");
+  });
+
+  it("colours the error marker when asked", async () => {
+    const capture = captureIO({ color: true });
+    await cli.run(["boom"], { io: capture.io });
+    expect(capture.stderr()).toContain("\u001b[");
+  });
+});

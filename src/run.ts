@@ -1,0 +1,96 @@
+/**
+ * The shell around the pure parts: run one invocation, report, return a code.
+ *
+ * Nothing here calls `process.exit`; the exit code is the return value, which
+ * keeps every test on the happy path free of mocks.
+ */
+
+import type { CompiledCli } from "./compile.ts";
+import { renderCompletion } from "./completion.ts";
+import { exitCodeOf, UsageError } from "./errors.ts";
+import { renderHelp } from "./help.ts";
+import { createIO } from "./io.ts";
+import { parseArgv } from "./parse/resolve.ts";
+import { createPainter } from "./style.ts";
+import type { Args, RunContext, RunOptions, Values } from "./types.ts";
+import { sanitize } from "./util.ts";
+
+/**
+ * Run `argv` against a compiled CLI.
+ *
+ * @param cli - The compiled CLI.
+ * @param argv - Arguments, without the runtime and script name.
+ * @param options - IO overrides.
+ */
+export const runCli = async (
+  cli: CompiledCli,
+  argv: readonly string[],
+  options: RunOptions = {},
+): Promise<number> => {
+  const io = createIO(options.io ?? {});
+  const painter = createPainter(io.color);
+
+  const printHelp = (path: readonly string[]): void => {
+    io.stdout(`${renderHelp(cli, path, painter)}\n`);
+  };
+
+  try {
+    // `help <command>` is a routing shortcut, not a command the tree owns.
+    if (argv[0] === "help" && !cli.children.has("help")) {
+      printHelp(argv.slice(1).filter((token) => !token.startsWith("-")));
+      return 0;
+    }
+
+    const parsed = parseArgv(cli, argv);
+
+    if (parsed.version) {
+      io.stdout(`${cli.version ?? "unknown"}\n`);
+      return 0;
+    }
+
+    if (parsed.help) {
+      printHelp(parsed.path);
+      return 0;
+    }
+
+    const run = parsed.node.run;
+    if (run === undefined) {
+      // A group, or the root: the invocation is incomplete, so the help goes to
+      // stderr where a script will notice it.
+      io.stderr(`${renderHelp(cli, parsed.path, painter)}\n`);
+      return 1;
+    }
+
+    const context: RunContext = {
+      values: parsed.values as Values<Args>,
+      positionals: parsed.positionals,
+      rest: parsed.rest,
+      path: parsed.path,
+      io,
+      cli: {
+        name: cli.name,
+        ...(cli.version === undefined ? {} : { version: cli.version }),
+        ...(cli.description === undefined ? {} : { description: cli.description }),
+      },
+      completion: (shell) => renderCompletion(cli, shell),
+    };
+
+    await cli.hooks.beforeRun?.(context);
+    const result = await run(context);
+    await cli.hooks.afterRun?.(context);
+
+    return typeof result === "number" ? result : 0;
+  } catch (error) {
+    const handled = await cli.hooks.onError?.(error, io);
+    if (handled !== undefined) return handled;
+
+    const message = sanitize(error instanceof Error ? error.message : String(error));
+    io.stderr(`${painter.red("✗")} ${message}\n`);
+
+    if (error instanceof UsageError) {
+      io.stderr(`${painter.dim(error.hint ?? `Run \`${cli.name} help\` for usage.`)}\n`);
+    }
+
+    return exitCodeOf(error);
+  }
+};

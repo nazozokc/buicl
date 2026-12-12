@@ -1,0 +1,59 @@
+/** ANSI styling, gated by one boolean so output stays clean when piped. */
+
+/** Minimal SGR wrapper factory. */
+const sgr =
+  (code: number) =>
+  (text: string): string =>
+    `\u001b[${code}m${text}\u001b[0m`;
+
+/** Styling functions bound to an on/off switch. */
+export interface Painter {
+  readonly enabled: boolean;
+  readonly bold: (text: string) => string;
+  readonly dim: (text: string) => string;
+  readonly red: (text: string) => string;
+  readonly green: (text: string) => string;
+  readonly yellow: (text: string) => string;
+  readonly cyan: (text: string) => string;
+}
+
+/**
+ * Build a palette. With `enabled: false` every function is the identity, so
+ * the same rendering code serves terminals and pipes.
+ *
+ * @param enabled - Whether to emit escape sequences.
+ */
+export const createPainter = (enabled: boolean): Painter => {
+  const wrap = (code: number) => (enabled ? sgr(code) : (text: string) => text);
+
+  return {
+    enabled,
+    bold: wrap(1),
+    dim: wrap(2),
+    red: wrap(31),
+    green: wrap(32),
+    yellow: wrap(33),
+    cyan: wrap(36),
+  };
+};
+
+/**
+ * Decide whether colour is wanted: `FORCE_COLOR` wins, then `NO_COLOR`,
+ * then `TERM=dumb`, then whether stdout is a terminal.
+ *
+ * @param env - Environment variables.
+ * @param isTTY - Whether standard output is a terminal.
+ */
+export const detectColor = (
+  env: Readonly<Record<string, string | undefined>>,
+  isTTY: boolean,
+): boolean => {
+  const force = env.FORCE_COLOR;
+  if (force !== undefined && force !== "" && force !== "0") return true;
+
+  const noColor = env.NO_COLOR;
+  if (noColor !== undefined && noColor !== "") return false;
+
+  if (env.TERM === "dumb") return false;
+  return isTTY;
+};
