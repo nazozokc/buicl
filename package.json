@@ -1,5 +1,6 @@
 {
   "name": "eazcli",
+  "private": true,
   "version": "0.1.0",
   "description": "Zero-dependency, type-safe CLI toolkit: parse, route, validate and render help from one declaration",
   "type": "module",
@@ -55,14 +56,9 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsdown",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "lint": "biome check .",
-    "lint:fix": "biome check --write .",
-    "example": "node examples/greet.ts",
-    "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build"
+    "docs:dev": "pnpm --filter docs dev",
+    "docs:build": "pnpm --filter docs build",
+    "docs:preview": "pnpm --filter docs preview"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.6",
