@@ -144,6 +144,26 @@ describe("long options", () => {
   it("accepts a negative number as a value", () => {
     expect(parse(["hello", "-33.86"]).values.name).toBe("-33.86");
   });
+
+  it("accepts a negative number as a space-separated option value", () => {
+    const lat = compileCli({
+      name: "geo",
+      commands: {
+        point: command({
+          args: {
+            lat: arg.number({ short: "l" }),
+            lon: arg.number(),
+          },
+          run: () => {},
+        }),
+      },
+    });
+    expect(parseArgv(lat, ["point", "--lat", "-33.86", "--lon", "151.2"]).values).toEqual({
+      lat: -33.86,
+      lon: 151.2,
+    });
+    expect(parseArgv(lat, ["point", "-l", "-33.86"]).values.lat).toBe(-33.86);
+  });
 });
 
 describe("short options", () => {

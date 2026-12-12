@@ -90,14 +90,33 @@ const minimumCount = (spec: CompiledNode["positionals"][number]["spec"]): number
   return 1;
 };
 
+/**
+ * Try to take the next token as an option value.
+ *
+ * Accepts ordinary positionals that look value-like, plus short tokens that
+ * look like negative numbers (or other value-like forms) when their first
+ * character is not a known short option in the current command. This keeps
+ * `--lat -33.86` and `-l -33.86` working without treating real flags as values.
+ */
 const consumeValue = (
   tokens: readonly Token[],
   index: number,
+  node: CompiledNode,
 ): { value: string | undefined; nextIndex: number } => {
   const next = tokens[index + 1];
-  if (next !== undefined && next.kind === "positional" && isValueLike(next.raw)) {
+  if (next === undefined) return { value: undefined, nextIndex: index };
+
+  if (next.kind === "positional" && isValueLike(next.raw)) {
     return { value: next.raw, nextIndex: index + 1 };
   }
+
+  if (next.kind === "short" && isValueLike(next.raw)) {
+    const first = next.chars.charAt(0);
+    if (node.shorts.get(first) === undefined) {
+      return { value: next.raw, nextIndex: index + 1 };
+    }
+  }
+
   return { value: undefined, nextIndex: index };
 };
 
@@ -188,7 +207,7 @@ export const parseArgv = (root: CompiledNode, argv: readonly string[]): ParseRes
 
       let value = token.value;
       if (value === undefined) {
-        const consumed = consumeValue(tokens, index);
+        const consumed = consumeValue(tokens, index, node);
         value = consumed.value;
         index = consumed.nextIndex;
       }
@@ -229,7 +248,7 @@ export const parseArgv = (root: CompiledNode, argv: readonly string[]): ParseRes
         if (remainder !== "") {
           value = remainder;
         } else {
-          const consumed = consumeValue(tokens, index);
+          const consumed = consumeValue(tokens, index, node);
           value = consumed.value;
           index = consumed.nextIndex;
         }
