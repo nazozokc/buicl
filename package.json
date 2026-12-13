@@ -1,7 +1,7 @@
 {
   "name": "eazcli",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Zero-dependency, type-safe CLI toolkit: parse, route, validate and render help from one declaration",
   "type": "module",
   "license": "MIT",
