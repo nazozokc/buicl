@@ -104,3 +104,75 @@ const run = command({
 - An unknown short bundle is kept whole (`-vz`), so known booleans inside it are not applied
 - Unknown command names still fail
 - Tokens after `--` stay in `RunContext.rest`, separate from `passthrough`
+
+## Counting flags
+
+`arg.count()` turns repeated switches into a number. Each occurrence adds one, in any spelling: `-vvv`, `--verbose --verbose` or a mix.
+
+```ts
+const args = { verbose: arg.count({ short: "v" }) };
+// -v      → 1
+// -vvv    → 3
+// (none)  → 0
+```
+
+The value is always a number (default `0`), so `values.verbose` is `number`, not `number | undefined`. A counter is not negatable.
+
+## Custom value types
+
+`arg.custom({ parse })` runs your own parser on each occurrence. The value type is inferred from `parse`'s return type.
+
+```ts
+const args = {
+  url: arg.custom({ parse: (raw) => new URL(raw), placeholder: "url" }),
+  ids: arg.custom({ parse: (raw) => Number(raw), multiple: true }),
+};
+// values.url: URL | undefined
+// values.ids: number[] | undefined
+```
+
+- A thrown error becomes an `InvalidValueError`, keeping the message as the reason
+- `placeholder` is shown in help (`--url <url>`)
+- Unlike the other specs this one is **not serialisable**: it carries a function. That is the only exception to the plain-object rule
+
+## Value validation
+
+| Spec | Extra checks |
+| --- | --- |
+| `string` | `min` / `max` (length), `pattern` (`RegExp`) |
+| `number` | `min` / `max` |
+| `positional` | `choices`, `min` / `max` (length) |
+
+Contradictions (`min > max`), a default outside its own limits or a default that fails `pattern` / `choices` throw at definition time.
+
+## Environment fallback
+
+Any option can read from the environment when it is absent from the command line:
+
+```ts
+const args = {
+  port: arg.number({ env: "PORT" }),
+  token: arg.string({ env: ["APP_TOKEN", "TOKEN"] }),
+  debug: arg.boolean({ env: "DEBUG" }),
+};
+```
+
+- Precedence: **command line > environment > default**
+- Several names are tried in order; the first one that is set wins
+- Booleans accept `1/true/yes/on` and `0/false/no/off`
+- Numbers, choices, length limits and custom parsers apply to the environment value exactly as they do to a token
+- An invalid environment value is a usage error, not a silent fallback
+- `--env-name` is shown in help as `[env: NAME]`
+
+## Deprecated and hidden arguments
+
+```ts
+const args = {
+  old: arg.string({ deprecated: "use --new" }),
+  internal: arg.boolean({ hidden: true }),
+};
+```
+
+- Using a deprecated option prints one warning to stderr and help marks it `(deprecated)`
+- `hidden` keeps an argument out of help (and completion) but still parses it
+- Commands accept `deprecated` too; see [Commands](/guide/commands)

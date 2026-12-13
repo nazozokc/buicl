@@ -8,6 +8,8 @@
 
 export type {
   BooleanOptions,
+  CountOptions,
+  CustomOptions,
   NumberOptions,
   OneOfArg,
   OneOfOptions,
@@ -17,6 +19,8 @@ export type {
 export { arg } from "./arg.ts";
 export { defineCli, main } from "./cli.ts";
 export { command } from "./command.ts";
+export { defaultMessages, jaMessages } from "./messages.ts";
+export type { Messages } from "./messages.ts";
 export {
   InvalidValueError,
   UnknownCommandError,
@@ -34,12 +38,16 @@ export type {
   CliConfig,
   CliInfo,
   Command,
+  CommandBuilder,
   CommandDeclaration,
   CommandFactory,
   CommandMap,
   CommandResult,
   CompletionContext,
   CompletionProvider,
+  CountArg,
+  CustomArg,
+  EnvNames,
   HelpOptions,
   Hooks,
   IO,
@@ -55,3 +63,5 @@ export type {
   Values,
 } from "./types.ts";
 export { displayWidth, padEnd, stripAnsi, wrapText } from "./width.ts";
+export { createPainter } from "./style.ts";
+export type { Painter } from "./style.ts";

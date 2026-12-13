@@ -32,3 +32,19 @@ process.stdout.write(cli.manpage());
 - 各コマンド固有のオプションはその `.SS` セクションにだけ出る
 - hidden コマンドは既定で除外
 - `date` を省略すると空になり、同じ宣言からは常に同じ出力になる
+
+## 組み込みコマンドとサブパス
+
+`@buicl/full` の `defineCli` は非表示の `manpage` コマンドを追加するので、CLI 自身がページを出力できます:
+
+```sh
+my-cli manpage > my-cli.1
+```
+
+レンダラは直接も使えます:
+
+```ts
+import { renderManpage } from "@buicl/full/manpage";
+```
+
+`RunContext.manpage(options?)` で、自前のコマンドから `cli.manpage` と同じオプションで呼べます。

@@ -1,6 +1,6 @@
 # シェル補完
 
-`cli.completion(shell)` は bash / zsh / fish 向けの補完スクリプトを返します。コマンドツリーがそのまま補完の情報源なので、スクリプトを手で保守する必要はありません。
+`cli.completion(shell)` は bash / zsh / fish / powershell 向けの補完スクリプトを返します。コマンドツリーがそのまま補完の情報源なので、スクリプトを手で保守する必要はありません。
 
 ```ts
 const script = cli.completion("bash");
@@ -10,7 +10,7 @@ const script = cli.completion("bash");
 
 ```ts
 import { SUPPORTED_SHELLS } from "@buicl/full";
-// ["bash", "zsh", "fish"]
+// ["bash", "zsh", "fish", "powershell"]
 ```
 
 ## 導入
@@ -40,23 +40,24 @@ my-cli completion fish > ~/.config/fish/completions/my-cli.fish
 
 fish はファイル名からコマンドを判断するので、`completions/<コマンド名>.fish` に置きます。
 
-## ランタイムから使う
+### PowerShell
 
-`RunContext.completion(shell)` も同じスクリプトを返します。CLI に `completion` コマンドを追加したい場合はこれを使います。
-
-```ts
-const cli = defineCli({
-  name: "my-cli",
-  commands: {
-    completion: command({
-      args: { shell: arg.oneOf(["bash", "zsh", "fish"]) },
-      run: ({ values, completion, io }) => {
-        io.stdout(completion(values.shell));
-      },
-    }),
-  },
-});
+```powershell
+my-cli completion powershell | Out-String | Invoke-Expression
+# 永続化する場合:
+my-cli completion powershell >> $PROFILE
 ```
+
+## 組み込みコマンド
+
+`@buicl/full` の `defineCli` は、すべての CLI に非表示の `completion <shell>` コマンド（と `manpage` コマンド）を追加します。同名のコマンドを宣言すると置き換わります。
+
+```console
+$ my-cli completion bash
+$ my-cli manpage > my-cli.1
+```
+
+`RunContext.completion(shell)` と `RunContext.manpage(options?)` で、自前のコマンドから同じレンダラを使えます。
 
 ## 動的補完
 

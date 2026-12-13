@@ -7,7 +7,6 @@
 
 import type { CompiledCli, CompiledNode, PositionalEntry } from "./compile.ts";
 import {
-  HELP_COMMAND_DESCRIPTION,
   hasImplicitHelp,
   isOptionalPositional,
   optionEntries,
@@ -16,6 +15,7 @@ import {
 import { UnknownCommandError } from "./errors.ts";
 import type { Painter } from "./style.ts";
 import { didYouMean } from "./suggest.ts";
+import type { OptionArg } from "./types.ts";
 import { flagLabel } from "./util.ts";
 import { displayWidth, padEnd, wrapText } from "./width.ts";
 
@@ -84,8 +84,10 @@ const optionRows = (node: CompiledNode): (readonly [string, string])[] => {
   const rows: (readonly [string, string])[] = [];
 
   for (const [key, spec] of optionEntries(node.args)) {
-    if (BUILTIN_KEYS.has(key)) continue;
-    rows.push([flagLabel(key, spec), spec.description ?? ""]);
+    if (BUILTIN_KEYS.has(key) || spec.hidden === true || node.inheritedArgs[key] !== undefined) {
+      continue;
+    }
+    rows.push([flagLabel(key, spec), describeOption(spec)]);
   }
 
   for (const key of BUILTIN_KEYS) {
@@ -95,6 +97,25 @@ const optionRows = (node: CompiledNode): (readonly [string, string])[] => {
   }
 
   return rows;
+};
+
+/** Description plus the env fallback and deprecation markers help shows inline. */
+const describeOption = (spec: OptionArg): string => {
+  const parts: string[] = [];
+  if (spec.description !== undefined && spec.description !== "") parts.push(spec.description);
+  if (spec.env !== undefined) {
+    const names = typeof spec.env === "string" ? [spec.env] : spec.env;
+    parts.push(`[env: ${names.join(", ")}]`);
+  }
+  if (spec.deprecated !== undefined && spec.deprecated !== false) parts.push("(deprecated)");
+  return parts.join(" ");
+};
+
+/** Description plus the deprecation marker for a command listing. */
+const describeCommand = (child: CompiledNode): string => {
+  const base = child.description ?? "";
+  if (child.deprecated === undefined || child.deprecated === false) return base;
+  return base === "" ? "(deprecated)" : `${base} (deprecated)`;
 };
 
 /**
@@ -130,15 +151,15 @@ export const renderHelp = (
   if (hasChildren) usageParts.push("<command>");
   usageParts.push(...node.positionals.map(positionalSymbol));
   usageParts.push("[options]");
-  lines.push("", painter.bold("USAGE:"), `  ${usageParts.join(" ")}`);
+  lines.push("", painter.bold(`${cli.messages.usage}:`), `  ${usageParts.join(" ")}`);
 
   lines.push(
     ...renderSection(
-      "COMMANDS",
+      cli.messages.commands,
       [
-        ...visible.map((child) => [child.names[0] ?? child.key, child.description ?? ""] as const),
+        ...visible.map((child) => [child.names[0] ?? child.key, describeCommand(child)] as const),
         ...(hasChildren && hasImplicitHelp(node)
-          ? [["help", HELP_COMMAND_DESCRIPTION] as const]
+          ? [["help", cli.messages.helpCommand] as const]
           : []),
       ],
       painter,
@@ -148,16 +169,29 @@ export const renderHelp = (
 
   lines.push(
     ...renderSection(
-      "ARGUMENTS",
-      node.positionals.map((entry) => [entry.key, entry.spec.description ?? ""] as const),
+      cli.messages.arguments,
+      node.positionals
+        .filter((entry) => entry.spec.hidden !== true)
+        .map((entry) => [entry.key, entry.spec.description ?? ""] as const),
       painter,
       width,
     ),
   );
 
-  lines.push(...renderSection("OPTIONS", optionRows(node), painter, width));
+  lines.push(...renderSection(cli.messages.options, optionRows(node), painter, width));
 
-  lines.push(...renderSection("EXAMPLES", node.examples, painter, width));
+  lines.push(
+    ...renderSection(
+      cli.messages.inheritedOptions,
+      optionEntries(node.inheritedArgs)
+        .filter(([, spec]) => spec.hidden !== true)
+        .map(([key, spec]) => [flagLabel(key, spec), describeOption(spec)] as const),
+      painter,
+      width,
+    ),
+  );
+
+  lines.push(...renderSection(cli.messages.examples, node.examples, painter, width));
 
   if (path.length === 0 && cli.footer.length > 0) {
     lines.push("", ...cli.footer);
@@ -166,7 +200,7 @@ export const renderHelp = (
   if (hasChildren) {
     lines.push(
       "",
-      ...wrapText(`Run \`${cli.name} help <command>\` for a command's options.`, width),
+      ...wrapText(cli.messages.helpHint(cli.name), width),
     );
   }
 

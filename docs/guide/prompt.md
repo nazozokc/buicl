@@ -1,9 +1,19 @@
 # Prompts
 
-`@buicl/full/prompt` provides `text` / `confirm` / `select` / `checkbox` / `number` / `password` built on Node.js `readline`. A TTY is not required: you can swap the streams for stdin/stdout, for example in tests.
+`@buicl/full/prompt` provides `text` / `confirm` / `select` / `checkbox` / `number` / `password` plus `autocomplete` / `multiline` / `date`, built on Node.js `readline`. A TTY is not required: you can swap the streams for stdin/stdout, for example in tests.
 
 ```ts
-import { checkbox, confirm, number, password, select, text } from "@buicl/full/prompt";
+import {
+  autocomplete,
+  checkbox,
+  confirm,
+  date,
+  multiline,
+  number,
+  password,
+  select,
+  text,
+} from "@buicl/full/prompt";
 
 const name = await text("名前", { default: "Ada" });
 const proceed = await confirm("続けますか？"); // 既定は No
@@ -33,7 +43,7 @@ Accepts `y` / `yes` / `n` / `no`. Empty input uses `default` (which defaults to 
 
 ## `select(message, choices, options?)`
 
-Shows numbered choices and returns the selected value. Out-of-range or non-numeric input asks again. An empty `choices` array throws `RangeError`.
+Returns the selected value. On a TTY the list is navigable with ↑/↓ and Enter; over a pipe it falls back to numbered input (out-of-range or non-numeric answers ask again). An empty `choices` array throws `RangeError`.
 
 ## `checkbox(message, choices, options?)`
 
@@ -48,7 +58,7 @@ interface CheckboxOptions<T extends string = string> {
 }
 ```
 
-Shows numbered choices as checkboxes and returns every selected value. Answers are numbers separated by spaces or commas (`1 3`); an empty answer uses `defaults`. The result follows the choice order, not the typed order. `min` / `max` and `validate` ask again when violated; an empty `choices` array or an out-of-range default throws `RangeError`.
+Returns every selected value. On a TTY: ↑/↓ move, Space toggles, `a` toggles all, Enter confirms. Over a pipe, answers are numbers separated by spaces or commas (`1 3`); an empty answer uses `defaults`. The result follows the choice order, not the typed order. `min` / `max` and `validate` ask again when violated; an empty `choices` array or an out-of-range default throws `RangeError`.
 
 ## `number(message, options?)`
 
@@ -98,3 +108,51 @@ try {
 ```
 
 Consecutive prompts share state per input stream, so even over a pipe you don't lose the input for the second and later questions.
+
+## `autocomplete(message, choices, options?)`
+
+```ts
+interface AutocompleteOptions {
+  allowCustom?: boolean; // accept free text when nothing matches (default false)
+  caseSensitive?: boolean; // default false
+  limit?: number; // suggestions drawn at once (default 8)
+  input?: Readable;
+  output?: Writable;
+}
+
+const env = await autocomplete("環境", ["dev", "staging", "prod"] as const);
+```
+
+On a TTY, typing filters the list, ↑/↓ move, Tab completes and Enter accepts. Over a pipe, the line is matched by prefix; with `allowCustom` an unmatched line is returned as-is.
+
+## `multiline(message, options?)`
+
+```ts
+interface MultilineOptions {
+  end?: string; // terminator line (default ".")
+  default?: string;
+  input?: Readable;
+  output?: Writable;
+}
+
+const body = await multiline("本文");
+```
+
+Reads lines until the terminator. End of input after at least one line finishes the value instead of cancelling, so `printf 'a\nb\n' | prompt` works.
+
+## `date(message, options?)`
+
+```ts
+interface DatePromptOptions {
+  default?: Date;
+  min?: Date;
+  max?: Date;
+  validate?: (value: Date) => string | undefined | Promise<string | undefined>;
+  input?: Readable;
+  output?: Writable;
+}
+
+const when = await date("日付", { min: new Date(2024, 0, 1) });
+```
+
+Accepts `YYYY-MM-DD`, rejects impossible dates (`2024-02-30`) and out-of-range values, and asks again.

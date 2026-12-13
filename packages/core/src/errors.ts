@@ -1,5 +1,8 @@
 /** Error types a CLI author can raise, plus the exit code each one implies. */
 
+import { defaultMessages } from "./messages.ts";
+import type { Messages } from "./messages.ts";
+
 /** The invocation was wrong: bad flag, missing value, unknown command. Exit 2. */
 export class UsageError extends Error {
   /** A usage line or hint printed under the message. */
@@ -17,12 +20,8 @@ export class UsageError extends Error {
 export class UnknownOptionError extends UsageError {
   readonly option: string;
 
-  constructor(option: string, suggestion?: string) {
-    super(
-      suggestion === undefined
-        ? `unknown option '${option}'`
-        : `unknown option '${option}' — did you mean '${suggestion}'?`,
-    );
+  constructor(option: string, suggestion?: string, messages: Messages = defaultMessages) {
+    super(messages.unknownOption(option, suggestion));
     this.name = "UnknownOptionError";
     this.option = option;
   }
@@ -32,12 +31,8 @@ export class UnknownOptionError extends UsageError {
 export class UnknownCommandError extends UsageError {
   readonly command: string;
 
-  constructor(command: string, suggestion?: string) {
-    super(
-      suggestion === undefined
-        ? `unknown command '${command}'`
-        : `unknown command '${command}' — did you mean '${suggestion}'?`,
-    );
+  constructor(command: string, suggestion?: string, messages: Messages = defaultMessages) {
+    super(messages.unknownCommand(command, suggestion));
     this.name = "UnknownCommandError";
     this.command = command;
   }

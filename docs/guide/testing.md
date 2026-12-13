@@ -51,3 +51,21 @@ expect(capture.stderr()).toContain("--clear");
 expect(cli.help()).toMatchSnapshot();
 expect(cli.manpage()).toMatchSnapshot();
 ```
+
+## One call instead of three
+
+`@buicl/full/testing` also exports `runCommand` and `helpSnapshot`.
+
+```ts
+import { helpSnapshot, runCommand } from "@buicl/full/testing";
+
+const result = await runCommand(cli, ["cache", "--clear"]);
+// result.code, result.stdout, result.stderr, result.io
+
+expect(result.code).toBe(0);
+expect(result.stdout).toContain("cleared");
+
+expect(helpSnapshot(cli, ["cache"])).toContain("--clear");
+```
+
+`runCommand(cli, argv?, { io? })` wraps `captureIO` and `cli.run`; `helpSnapshot(cli, path?, color?)` returns `cli.help()` with colour off by default.

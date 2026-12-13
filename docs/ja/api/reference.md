@@ -10,7 +10,7 @@
 | `main(cli, argv?)` | `cli.run()` の終了コードを `process.exitCode` に代入する |
 | `command(declaration)` | コマンドを宣言する |
 | `createIO(overrides?)` | `process` を既定値にした `IO` を作る |
-| `text` / `confirm` / `select` / `checkbox` / `number` / `password` | 対話プロンプト（[プロンプト](/ja/guide/prompt)） |
+| `text` / `confirm` / `select` / `checkbox` / `number` / `password` / `autocomplete` / `multiline` / `date` | 対話プロンプト（[プロンプト](/ja/guide/prompt)） |
 | `displayWidth(text)` | ANSI 除去後の表示幅を端末セル数で返す |
 | `padEnd(text, width)` | セル幅基準で右詰めする（切り詰めない） |
 | `wrapText(text, width)` | セル幅で折り返す（grapheme を壊さない） |
@@ -23,6 +23,8 @@
 | `arg.string(options?)` | `StringArg` |
 | `arg.number(options?)` | `NumberArg` |
 | `arg.boolean(options?)` | `BooleanArg` |
+| `arg.count(options?)` | `CountArg` |
+| `arg.custom(options)` | `CustomArg<T>` (`parse` decides `T`) |
 | `arg.positional(options?)` | `PositionalArg` |
 | `arg.oneOf(choices, options?)` | `StringArg` + `choices` |
 | `arg.enum` | `arg.oneOf` の別名 |
@@ -31,7 +33,7 @@
 
 | エクスポート | 値 |
 | --- | --- |
-| `SUPPORTED_SHELLS` | `["bash", "zsh", "fish"]` |
+| `SUPPORTED_SHELLS` | `["bash", "zsh", "fish", "powershell"]` |
 
 ### エラークラス
 
@@ -68,7 +70,16 @@ const capture = captureIO();
 ### `@buicl/full/config`
 
 ```ts
-import { applyEnvOverrides, ConfigError, configPath, findUp, loadConfig } from "@buicl/full/config";
+import {
+  applyEnvOverrides,
+  ConfigError,
+  configExists,
+  configPath,
+  findUp,
+  loadConfig,
+  resolveConfigPath,
+  saveConfig,
+} from "@buicl/full/config";
 ```
 
 型: `LoadConfigOptions<T>`、`ConfigSource<T>`
@@ -77,8 +88,11 @@ import { applyEnvOverrides, ConfigError, configPath, findUp, loadConfig } from "
 
 ```ts
 import {
+  autocomplete,
   checkbox,
   confirm,
+  date,
+  multiline,
   number,
   password,
   PromptCancelledError,
@@ -90,3 +104,26 @@ import {
 型: `PromptOptions`、`TextPromptOptions`、`CheckboxOptions`、`NumberPromptOptions`、`PasswordPromptOptions`
 
 `text` / `confirm` / `select` / `checkbox` / `number` / `password` と `PromptCancelledError` はメインエントリからも取得できます。
+
+### `@buicl/full/render`
+
+```ts
+import { columns, createPainter, logger, spinner, table } from "@buicl/full/render";
+```
+
+Types: `TableOptions`, `ColumnsOptions`, `LoggerOptions`, `Logger`, `SpinnerOptions`, `Spinner`, `LogLevel`, `Align`, `Painter`
+
+### `@buicl/full/completion` / `@buicl/full/manpage`
+
+```ts
+import { renderCompletion, SUPPORTED_SHELLS } from "@buicl/full/completion";
+import { renderManpage } from "@buicl/full/manpage";
+```
+
+### Messages
+
+```ts
+import { defaultMessages, jaMessages } from "@buicl/full";
+```
+
+Type: `Messages`

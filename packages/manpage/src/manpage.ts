@@ -8,7 +8,6 @@
 import type { ManpageOptions, OptionArg } from "@buicl/core";
 import type { CompiledCli, CompiledNode, PositionalEntry } from "@buicl/core/internal";
 import {
-  HELP_COMMAND_DESCRIPTION,
   hasImplicitHelp,
   isOptionalPositional,
   kebab,
@@ -24,7 +23,7 @@ const optionLabel = (key: string, spec: OptionArg): string => {
   const short = spec.short === undefined ? "" : `${flag(`-${spec.short}`)}, `;
   const long = flag(`--${kebab(key)}`);
   const value =
-    spec.kind === "boolean"
+    spec.kind === "boolean" || spec.kind === "count"
       ? ""
       : spec.multiple === true
         ? ` ${italic("<value>")}...`
@@ -105,7 +104,7 @@ const appendCommand = (
   lines.push(...commandList("SUBCOMMANDS", children, false));
   if (hasImplicitHelp(node)) {
     if (children.length === 0) lines.push(".PP", bold("SUBCOMMANDS"));
-    lines.push(".TP", bold("help"), HELP_COMMAND_DESCRIPTION);
+    lines.push(".TP", bold("help"), node.messages.helpCommand);
   }
 
   if (node.positionals.length > 0) {
@@ -177,7 +176,7 @@ export const renderManpage = (cli: CompiledCli, options: ManpageOptions = {}): s
   const children = visibleChildren(cli, includeHidden);
   const commands = commandList("COMMANDS", children, true);
   if (commands.length > 0 && !cli.children.has("help")) {
-    commands.push(".TP", bold("help"), HELP_COMMAND_DESCRIPTION);
+    commands.push(".TP", bold("help"), cli.messages.helpCommand);
   }
   lines.push(...commands);
 

@@ -12,28 +12,43 @@ export const isPositional = (spec: Arg): spec is PositionalArg => spec.kind === 
 /** Narrow a spec to an option one. */
 export const isOption = (spec: Arg): spec is OptionArg => spec.kind !== "positional";
 
-/** True when an option may repeat. Booleans never do. */
+/** True when an option may repeat. Booleans and counters never do. */
 export const isRepeated = (spec: OptionArg): boolean =>
-  spec.kind !== "boolean" && spec.multiple === true;
+  spec.kind !== "boolean" && spec.kind !== "count" && spec.multiple === true;
+
+/** True when an option takes no value: booleans and counters. */
+export const isSwitch = (spec: OptionArg): boolean =>
+  spec.kind === "boolean" || spec.kind === "count";
+
+/** Environment variable names an option falls back to, in order. */
+export const envNames = (spec: OptionArg): readonly string[] =>
+  spec.env === undefined ? [] : typeof spec.env === "string" ? [spec.env] : spec.env;
 
 /** `--flag` or `-f, --flag`, the label used in help listings. */
 export const flagLabel = (key: string, spec: OptionArg): string => {
   const long = `--${kebab(key)}`;
-  return spec.short === undefined ? long : `-${spec.short}, ${long}`;
+  const base = spec.short === undefined ? long : `-${spec.short}, ${long}`;
+  if (spec.kind === "custom") return `${base} <${spec.placeholder ?? "value"}>`;
+  return base;
 };
 
 /**
- * Reject positionals in a CLI-wide argument table.
+ * Reject positionals in an argument table that is inherited by other commands.
  *
  * A positional would have to be filled by every command, which has no meaning
  * once subcommands own their own argument lists.
  */
-export const assertNoPositionalGlobals = (args: Args): void => {
+export const assertNoPositionals = (args: Args, label: string): void => {
   for (const [key, spec] of Object.entries(args)) {
     if (spec.kind === "positional") {
-      throw new Error(`buicl: global argument '${key}' cannot be positional`);
+      throw new Error(`buicl: ${label} argument '${key}' cannot be positional`);
     }
   }
+};
+
+/** Reject positionals in a CLI-wide argument table. */
+export const assertNoPositionalGlobals = (args: Args): void => {
+  assertNoPositionals(args, "global");
 };
 
 /**

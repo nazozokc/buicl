@@ -34,7 +34,7 @@ export const validateArgs = (args: Args, where: string): void => {
     if (RESERVED_KEYS.has(key)) {
       fail(`${where}: '${key}' is reserved by the toolkit`);
     }
-    if (spec.required === true && spec.default !== undefined) {
+    if ("required" in spec && spec.required === true && spec.default !== undefined) {
       fail(`${where}: '${key}' cannot be both required and defaulted`);
     }
 
@@ -46,6 +46,25 @@ export const validateArgs = (args: Args, where: string): void => {
         sawRepeatedPositional = true;
         if (spec.default !== undefined) {
           fail(`${where}: repeated positional '<${key}>' cannot have a default`);
+        }
+      }
+      if (spec.choices !== undefined) {
+        if (spec.choices.length === 0) {
+          fail(`${where}: positional '<${key}>' has an empty choices list`);
+        }
+        if (spec.default !== undefined && !spec.choices.includes(spec.default)) {
+          fail(`${where}: default '${spec.default}' of '<${key}>' is not one of its choices`);
+        }
+      }
+      if (spec.min !== undefined && spec.max !== undefined && spec.min > spec.max) {
+        fail(`${where}: positional '<${key}>' has min ${spec.min} above max ${spec.max}`);
+      }
+      if (spec.default !== undefined) {
+        if (spec.min !== undefined && spec.default.length < spec.min) {
+          fail(`${where}: default '${spec.default}' of '<${key}>' is shorter than min ${spec.min}`);
+        }
+        if (spec.max !== undefined && spec.default.length > spec.max) {
+          fail(`${where}: default '${spec.default}' of '<${key}>' is longer than max ${spec.max}`);
         }
       }
       continue;
@@ -97,6 +116,44 @@ export const validateArgs = (args: Args, where: string): void => {
         }
       }
     }
+
+    if (spec.kind === "string") {
+      if (spec.min !== undefined && spec.max !== undefined && spec.min > spec.max) {
+        fail(`${where}: '${key}' has min ${spec.min} above max ${spec.max}`);
+      }
+      if (spec.default !== undefined) {
+        if (spec.min !== undefined && spec.default.length < spec.min) {
+          fail(`${where}: default '${spec.default}' of '${key}' is shorter than min ${spec.min}`);
+        }
+        if (spec.max !== undefined && spec.default.length > spec.max) {
+          fail(`${where}: default '${spec.default}' of '${key}' is longer than max ${spec.max}`);
+        }
+        if (spec.pattern !== undefined) {
+          spec.pattern.lastIndex = 0;
+          if (!spec.pattern.test(spec.default)) {
+            fail(`${where}: default '${spec.default}' of '${key}' does not match its pattern`);
+          }
+        }
+      }
+    }
+
+    if (spec.kind === "count" && spec.default !== undefined) {
+      if (!Number.isInteger(spec.default) || spec.default < 0) {
+        fail(`${where}: default ${spec.default} of '${key}' must be a non-negative integer`);
+      }
+    }
+
+    if (spec.env !== undefined) {
+      const names = typeof spec.env === "string" ? [spec.env] : spec.env;
+      if (names.length === 0) {
+        fail(`${where}: '${key}' has an empty environment variable list`);
+      }
+      for (const name of names) {
+        if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
+          fail(`${where}: '${key}' has an invalid environment variable name '${name}'`);
+        }
+      }
+    }
   }
 
   // `--no-foo` must not be reachable through two different declarations.
@@ -115,27 +172,31 @@ export const validateGlobalArgs = (args: Args): void => {
   validateArgs(args, "global options");
 };
 
+/** One argument table participating in a scope, with a label for messages. */
+export interface ScopeTable {
+  readonly origin: string;
+  readonly args: Args;
+}
+
 /**
- * Check that a command's own options do not collide with the global ones.
+ * Check that argument tables sharing a scope do not collide.
  *
  * Each table is already internally consistent by the time this runs; this only
- * covers the cross-table cases.
+ * covers the cross-table cases (global vs inherited vs the command's own).
  */
-export const validateCombined = (globals: Args, own: Args, where: string): void => {
-  const tables = [
-    { origin: "global", args: globals },
-    { origin: "command", args: own },
-  ] as const;
-
+export const validateCombined = (tables: readonly ScopeTable[], where: string): void => {
   const keys = new Map<string, string>();
   const longs = new Map<string, string>();
   const shorts = new Map<string, string>();
+  const article = (word: string): string => (/^[aeiou]/i.test(word) ? "an" : "a");
 
   for (const { origin, args } of tables) {
     for (const [key, spec] of Object.entries(args)) {
       const keyOwner = keys.get(key);
       if (keyOwner !== undefined) {
-        fail(`${where}: '${key}' is declared as both a ${keyOwner} option and a ${origin} option`);
+        fail(
+          `${where}: '${key}' is declared as both ${article(keyOwner)} ${keyOwner} option and ${article(origin)} ${origin} option`,
+        );
       }
       keys.set(key, origin);
 
@@ -145,7 +206,7 @@ export const validateCombined = (globals: Args, own: Args, where: string): void 
       const longOwner = longs.get(long);
       if (longOwner !== undefined) {
         fail(
-          `${where}: '--${long}' is declared as both a ${longOwner} option and a ${origin} option`,
+          `${where}: '--${long}' is declared as both ${article(longOwner)} ${longOwner} option and ${article(origin)} ${origin} option`,
         );
       }
       longs.set(long, origin);
@@ -154,7 +215,7 @@ export const validateCombined = (globals: Args, own: Args, where: string): void 
         const shortOwner = shorts.get(spec.short);
         if (shortOwner !== undefined) {
           fail(
-            `${where}: short option '-${spec.short}' is used by both a ${shortOwner} option and a ${origin} option`,
+            `${where}: short option '-${spec.short}' is used by both ${article(shortOwner)} ${shortOwner} option and ${article(origin)} ${origin} option`,
           );
         }
         shorts.set(spec.short, origin);
@@ -168,7 +229,7 @@ export const validateCombined = (globals: Args, own: Args, where: string): void 
       const negated = `no-${kebab(key)}`;
       const owner = longs.get(negated);
       if (owner !== undefined) {
-        fail(`${where}: '${key}' implies '--${negated}', which collides with a ${owner} option`);
+        fail(`${where}: '${key}' implies '--${negated}', which collides with ${article(owner)} ${owner} option`);
       }
     }
   }

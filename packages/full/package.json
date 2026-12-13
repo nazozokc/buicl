@@ -40,6 +40,18 @@
     "./prompt": {
       "types": "./dist/prompt.d.ts",
       "import": "./dist/prompt.js"
+    },
+    "./render": {
+      "types": "./dist/render.d.ts",
+      "import": "./dist/render.js"
+    },
+    "./completion": {
+      "types": "./dist/completion.d.ts",
+      "import": "./dist/completion.js"
+    },
+    "./manpage": {
+      "types": "./dist/manpage.d.ts",
+      "import": "./dist/manpage.js"
     }
   },
   "files": [
@@ -50,7 +62,9 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
-    "example": "node examples/otenki.ts"
+    "example": "node examples/otenki.ts",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "devDependencies": {
     "@buicl/completion": "workspace:*",
@@ -58,9 +72,11 @@
     "@buicl/core": "workspace:*",
     "@buicl/manpage": "workspace:*",
     "@buicl/prompt": "workspace:*",
+    "@buicl/render": "workspace:*",
     "@buicl/testing": "workspace:*",
     "@types/node": "^26.0.0",
     "tsdown": "^0.23.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.0"
   }
 }

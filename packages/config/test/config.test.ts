@@ -1,14 +1,16 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   applyEnvOverrides,
   ConfigError,
+  configExists,
   configPath,
   findUp,
   loadConfig,
   mergeDefaults,
+  saveConfig,
 } from "../src/index.ts";
 
 const roots: string[] = [];
@@ -303,5 +305,43 @@ describe("findUp", () => {
   it("returns undefined when nothing matches up to the root", () => {
     const root = tempDir();
     expect(findUp("definitely-not-here.json", root)).toBeUndefined();
+  });
+});
+
+
+describe("saveConfig", () => {
+  it("writes to the XDG path and creates the directory", () => {
+    const home = tempDir();
+    const path = saveConfig({ app: "demo", data: { a: 1 }, env: {}, home });
+    expect(path).toBe(join(home, ".config", "demo", "config.json"));
+    expect(configExists({ app: "demo", env: {}, home })).toBe(true);
+    expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({ a: 1 });
+  });
+
+  it("round-trips through loadConfig", () => {
+    const home = tempDir();
+    saveConfig({ app: "demo", data: { ui: { color: false } }, env: {}, home });
+    const loaded = loadConfig<{ ui: { color: boolean } }>({ app: "demo", env: {}, home });
+    expect(loaded.data).toEqual({ ui: { color: false } });
+  });
+
+  it("honours an explicit file and the pretty flag", () => {
+    const directory = tempDir();
+    const file = join(directory, "custom.json");
+    const path = saveConfig({ app: "demo", file, data: { a: 1 }, pretty: false });
+    expect(path).toBe(file);
+    expect(readFileSync(file, "utf8")).toBe('{"a":1}\n');
+  });
+
+  it("rejects an invalid app name", () => {
+    expect(() => saveConfig({ app: "../escape", data: {} })).toThrow(ConfigError);
+  });
+
+  it("rejects data that cannot be serialised", () => {
+    const cyclic: Record<string, unknown> = {};
+    cyclic.self = cyclic;
+    expect(() => saveConfig({ app: "demo", data: cyclic, home: tempDir() })).toThrow(
+      /cannot serialise/,
+    );
   });
 });

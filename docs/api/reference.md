@@ -10,7 +10,7 @@
 | `main(cli, argv?)` | Assigns the exit code of `cli.run()` to `process.exitCode` |
 | `command(declaration)` | Declares a command |
 | `createIO(overrides?)` | Creates an `IO` with `process` as the default |
-| `text` / `confirm` / `select` / `checkbox` / `number` / `password` | Interactive prompts ([Prompt](/guide/prompt)) |
+| `text` / `confirm` / `select` / `checkbox` / `number` / `password` / `autocomplete` / `multiline` / `date` | Interactive prompts ([Prompt](/guide/prompt)) |
 | `displayWidth(text)` | Returns the display width in terminal cells after stripping ANSI |
 | `padEnd(text, width)` | Pads on the right by cell width (without truncating) |
 | `wrapText(text, width)` | Wraps text to a cell width, preserving graphemes |
@@ -23,6 +23,8 @@
 | `arg.string(options?)` | `StringArg` |
 | `arg.number(options?)` | `NumberArg` |
 | `arg.boolean(options?)` | `BooleanArg` |
+| `arg.count(options?)` | `CountArg` |
+| `arg.custom(options)` | `CustomArg<T>` (`parse` decides `T`) |
 | `arg.positional(options?)` | `PositionalArg` |
 | `arg.oneOf(choices, options?)` | `StringArg` + `choices` |
 | `arg.enum` | Alias of `arg.oneOf` |
@@ -31,7 +33,7 @@
 
 | Export | Value |
 | --- | --- |
-| `SUPPORTED_SHELLS` | `["bash", "zsh", "fish"]` |
+| `SUPPORTED_SHELLS` | `["bash", "zsh", "fish", "powershell"]` |
 
 ### Error classes
 
@@ -45,12 +47,12 @@
 
 ### Types
 
-`Arg`, `ArgKind`, `ArgValue`, `OptionArg`, `StringArg`, `NumberArg`, `BooleanArg`, `PositionalArg`,
+`Arg`, `ArgKind`, `ArgValue`, `OptionArg`, `StringArg`, `NumberArg`, `BooleanArg`, `CountArg`, `CustomArg`, `EnvNames`, `PositionalArg`, `CommandBuilder`, `Messages`,
 `StringOptions`, `NumberOptions`, `BooleanOptions`, `PositionalOptions`, `OneOfArg`, `OneOfOptions`,
 `Values`, `IsPresent`, `Cli`, `CliConfig`, `CliInfo`, `Command`, `CommandDeclaration`, `CommandMap`,
-`CommandResult`, `CompletionContext`, `CompletionProvider`, `RunContext`, `RunOptions`, `HelpOptions`,
+`CommandResult`, `CompletionContext`, `CompletionProvider`, `RunContext`, `RunOptions`, `HelpOptions`, `Painter`,
 `ManpageOptions`, `Hooks`, `IO`, `Shell`, `PromptOptions`, `TextPromptOptions`, `CheckboxOptions`,
-`NumberPromptOptions`, `PasswordPromptOptions`
+`NumberPromptOptions`, `PasswordPromptOptions`, `AutocompleteOptions`, `MultilineOptions`, `DatePromptOptions`
 
 ## Subpaths
 
@@ -63,22 +65,38 @@ const capture = captureIO();
 // capture.io / capture.stdout() / capture.stderr() / capture.reset()
 ```
 
-Types: `CapturedIO`
+Types: `CapturedIO`, `RunResult`, `RunCommandOptions`
+
+```ts
+import { helpSnapshot, runCommand } from "@buicl/full/testing";
+```
 
 ### `@buicl/full/config`
 
 ```ts
-import { applyEnvOverrides, ConfigError, configPath, findUp, loadConfig } from "@buicl/full/config";
+import {
+  applyEnvOverrides,
+  ConfigError,
+  configExists,
+  configPath,
+  findUp,
+  loadConfig,
+  resolveConfigPath,
+  saveConfig,
+} from "@buicl/full/config";
 ```
 
-Types: `LoadConfigOptions<T>`, `ConfigSource<T>`
+Types: `LoadConfigOptions<T>`, `ConfigSource<T>`, `ConfigLocation`, `SaveConfigOptions<T>`
 
 ### `@buicl/full/prompt`
 
 ```ts
 import {
+  autocomplete,
   checkbox,
   confirm,
+  date,
+  multiline,
   number,
   password,
   PromptCancelledError,
@@ -87,6 +105,29 @@ import {
 } from "@buicl/full/prompt";
 ```
 
-Types: `PromptOptions`, `TextPromptOptions`, `CheckboxOptions`, `NumberPromptOptions`, `PasswordPromptOptions`
+Types: `PromptOptions`, `TextPromptOptions`, `CheckboxOptions`, `NumberPromptOptions`, `PasswordPromptOptions`, `AutocompleteOptions`, `MultilineOptions`, `DatePromptOptions`
 
-`text` / `confirm` / `select` / `checkbox` / `number` / `password` and `PromptCancelledError` are also available from the main entry.
+`text` / `confirm` / `select` / `checkbox` / `number` / `password` / `autocomplete` / `multiline` / `date` and `PromptCancelledError` are also available from the main entry.
+
+### `@buicl/full/render`
+
+```ts
+import { columns, createPainter, logger, spinner, table } from "@buicl/full/render";
+```
+
+Types: `TableOptions`, `ColumnsOptions`, `LoggerOptions`, `Logger`, `SpinnerOptions`, `Spinner`, `LogLevel`, `Align`, `Painter`
+
+### `@buicl/full/completion` / `@buicl/full/manpage`
+
+```ts
+import { renderCompletion, SUPPORTED_SHELLS } from "@buicl/full/completion";
+import { renderManpage } from "@buicl/full/manpage";
+```
+
+### Messages
+
+```ts
+import { defaultMessages, jaMessages } from "@buicl/full";
+```
+
+Type: `Messages`

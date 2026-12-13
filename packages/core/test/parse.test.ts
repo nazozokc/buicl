@@ -155,7 +155,7 @@ describe("long options", () => {
     expect(parse(["build", "app", "-o", "-33.86"]).values.out).toBe("-33.86");
   });
 
-  it("rejects a parent option typed before the subcommand", () => {
+  it("lets a parent option flow into the subcommand", () => {
     const scoped = compileCli({
       name: "x",
       globals: { json: arg.boolean() },
@@ -163,20 +163,15 @@ describe("long options", () => {
         tag: command({
           args: { mode: arg.string(), verbose: arg.boolean() },
           commands: {
-            add: command({ args: { mode: arg.boolean() }, run: () => {} }),
+            add: command({ args: { force: arg.boolean() }, run: () => {} }),
           },
         }),
       },
     });
 
-    // `tag`'s string `mode` must not leak into `add`, where `mode` is boolean.
-    expect(() => parseArgv(scoped, ["tag", "--mode", "hello", "add"])).toThrow(
-      /option '--mode' does not apply to command 'add'/,
-    );
-    expect(() => parseArgv(scoped, ["tag", "--verbose", "add"])).toThrow(
-      /does not apply to command 'add'/,
-    );
-    expect(parseArgv(scoped, ["tag", "add", "--mode"]).values.mode).toBe(true);
+    expect(parseArgv(scoped, ["tag", "--mode", "hello", "add"]).values.mode).toBe("hello");
+    expect(parseArgv(scoped, ["tag", "add", "--mode", "hello"]).values.mode).toBe("hello");
+    expect(parseArgv(scoped, ["tag", "--verbose", "add"]).values.verbose).toBe(true);
     // Globals are inherited by reference and may be typed before the command.
     expect(parseArgv(scoped, ["--json", "tag", "add"]).values.json).toBe(true);
   });
@@ -525,5 +520,78 @@ describe("definition errors", () => {
 describe("usage errors", () => {
   it("are UsageError instances", () => {
     expect(() => parse(["hello"])).toThrow(UsageError);
+  });
+});
+
+describe("extended argument kinds", () => {
+  const extra = compileCli({
+    name: "extra",
+    commands: {
+      go: command({
+        args: {
+          verbose: arg.count({ short: "v" }),
+          url: arg.custom({ parse: (raw) => new URL(raw), placeholder: "url" }),
+          name: arg.string({ min: 2, max: 4, pattern: /^[a-z]+$/ }),
+          port: arg.number({ env: "PORT", min: 1 }),
+          debug: arg.boolean({ env: ["DEBUG", "VERBOSE"] }),
+          level: arg.count({ env: "LEVEL" }),
+          old: arg.string({ deprecated: "use --name" }),
+          file: arg.positional({ choices: ["a", "b"], required: false }),
+        },
+        run: () => {},
+      }),
+    },
+  });
+
+  it("counts repeated switches", () => {
+    expect(parseArgv(extra, ["go", "-vvv"]).values.verbose).toBe(3);
+    expect(parseArgv(extra, ["go", "--verbose", "--verbose"]).values.verbose).toBe(2);
+    expect(parseArgv(extra, ["go"]).values.verbose).toBe(0);
+  });
+
+  it("parses custom values and reports failures", () => {
+    const value = parseArgv(extra, ["go", "--url", "https://example.com"]).values.url;
+    expect(value).toBeInstanceOf(URL);
+    expect(() => parseArgv(extra, ["go", "--url", "nope"])).toThrow(InvalidValueError);
+  });
+
+  it("checks string length and pattern", () => {
+    expect(parseArgv(extra, ["go", "--name", "abc"]).values.name).toBe("abc");
+    expect(() => parseArgv(extra, ["go", "--name", "a"])).toThrow(/at least 2/);
+    expect(() => parseArgv(extra, ["go", "--name", "abcde"])).toThrow(/at most 4/);
+    expect(() => parseArgv(extra, ["go", "--name", "ABCD"])).toThrow(/does not match/);
+  });
+
+  it("checks positional choices", () => {
+    expect(parseArgv(extra, ["go", "a"]).values.file).toBe("a");
+    expect(() => parseArgv(extra, ["go", "z"])).toThrow(/must be one of/);
+  });
+
+  it("falls back to the environment", () => {
+    const values = parseArgv(extra, ["go"], {
+      PORT: "8080",
+      DEBUG: "yes",
+      LEVEL: "2",
+    }).values;
+    expect(values.port).toBe(8080);
+    expect(values.debug).toBe(true);
+    expect(values.level).toBe(2);
+  });
+
+  it("prefers the command line over the environment", () => {
+    expect(parseArgv(extra, ["go", "--port", "9000"], { PORT: "8080" }).values.port).toBe(9000);
+    expect(parseArgv(extra, ["go", "--no-debug"], { DEBUG: "1" }).values.debug).toBe(false);
+  });
+
+  it("rejects an invalid environment value", () => {
+    expect(() => parseArgv(extra, ["go"], { PORT: "nope" })).toThrow(/environment variable 'PORT'/);
+    expect(() => parseArgv(extra, ["go"], { DEBUG: "maybe" })).toThrow(/expected a boolean/);
+  });
+
+  it("collects deprecation warnings", () => {
+    expect(parseArgv(extra, ["go", "--old", "x"]).deprecations).toEqual([
+      "option '--old' is deprecated: use --name",
+    ]);
+    expect(parseArgv(extra, ["go"]).deprecations).toEqual([]);
   });
 });

@@ -17,6 +17,9 @@ interface CliConfig<G extends Args = Args> {
     onError?: (error: unknown, io: IO) => number | undefined | Promise<number | undefined>;
   };
   footer?: readonly string[]; // ルートヘルプの末尾に出す行
+  run?: (ctx: RunContext<G>) => void | number | Promise<void | number>; // サブコマンドなしで実行
+  defaultCommand?: string; // サブコマンドなしのとき委譲するコマンド
+  messages?: Partial<Messages>; // 表示文言の差し替え（i18n）
 }
 ```
 
@@ -28,7 +31,7 @@ interface CliConfig<G extends Args = Args> {
 | --- | --- |
 | `run(argv?, { io? })` | 1 回分の実行。終了コードを `Promise<number>` で返す |
 | `help(path?, { color? })` | 指定パスのヘルプを文字列で返す純関数 |
-| `completion(shell)` | bash / zsh / fish の補完スクリプト |
+| `completion(shell)` | bash / zsh / fish / powershell の補完スクリプト |
 | `manpage(options?)` | CLI 全体を 1 ページの roff で返す |
 
 ## `command(declaration)`
@@ -40,8 +43,11 @@ interface CommandDeclaration<A> {
   description?: string;
   args?: A;
   aliases?: readonly string[]; // 別名。パスは正規名に解決される
-  commands?: Record<string, Command>; // ネストしたサブコマンド
+  commands?:
+    | Record<string, Command>
+    | ((cmd: CommandFactory<A>) => Record<string, Command>); // ネストしたサブコマンド
   hidden?: boolean; // ヘルプ一覧に出さない
+  deprecated?: boolean | string; // 使用時に警告（文字列は理由）
   examples?: readonly (readonly [string, string])[]; // [実行例, 説明]
   run?: (ctx: RunContext<A>) => void | number | Promise<void | number>;
 }
@@ -127,3 +133,52 @@ const cli = defineCli({
 - `--version` はバージョンを出して 0（未宣言なら空行）
 
 `footer` はルートヘルプの末尾にそのまま並びます。
+
+## デフォルトコマンドとルートの run
+
+```ts
+defineCli({
+  name: "app",
+  defaultCommand: "serve", // `app` も `app 3000` も serve に入る
+  commands: {
+    serve: command({ args: { port: arg.positional({ required: false }) }, run: () => {} }),
+  },
+});
+
+defineCli({
+  name: "app",
+  run: ({ io }) => io.stdout("nothing to do\n"), // 引数なしの `app` はこれを実行
+  commands: { sub: command({ run: () => {} }) },
+});
+```
+
+- `defaultCommand` は直下の子を指す必要があり、存在しなければ定義時に throw
+- `run` と `defaultCommand` は併用できない（これも定義時エラー）
+- `--help` / `--version` が優先され、デフォルトコマンドではなくルートのヘルプ/バージョンを出す
+- ルートの `run` が見るのは共通オプションの値だけ。ルートは positional を持たない
+
+## 親コマンドのオプションを継承する
+
+`commands` が関数のとき、子のファクトリには親の引数（親が継承したものも含む）が束縛されます。パーサがマージするので、親のオプションはサブコマンドの前でも後でも使えます。
+
+```ts
+const remote = command({
+  args: { verbose: arg.count({ short: "v" }) },
+  commands: (cmd) => ({
+    add: cmd({
+      args: { url: arg.positional() },
+      run: ({ values }) => {
+        values.verbose; // 親から来た number
+      },
+    }),
+  }),
+});
+```
+
+- positional は継承できない（子を持つ親はそもそも positional を宣言できない）
+- 子が継承したオプション（や short）を再宣言すると定義時に throw
+- ヘルプでは `INHERITED OPTIONS:` に分けて表示され、`globals` とは別扱い
+
+## 非推奨のコマンド
+
+コマンドに `deprecated: true` または `deprecated: "use new"` を付けます。実行すると stderr に 1 回警告し、ヘルプには `(deprecated)` が付きます。`hidden` とは独立で、`hidden` は一覧から消し、`deprecated` は注記するだけです。

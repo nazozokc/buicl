@@ -15,7 +15,7 @@ import type { CompiledNode } from "../compile.ts";
 import { UnknownCommandError, UnknownOptionError, UsageError } from "../errors.ts";
 import { didYouMean } from "../suggest.ts";
 import type { OptionArg } from "../types.ts";
-import { isValueLike, kebab } from "../util.ts";
+import { isSwitch, isValueLike, kebab } from "../util.ts";
 import type { Token } from "./tokenize.ts";
 
 /** One option as typed, before it becomes a typed value. */
@@ -50,7 +50,7 @@ const unknownLong = (node: CompiledNode, typed: string): UnknownOptionError => {
   for (const [key, spec] of Object.entries(node.args)) {
     if (spec.kind === "boolean" && spec.negatable !== false) candidates.push(`--no-${kebab(key)}`);
   }
-  return new UnknownOptionError(typed, didYouMean(typed, candidates));
+  return new UnknownOptionError(typed, didYouMean(typed, candidates), node.messages);
 };
 
 const unknownShort = (node: CompiledNode, typed: string): UnknownOptionError =>
@@ -60,6 +60,7 @@ const unknownShort = (node: CompiledNode, typed: string): UnknownOptionError =>
       typed,
       [...node.shorts.keys()].map((character) => `-${character}`),
     ),
+    node.messages,
   );
 
 const consumeValue = (
@@ -87,10 +88,9 @@ const consumeValue = (
 const assertOptionsApply = (occurrences: readonly Occurrence[], child: CompiledNode): void => {
   for (const occurrence of occurrences) {
     if (child.args[occurrence.key] === occurrence.spec) continue;
-    throw new UsageError(
-      `option '--${kebab(occurrence.key)}' does not apply to command '${child.key}'`,
-      { hint: `Declare it on '${child.key}', or move it to the CLI-wide options.` },
-    );
+    throw new UsageError(child.messages.optionDoesNotApply(`--${kebab(occurrence.key)}`, child.key), {
+      hint: child.messages.optionDoesNotApplyHint(child.key),
+    });
   }
 };
 
@@ -106,6 +106,7 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
   const rest: string[] = [];
   const passthrough: string[] = [];
   const occurrences: Occurrence[] = [];
+  const defaultCommand = root.defaultCommand;
 
   let node = root;
   let literal = false;
@@ -159,7 +160,20 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
       // A level that has subcommands accepts no positionals of its own, so an
       // unmatched token is a mistyped command rather than an extra argument.
       if (node.children.size > 0) {
-        throw new UnknownCommandError(token.raw, didYouMean(token.raw, [...node.children.keys()]));
+        // At the root, an unmatched token belongs to the default command:
+        // descend without consuming it and let the child scope decide.
+        const fallback = node === root ? root.children.get(defaultCommand ?? "") : undefined;
+        if (fallback !== undefined) {
+          assertOptionsApply(occurrences, fallback);
+          node = fallback;
+          path.push(fallback.key);
+          continue;
+        }
+        throw new UnknownCommandError(
+          token.raw,
+          didYouMean(token.raw, [...node.children.keys()]),
+          node.messages,
+        );
       }
 
       positionals.push(token.raw);
@@ -190,16 +204,16 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
 
       if (negated) {
         if (token.value !== undefined) {
-          throw new UsageError(`'--${token.name}' does not take a value`);
+          throw new UsageError(node.messages.optionTakesNoValue(`--${token.name}`));
         }
         occurrences.push({ key: entry.key, spec: entry.spec, value: false });
         index++;
         continue;
       }
 
-      if (entry.spec.kind === "boolean") {
+      if (isSwitch(entry.spec)) {
         if (token.value !== undefined) {
-          throw new UsageError(`'--${token.name}' does not take a value`);
+          throw new UsageError(node.messages.optionTakesNoValue(`--${token.name}`));
         }
         occurrences.push({ key: entry.key, spec: entry.spec, value: true });
         index++;
@@ -212,7 +226,9 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
         value = consumed.value;
         index = consumed.nextIndex;
       }
-      if (value === undefined) throw new UsageError(`option '--${token.name}' needs a value`);
+      if (value === undefined) {
+        throw new UsageError(node.messages.optionNeedsValue(`--${token.name}`));
+      }
 
       occurrences.push({ key: entry.key, spec: entry.spec, value });
       index++;
@@ -256,12 +272,12 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
         throw unknownShort(node, `-${character}`);
       }
 
-      if (entry.spec.kind === "boolean") {
+      if (isSwitch(entry.spec)) {
         // `-vn=5`: the `=5` belongs to the value-taking option at the end of
         // the bundle, not to each preceding boolean.
         const isLast = offset === token.chars.length - 1;
         if (isLast && token.value !== undefined) {
-          throw new UsageError(`option '-${character}' does not take a value`);
+          throw new UsageError(node.messages.optionTakesNoValue(`-${character}`));
         }
         occurrences.push({ key: entry.key, spec: entry.spec, value: true });
         continue;
@@ -278,12 +294,33 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
           index = consumed.nextIndex;
         }
       }
-      if (value === undefined) throw new UsageError(`option '-${character}' needs a value`);
+      if (value === undefined) {
+        throw new UsageError(node.messages.optionNeedsValue(`-${character}`));
+      }
 
       occurrences.push({ key: entry.key, spec: entry.spec, value });
       break;
     }
     index++;
+  }
+
+  // A bare invocation (or one carrying only global options) dispatches to the
+  // default command, unless the user asked for help/version or the root runs.
+  const askedBuiltin = occurrences.some(
+    (occurrence) => occurrence.key === "help" || occurrence.key === "version",
+  );
+  if (
+    node === root &&
+    defaultCommand !== undefined &&
+    node.run === undefined &&
+    !askedBuiltin
+  ) {
+    const fallback = root.children.get(defaultCommand);
+    if (fallback !== undefined) {
+      assertOptionsApply(occurrences, fallback);
+      node = fallback;
+      path.push(fallback.key);
+    }
   }
 
   return { node, path, positionals, rest, passthrough, occurrences, helpPath: undefined };

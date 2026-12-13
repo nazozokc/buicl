@@ -51,3 +51,21 @@ expect(capture.stderr()).toContain("--clear");
 expect(cli.help()).toMatchSnapshot();
 expect(cli.manpage()).toMatchSnapshot();
 ```
+
+## 3 行を 1 回に
+
+`@buicl/full/testing` は `runCommand` と `helpSnapshot` も公開しています。
+
+```ts
+import { helpSnapshot, runCommand } from "@buicl/full/testing";
+
+const result = await runCommand(cli, ["cache", "--clear"]);
+// result.code, result.stdout, result.stderr, result.io
+
+expect(result.code).toBe(0);
+expect(result.stdout).toContain("cleared");
+
+expect(helpSnapshot(cli, ["cache"])).toContain("--clear");
+```
+
+`runCommand(cli, argv?, { io? })` は `captureIO` と `cli.run` をまとめたもの、`helpSnapshot(cli, path?, color?)` は色を既定で切った `cli.help()` です。

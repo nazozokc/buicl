@@ -1,6 +1,6 @@
 # Shell completion
 
-`cli.completion(shell)` returns a completion script for bash / zsh / fish. The command tree itself is the source of completion information, so you never have to maintain the script by hand.
+`cli.completion(shell)` returns a completion script for bash / zsh / fish / powershell. The command tree itself is the source of completion information, so you never have to maintain the script by hand.
 
 ```ts
 const script = cli.completion("bash");
@@ -10,7 +10,7 @@ Supported shells are exposed as `SUPPORTED_SHELLS` and the `Shell` type.
 
 ```ts
 import { SUPPORTED_SHELLS } from "@buicl/full";
-// ["bash", "zsh", "fish"]
+// ["bash", "zsh", "fish", "powershell"]
 ```
 
 ## Installation
@@ -40,23 +40,24 @@ my-cli completion fish > ~/.config/fish/completions/my-cli.fish
 
 fish determines the command from the file name, so place it at `completions/<コマンド名>.fish`.
 
-## Using it from the runtime
+### PowerShell
 
-`RunContext.completion(shell)` returns the same script. Use it when you want to add a `completion` command to your CLI.
-
-```ts
-const cli = defineCli({
-  name: "my-cli",
-  commands: {
-    completion: command({
-      args: { shell: arg.oneOf(["bash", "zsh", "fish"]) },
-      run: ({ values, completion, io }) => {
-        io.stdout(completion(values.shell));
-      },
-    }),
-  },
-});
+```powershell
+my-cli completion powershell | Out-String | Invoke-Expression
+# persist it:
+my-cli completion powershell >> $PROFILE
 ```
+
+## Built-in command
+
+`@buicl/full`'s `defineCli` adds a hidden `completion <shell>` command (and a `manpage` command) to every CLI. Declaring a command with the same name replaces it.
+
+```console
+$ my-cli completion bash
+$ my-cli manpage > my-cli.1
+```
+
+`RunContext.completion(shell)` and `RunContext.manpage(options?)` expose the same renderers to your own commands.
 
 ## Dynamic completion
 
@@ -83,6 +84,6 @@ const cli = defineCli({
 
 - Subcommands at the current level (including aliases) and `help`
 - Options at that level (including `--no-` derivatives)
-- Value candidates from `oneOf` / `choices` (bash, zsh and fish)
+- Value candidates from `oneOf` / `choices` (every shell)
 - Candidates returned by `complete`, when declared
 - Hidden commands don't appear as candidates, but they can still be run

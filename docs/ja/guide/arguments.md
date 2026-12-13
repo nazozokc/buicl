@@ -104,3 +104,75 @@ const run = command({
 - 未知の short 束は丸ごと残す（`-vz`）。中の既知の boolean は適用しない
 - 未知のコマンド名は従来どおりエラー
 - `--` 以降は `RunContext.rest` のままで、`passthrough` とは別
+
+## カウンタフラグ
+
+`arg.count()` は繰り返されたスイッチを数値にします。表記を問わず、1 回ごとに 1 加算します: `-vvv`、`--verbose --verbose`、その混在。
+
+```ts
+const args = { verbose: arg.count({ short: "v" }) };
+// -v      → 1
+// -vvv    → 3
+// (なし)  → 0
+```
+
+値は常に数値（既定 `0`）なので、`values.verbose` は `number | undefined` ではなく `number` です。カウンタは negatable ではありません。
+
+## カスタム値型
+
+`arg.custom({ parse })` は各出現に対して自前のパーサを実行します。値の型は `parse` の戻り値から推論されます。
+
+```ts
+const args = {
+  url: arg.custom({ parse: (raw) => new URL(raw), placeholder: "url" }),
+  ids: arg.custom({ parse: (raw) => Number(raw), multiple: true }),
+};
+// values.url: URL | undefined
+// values.ids: number[] | undefined
+```
+
+- 例外は `InvalidValueError` になり、メッセージが理由として残る
+- `placeholder` はヘルプに表示される（`--url <url>`）
+- 他の spec と違い、これは**直列化できません**（関数を持つため）。プレーンオブジェクトという原則の唯一の例外
+
+## 値のバリデーション
+
+| Spec | 追加の検証 |
+| --- | --- |
+| `string` | `min` / `max`（文字数）、`pattern`（`RegExp`） |
+| `number` | `min` / `max` |
+| `positional` | `choices`、`min` / `max`（文字数） |
+
+矛盾（`min > max`）、自身の制限外の default、`pattern` / `choices` を満たさない default は定義時に throw します。
+
+## 環境変数フォールバック
+
+コマンドラインで指定されなかったオプションは環境変数から読めます:
+
+```ts
+const args = {
+  port: arg.number({ env: "PORT" }),
+  token: arg.string({ env: ["APP_TOKEN", "TOKEN"] }),
+  debug: arg.boolean({ env: "DEBUG" }),
+};
+```
+
+- 優先順位: **コマンドライン > 環境変数 > デフォルト**
+- 複数名は順に試し、最初に設定されているものが勝つ
+- boolean は `1/true/yes/on` と `0/false/no/off` を受け付ける
+- 数値、choices、文字数制限、カスタムパーサはトークンとまったく同じように適用される
+- 不正な環境変数値はサイレントに無視せず、使用エラーになる
+- ヘルプには `[env: NAME]` と表示される
+
+## 非推奨・非表示の引数
+
+```ts
+const args = {
+  old: arg.string({ deprecated: "use --new" }),
+  internal: arg.boolean({ hidden: true }),
+};
+```
+
+- 非推奨オプションを使うと stderr に 1 回警告し、ヘルプには `(deprecated)` が付く
+- `hidden` はヘルプ（と補完）から外すが、パースは継続する
+- コマンドにも `deprecated` を指定できる。詳しくは [コマンド](/ja/guide/commands)

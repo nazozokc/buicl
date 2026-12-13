@@ -6,10 +6,9 @@
  */
 
 import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { ConfigError } from "./errors.ts";
 import { applyEnvOverrides, isPlainObject, mergeDefaults } from "./merge.ts";
-import { configPath } from "./path.ts";
+import { assertAppName, resolveConfigPath } from "./path.ts";
 
 /** Where to look, and how to check what was found. */
 export interface LoadConfigOptions<T> {
@@ -53,13 +52,8 @@ export interface ConfigSource<T> {
 export const loadConfig = <T = Record<string, unknown>>(
   options: LoadConfigOptions<T>,
 ): ConfigSource<T> => {
-  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(options.app)) {
-    throw new ConfigError(`invalid app name '${options.app}'`);
-  }
-
+  assertAppName(options.app);
   const env = options.env ?? process.env;
-  const cwd = options.cwd ?? process.cwd();
-  const explicit = options.file !== undefined;
   const envOverrides = (value: unknown): unknown => {
     if (options.envPrefix === undefined) return value;
     if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(options.envPrefix)) {
@@ -67,12 +61,13 @@ export const loadConfig = <T = Record<string, unknown>>(
     }
     return applyEnvOverrides(value, options.envPrefix, env);
   };
-  const path = explicit
-    ? resolve(cwd, options.file as string)
-    : configPath(options.app, {
-        env,
-        ...(options.home === undefined ? {} : { home: options.home }),
-      });
+  const { path, explicit } = resolveConfigPath({
+    app: options.app,
+    ...(options.file === undefined ? {} : { file: options.file }),
+    ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
+    ...(options.home === undefined ? {} : { home: options.home }),
+    env,
+  });
 
   if (!existsSync(path)) {
     if (explicit) throw new ConfigError(`config file not found: ${path}`, { path });

@@ -13,7 +13,7 @@ import { resolvePath } from "./parse/intent.ts";
 import { parseArgv } from "./parse/resolve.ts";
 import { tokenize } from "./parse/tokenize.ts";
 import { createPainter } from "./style.ts";
-import type { Args, RunContext, RunOptions, Shell, Values } from "./types.ts";
+import type { Args, ManpageOptions, RunContext, RunOptions, Shell, Values } from "./types.ts";
 import { sanitize } from "./util.ts";
 
 /**
@@ -24,6 +24,7 @@ import { sanitize } from "./util.ts";
  */
 export interface RunExtensions {
   readonly completion?: (cli: CompiledCli, shell: Shell) => string;
+  readonly manpage?: (cli: CompiledCli, options: ManpageOptions) => string;
 }
 
 /**
@@ -70,7 +71,7 @@ export const runCli = async (
       return 0;
     }
 
-    const parsed = parseArgv(cli, argv);
+    const parsed = parseArgv(cli, argv, io.env);
 
     if (parsed.help) {
       printHelp(parsed.helpPath ?? parsed.path);
@@ -82,6 +83,10 @@ export const runCli = async (
       return 0;
     }
 
+    for (const warning of parsed.deprecations) {
+      io.stderr(`${painter.yellow("warning:")} ${sanitize(warning)}\n`);
+    }
+
     const run = parsed.node.run;
     if (run === undefined) {
       // A group, or the root: the invocation is incomplete, so the help goes to
@@ -91,6 +96,7 @@ export const runCli = async (
     }
 
     const renderCompletion = extensions.completion;
+    const renderManpage = extensions.manpage;
     const context: RunContext = {
       values: parsed.values as Values<Args>,
       positionals: parsed.positionals,
@@ -106,6 +112,9 @@ export const runCli = async (
       ...(renderCompletion === undefined
         ? {}
         : { completion: (shell: Shell) => renderCompletion(cli, shell) }),
+      ...(renderManpage === undefined
+        ? {}
+        : { manpage: (manpageOptions: ManpageOptions = {}) => renderManpage(cli, manpageOptions) }),
     };
 
     await cli.hooks.beforeRun?.(context);
@@ -127,7 +136,9 @@ export const runCli = async (
     io.stderr(`${painter.red("✗")} ${message}\n`);
 
     if (error instanceof UsageError) {
-      io.stderr(`${painter.dim(sanitize(error.hint ?? `Run \`${cli.name} help\` for usage.`))}\n`);
+      io.stderr(
+        `${painter.dim(sanitize(error.hint ?? cli.messages.usageHint(cli.name)))}\n`,
+      );
     }
 
     return exitCodeOf(error);
