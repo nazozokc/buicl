@@ -1,7 +1,7 @@
 /** Declaring a command. */
 
 import type { Args, Command, CommandDeclaration, CommandFactory } from "./types.ts";
-import { assertNoPositionalGlobals } from "./util.ts";
+import { assertNoPositionals } from "./util.ts";
 
 /**
  * Declare a command.
@@ -29,7 +29,24 @@ export const command = <A extends Args = Record<never, never>>(
  * @param globals - The same table passed to `defineCli` as `args`.
  */
 export const withGlobals = <const G extends Args>(globals: G): CommandFactory<G> => {
-  assertNoPositionalGlobals(globals);
+  assertNoPositionals(globals, "global");
+
+  return <const A extends Args = Record<never, never>>(
+    declaration: CommandDeclaration<A, G & A>,
+  ): Command => command<A>(declaration as unknown as CommandDeclaration<A>);
+};
+
+/**
+ * Bind a parent command's arguments to a child command factory.
+ *
+ * Used by `command` when `commands` is a builder: every child sees the
+ * parent's options (and anything the parent inherited) in its `values` type,
+ * while the parser merges them at compile time.
+ *
+ * @param inherited - The parent's in-scope options.
+ */
+export const withInherited = <const G extends Args>(inherited: G): CommandFactory<G> => {
+  assertNoPositionals(inherited, "inherited");
 
   return <const A extends Args = Record<never, never>>(
     declaration: CommandDeclaration<A, G & A>,

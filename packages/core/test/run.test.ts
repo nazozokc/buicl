@@ -344,3 +344,92 @@ describe("versionless CLI", () => {
     expect(capture.stderr()).toContain("unknown option '--version'");
   });
 });
+
+describe("root run and default command", () => {
+  const routed = defineCli({
+    name: "route",
+    defaultCommand: "serve",
+    commands: {
+      serve: command({
+        args: { target: arg.positional({ required: false }) },
+        run: ({ values, io }) => {
+          io.stdout(`serve ${values.target ?? "default"}\n`);
+        },
+      }),
+    },
+  });
+
+  it("dispatches a bare invocation to the default command", async () => {
+    const capture = captureIO();
+    expect(await routed.run([], { io: capture.io })).toBe(0);
+    expect(capture.stdout()).toBe("serve default\n");
+  });
+
+  it("routes an unmatched first token into the default command", async () => {
+    const capture = captureIO();
+    expect(await routed.run(["web"], { io: capture.io })).toBe(0);
+    expect(capture.stdout()).toBe("serve web\n");
+  });
+
+  it("still shows the root help for --help", async () => {
+    const capture = captureIO();
+    expect(await routed.run(["--help"], { io: capture.io })).toBe(0);
+    expect(capture.stdout()).toContain("COMMANDS:");
+    expect(capture.stdout()).not.toContain("serve default");
+  });
+
+  const rooted = defineCli({
+    name: "rooted",
+    run: ({ io }) => {
+      io.stdout("root\n");
+    },
+    commands: { sub: command({ run: () => {} }) },
+  });
+
+  it("runs the root run when no subcommand is named", async () => {
+    const capture = captureIO();
+    expect(await rooted.run([], { io: capture.io })).toBe(0);
+    expect(capture.stdout()).toBe("root\n");
+  });
+
+  it("rejects run and defaultCommand together", () => {
+    expect(() =>
+      defineCli({
+        name: "bad",
+        run: () => {},
+        defaultCommand: "sub",
+        commands: { sub: command({ run: () => {} }) },
+      }),
+    ).toThrow(/cannot be combined/);
+  });
+
+  it("rejects an unknown defaultCommand", () => {
+    expect(() => defineCli({ name: "bad", defaultCommand: "nope" })).toThrow(/does not exist/);
+  });
+});
+
+describe("deprecation warnings", () => {
+  const deprecated = defineCli({
+    name: "dep",
+    commands: {
+      old: command({
+        deprecated: "use new",
+        args: { flag: arg.boolean({ deprecated: true }) },
+        run: () => {},
+      }),
+    },
+  });
+
+  it("warns on stderr when a deprecated command or option is used", async () => {
+    const capture = captureIO();
+    expect(await deprecated.run(["old", "--flag"], { io: capture.io })).toBe(0);
+    expect(capture.stderr()).toContain("command 'old' is deprecated: use new");
+    expect(capture.stderr()).toContain("option '--flag' is deprecated");
+  });
+
+  it("does not warn for an unrelated command", async () => {
+    const capture = captureIO();
+    await deprecated.run(["help"], { io: capture.io });
+    expect(capture.stderr()).toBe("");
+  });
+});

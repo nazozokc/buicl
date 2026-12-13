@@ -319,3 +319,42 @@ describe("api", () => {
     expect(versionless.completion("bash")).not.toContain("--version");
   });
 });
+
+describe("powershell", () => {
+  const powershell = cli.completion("powershell");
+
+  it("registers a native argument completer", () => {
+    expect(powershell).toContain("Register-ArgumentCompleter -Native -CommandName 'demo'");
+  });
+
+  it("walks into a subcommand", () => {
+    expect(powershell).toContain("' tag' { $path = 'tag' }");
+    expect(powershell).toContain("'tag add' { $path = 'tag add' }");
+  });
+
+  it("offers root commands and options", () => {
+    expect(powershell).toContain("'' { $candidates = @('hello', 'tag', 'help', '--help', '--version') }");
+  });
+
+  it("offers value choices for an option", () => {
+    expect(powershell).toContain("'hello --mode' { $candidates = @('dev', 'prod') }");
+  });
+});
+
+describe("hidden arguments", () => {
+  const withHidden = defineCli({
+    name: "demo",
+    commands: {
+      go: command({
+        args: { visible: arg.boolean(), secret: arg.boolean({ hidden: true }) },
+        run: () => {},
+      }),
+    },
+  });
+
+  it("are not offered as completion candidates", () => {
+    const script = withHidden.completion("bash");
+    expect(script).toContain("--visible");
+    expect(script).not.toContain("--secret");
+  });
+});

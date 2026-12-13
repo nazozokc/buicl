@@ -8,6 +8,7 @@
  */
 
 import type { CompiledNode } from "../compile.ts";
+import { kebab } from "../util.ts";
 import { bindArguments } from "./bind.ts";
 import { resolveOccurrences } from "./coerce.ts";
 import { requestsHelp, requestsVersion, resolvePath } from "./intent.ts";
@@ -29,15 +30,46 @@ export interface ParseResult {
   readonly version: boolean;
   /** Command path named by an implicit `help` subcommand, when one was typed. */
   readonly helpPath: readonly string[] | undefined;
+  /** Warnings about deprecated options and commands that were used. */
+  readonly deprecations: readonly string[];
 }
+
+/** Collect one warning per deprecated option or command that was actually used. */
+const deprecationWarnings = (walked: ReturnType<typeof walkTokens>): readonly string[] => {
+  const warnings: string[] = [];
+  const seen = new Set<string>();
+
+  const messages = walked.node.messages;
+  for (const { key, spec } of walked.occurrences) {
+    if (spec.deprecated === undefined || spec.deprecated === false || seen.has(key)) continue;
+    seen.add(key);
+    const reason = typeof spec.deprecated === "string" ? spec.deprecated : undefined;
+    warnings.push(messages.deprecatedOption(`--${kebab(key)}`, reason));
+  }
+
+  const command = walked.node.deprecated;
+  if (command !== undefined && command !== false) {
+    const reason = typeof command === "string" ? command : undefined;
+    warnings.push(
+      messages.deprecatedCommand(walked.node.names[0] ?? walked.node.key, reason),
+    );
+  }
+
+  return warnings;
+};
 
 /**
  * Parse `argv` against a compiled tree.
  *
  * @param root - The compiled root node.
  * @param argv - Arguments, without the runtime and script name.
+ * @param env - Environment for the per-option fallback; defaults to empty.
  */
-export const parseArgv = (root: CompiledNode, argv: readonly string[]): ParseResult => {
+export const parseArgv = (
+  root: CompiledNode,
+  argv: readonly string[],
+  env: Readonly<Record<string, string | undefined>> = {},
+): ParseResult => {
   const tokens = tokenize(argv);
   const wantsHelp = requestsHelp(tokens);
   // A versionless CLI has no `version` builtin at all, so `--version` is an
@@ -61,12 +93,13 @@ export const parseArgv = (root: CompiledNode, argv: readonly string[]): ParseRes
       help: wantsHelp,
       version: wantsVersion,
       helpPath: undefined,
+      deprecations: [],
     };
   }
 
   let values: Record<string, unknown>;
   try {
-    values = resolveOccurrences(walked.occurrences);
+    values = resolveOccurrences(walked.occurrences, walked.node.messages);
   } catch (error) {
     if (!wantsHelp && !wantsVersion) throw error;
     values = {};
@@ -78,6 +111,7 @@ export const parseArgv = (root: CompiledNode, argv: readonly string[]): ParseRes
 
   const bound = bindArguments(walked.node, values, walked.positionals, {
     skipValidation: help || version,
+    env,
   });
 
   return {
@@ -90,5 +124,7 @@ export const parseArgv = (root: CompiledNode, argv: readonly string[]): ParseRes
     help,
     version,
     helpPath: walked.helpPath,
+    deprecations: help || version ? [] : deprecationWarnings(walked),
   };
 };
+

@@ -5,6 +5,7 @@
 import { expect, it } from "vitest";
 import { arg } from "../src/arg.ts";
 import { defineCli } from "../src/cli.ts";
+import { command } from "../src/command.ts";
 import type { CliConfig, Values } from "../src/types.ts";
 
 type Expect<T extends true> = T;
@@ -20,6 +21,10 @@ const specs = {
   enumNoDefault: arg.oneOf(["c", "d"]),
   flag: arg.boolean(),
   flagDefault: arg.boolean({ default: true }),
+  counter: arg.count(),
+  counterDefault: arg.count({ default: 2 }),
+  url: arg.custom({ parse: (raw) => new URL(raw) }),
+  lengths: arg.custom({ parse: (raw) => raw.length, multiple: true }),
   positional: arg.positional(),
   optionalPositional: arg.positional({ required: false }),
   rest: arg.positional({ multiple: true }),
@@ -35,6 +40,10 @@ export type _mode = Expect<Equal<V["mode"], "a" | "b">>;
 export type _enumNoDefault = Expect<Equal<V["enumNoDefault"], "c" | "d" | undefined>>;
 export type _flag = Expect<Equal<V["flag"], boolean | undefined>>;
 export type _flagDefault = Expect<Equal<V["flagDefault"], boolean>>;
+export type _counter = Expect<Equal<V["counter"], number>>;
+export type _counterDefault = Expect<Equal<V["counterDefault"], number>>;
+export type _url = Expect<Equal<V["url"], URL | undefined>>;
+export type _lengths = Expect<Equal<V["lengths"], number[] | undefined>>;
 export type _positional = Expect<Equal<V["positional"], string>>;
 export type _optionalPositional = Expect<Equal<V["optionalPositional"], string | undefined>>;
 export type _rest = Expect<Equal<V["rest"], string[]>>;
@@ -44,7 +53,17 @@ type RequiredKeys = {
   [K in keyof V]-?: Pick<V, K> extends Required<Pick<V, K>> ? K : never;
 }[keyof V];
 export type _requiredKeys = Expect<
-  Equal<RequiredKeys, "named" | "required" | "mode" | "flagDefault" | "positional" | "rest">
+  Equal<
+    RequiredKeys,
+    | "named"
+    | "required"
+    | "mode"
+    | "flagDefault"
+    | "counter"
+    | "counterDefault"
+    | "positional"
+    | "rest"
+  >
 >;
 
 const globals = {
@@ -104,6 +123,22 @@ defineCli({
     },
   },
   commands: {},
+});
+
+// A parent's arguments reach a child built through its command factory.
+command({
+  args: { verbose: arg.count(), level: arg.number({ default: 1 }) },
+  commands: (cmd) => ({
+    go: cmd({
+      args: { name: arg.positional() },
+      run: ({ values }) => {
+        const verbose: number = values.verbose;
+        const level: number = values.level;
+        const name: string = values.name;
+        return verbose + level + name.length;
+      },
+    }),
+  }),
 });
 
 it("is checked at compile time", () => {

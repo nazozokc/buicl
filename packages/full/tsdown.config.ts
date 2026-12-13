@@ -1,7 +1,15 @@
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
-  entry: ["src/index.ts", "src/testing.ts", "src/config.ts", "src/prompt.ts"],
+  entry: [
+    "src/index.ts",
+    "src/testing.ts",
+    "src/config.ts",
+    "src/prompt.ts",
+    "src/render.ts",
+    "src/completion.ts",
+    "src/manpage.ts",
+  ],
   outDir: "dist",
   format: ["esm"],
   platform: "node",

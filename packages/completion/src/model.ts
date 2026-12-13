@@ -6,12 +6,7 @@
  */
 
 import type { CompiledCli, CompiledNode } from "@buicl/core/internal";
-import {
-  HELP_COMMAND_DESCRIPTION,
-  hasImplicitHelp,
-  kebab,
-  optionEntries,
-} from "@buicl/core/internal";
+import { hasImplicitHelp, kebab, optionEntries } from "@buicl/core/internal";
 
 /** One option as a shell should offer it. */
 export interface CompletionOption {
@@ -58,11 +53,12 @@ const completionOptions = (node: CompiledNode): CompletionOption[] => {
   const options: CompletionOption[] = [];
 
   for (const [key, spec] of optionEntries(node.args)) {
+    if (spec.hidden === true) continue;
     options.push({
       name: `--${kebab(key)}`,
       short: spec.short,
       description: spec.description ?? "",
-      takesValue: spec.kind !== "boolean",
+      takesValue: spec.kind !== "boolean" && spec.kind !== "count",
       choices: spec.kind === "string" && spec.choices !== undefined ? spec.choices : [],
     });
 
@@ -101,7 +97,7 @@ const walk = (
         ),
       // `help <command>` is a routing shortcut rather than a tree node, so it is
       // added by hand; the walk accepts it at every group.
-      ...(hasImplicitHelp(node) ? [{ token: "help", description: HELP_COMMAND_DESCRIPTION }] : []),
+      ...(hasImplicitHelp(node) ? [{ token: "help", description: node.messages.helpCommand }] : []),
     ],
     options: completionOptions(node),
   });

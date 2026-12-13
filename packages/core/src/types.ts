@@ -7,12 +7,25 @@
  * serialisability is the point, not an accident.
  */
 
+import type { Messages } from "./messages.ts";
+
 /** Discriminant of every argument specification. */
-export type ArgKind = "string" | "number" | "boolean" | "positional";
+export type ArgKind = "string" | "number" | "boolean" | "positional" | "count" | "custom";
+
+/**
+ * Environment variable names an option falls back to.
+ *
+ * A single name or a list tried in order; the first one that is set wins.
+ */
+export type EnvNames = string | readonly string[];
 
 /** Shared fields of every argument specification. */
 interface ArgBase {
   readonly description?: string;
+  /** Keep the argument out of help listings; it still parses. */
+  readonly hidden?: boolean;
+  /** Warn on use. A string is the reason shown with the warning. */
+  readonly deprecated?: boolean | string;
 }
 
 /** A `--name <value>` option whose value stays a string. */
@@ -23,6 +36,14 @@ export interface StringArg extends ArgBase {
   readonly required?: boolean;
   readonly default?: string;
   readonly choices?: readonly string[];
+  /** Environment variable fallback(s), applied after the CLI and before the default. */
+  readonly env?: EnvNames;
+  /** Minimum length in characters. */
+  readonly min?: number;
+  /** Maximum length in characters. */
+  readonly max?: number;
+  /** Pattern the value must match. */
+  readonly pattern?: RegExp;
 }
 
 /** A `--name <value>` option coerced to a finite number. */
@@ -34,6 +55,7 @@ export interface NumberArg extends ArgBase {
   readonly default?: number;
   readonly min?: number;
   readonly max?: number;
+  readonly env?: EnvNames;
 }
 
 /** A `--name` switch. `negatable` (default `true`) enables `--no-name`. */
@@ -43,6 +65,28 @@ export interface BooleanArg extends ArgBase {
   readonly required?: boolean;
   readonly default?: boolean;
   readonly negatable?: boolean;
+  readonly env?: EnvNames;
+}
+
+/** A `--name` flag that counts its occurrences: `-vvv` is `3`. */
+export interface CountArg extends ArgBase {
+  readonly kind: "count";
+  readonly short?: string;
+  readonly default?: number;
+  readonly env?: EnvNames;
+}
+
+/** An option parsed by a caller-supplied function. */
+export interface CustomArg<T = unknown> extends ArgBase {
+  readonly kind: "custom";
+  readonly short?: string;
+  readonly multiple?: boolean;
+  readonly required?: boolean;
+  readonly default?: T;
+  /** Placeholder shown in help, e.g. `url`. */
+  readonly placeholder?: string;
+  readonly env?: EnvNames;
+  readonly parse: (raw: string) => T;
 }
 
 /** A bare value such as `<file>`; `multiple` turns it into `<file...>`. */
@@ -51,10 +95,15 @@ export interface PositionalArg extends ArgBase {
   readonly required?: boolean;
   readonly multiple?: boolean;
   readonly default?: string;
+  readonly choices?: readonly string[];
+  /** Minimum length in characters. */
+  readonly min?: number;
+  /** Maximum length in characters. */
+  readonly max?: number;
 }
 
 /** Any option, i.e. an argument spelled with dashes. */
-export type OptionArg = StringArg | NumberArg | BooleanArg;
+export type OptionArg = StringArg | NumberArg | BooleanArg | CountArg | CustomArg<unknown>;
 
 /** Any argument specification. */
 export type Arg = OptionArg | PositionalArg;
@@ -62,16 +111,23 @@ export type Arg = OptionArg | PositionalArg;
 /** A named table of argument specifications. */
 export type Args = Record<string, Arg>;
 
+/** The value a custom spec produces, inferred from its `parse`. */
+type CustomValue<S> = S extends { readonly parse: (raw: string) => infer T } ? T : string;
+
 /** The value a single specification produces. */
 export type ArgValue<S extends Arg> = S extends { readonly kind: "boolean" }
   ? boolean
-  : S extends { readonly kind: "number" }
-    ? WithMany<S, number>
-    : S extends { readonly kind: "string" }
-      ? WithMany<S, StringChoice<S>>
-      : S extends { readonly kind: "positional" }
-        ? WithMany<S, string>
-        : never;
+  : S extends { readonly kind: "count" }
+    ? number
+    : S extends { readonly kind: "custom" }
+      ? WithMany<S, CustomValue<S>>
+      : S extends { readonly kind: "number" }
+        ? WithMany<S, number>
+        : S extends { readonly kind: "string" }
+          ? WithMany<S, StringChoice<S>>
+          : S extends { readonly kind: "positional" }
+            ? WithMany<S, string>
+            : never;
 
 type WithMany<S, V> = S extends { readonly multiple: true } ? V[] : V;
 
@@ -84,19 +140,21 @@ type StringChoice<S> = S extends { readonly choices: readonly (infer C)[] } ? C 
  * Positionals always are (a repeated one is at least `[]`), and so are options
  * carrying a `default` or marked `required`. Everything else is optional.
  */
-export type IsPresent<S extends Arg> = S extends { readonly kind: "positional" }
-  ? S extends { readonly multiple: true }
-    ? true
-    : S extends { readonly default: unknown }
+export type IsPresent<S extends Arg> = S extends { readonly kind: "count" }
+  ? true
+  : S extends { readonly kind: "positional" }
+    ? S extends { readonly multiple: true }
       ? true
-      : S extends { readonly required: false }
-        ? false
-        : true
-  : S extends { readonly required: true }
-    ? true
-    : S extends { readonly default: unknown }
+      : S extends { readonly default: unknown }
+        ? true
+        : S extends { readonly required: false }
+          ? false
+          : true
+    : S extends { readonly required: true }
       ? true
-      : false;
+      : S extends { readonly default: unknown }
+        ? true
+        : false;
 
 type Prettify<T> = { [K in keyof T]: T[K] } & {};
 
@@ -108,7 +166,7 @@ export type Values<A extends Args> = Prettify<
 >;
 
 /** Shells with a generated completion script. */
-export type Shell = "bash" | "zsh" | "fish";
+export type Shell = "bash" | "zsh" | "fish" | "powershell";
 
 /** Everything the toolkit itself needs to talk to the outside world. */
 export interface IO {
@@ -151,6 +209,13 @@ export interface RunContext<A extends Args = Args> {
    * `@buicl/full`, absent from `@buicl/mini`).
    */
   readonly completion?: (shell: Shell) => string;
+  /**
+   * Render this CLI's manpage. Pure; safe to call at runtime.
+   *
+   * Present only when the manpage renderer was wired in (it is in
+   * `@buicl/full`, absent from `@buicl/mini`).
+   */
+  readonly manpage?: (options?: ManpageOptions) => string;
 }
 
 /** What a dynamic completion provider receives. */
@@ -184,9 +249,11 @@ export interface Command {
   readonly args?: Args;
   /** Extra names that resolve to this command. */
   readonly aliases?: readonly string[];
-  readonly commands?: CommandMap;
+  readonly commands?: CommandMap | CommandBuilder;
   /** Keep the command out of the help listing. */
   readonly hidden?: boolean;
+  /** Warn when this command is used. A string is the reason shown. */
+  readonly deprecated?: boolean | string;
   /**
    * Accept unknown options instead of failing.
    *
@@ -207,13 +274,18 @@ export interface Command {
  * command and `G & A` when the command was built by a `CommandFactory`.
  */
 export interface CommandDeclaration<A extends Args = Args, V extends Args = A>
-  extends Omit<Command, "args" | "run"> {
+  extends Omit<Command, "args" | "run" | "commands"> {
   readonly args?: A;
+  /** Nested commands, or a builder that receives the parent's arguments. */
+  readonly commands?: CommandMap | CommandBuilder<V>;
   readonly run?: (ctx: RunContext<V>) => CommandResult;
 }
 
 /** A name-to-command table. */
 export type CommandMap = Readonly<Record<string, Command>>;
+
+/** Builds a child command table with the parent's arguments in scope. */
+export type CommandBuilder<G extends Args = Args> = (cmd: CommandFactory<G>) => CommandMap;
 
 /**
  * A command factory bound to a CLI's global options.
@@ -257,6 +329,20 @@ export interface CliConfig<G extends Args = Args> {
   readonly commands?: CommandMap | ((cmd: CommandFactory<G>) => CommandMap);
   readonly hooks?: Hooks<G>;
   /**
+   * Run when no subcommand is named.
+   *
+   * The root has no positionals of its own, so this sees the global values
+   * only. Cannot be combined with `defaultCommand`.
+   */
+  readonly run?: (ctx: RunContext<G>) => CommandResult;
+  /**
+   * Command to dispatch to when none is named.
+   *
+   * `app --flag value` becomes `app <defaultCommand> --flag value`; a bare
+   * `app` runs it too. Cannot be combined with `run`.
+   */
+  readonly defaultCommand?: string;
+  /**
    * Dynamic completion provider.
    *
    * The generated shell scripts reach it through the hidden `__complete`
@@ -265,6 +351,8 @@ export interface CliConfig<G extends Args = Args> {
   readonly complete?: CompletionProvider;
   /** Extra lines printed at the bottom of the root help. */
   readonly footer?: readonly string[];
+  /** Overrides for the user-facing message catalog; merged over English. */
+  readonly messages?: Partial<Messages>;
 }
 
 /** A defined CLI. */

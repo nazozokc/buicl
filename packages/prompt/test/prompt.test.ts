@@ -1,8 +1,11 @@
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
 import {
+  autocomplete,
   checkbox,
   confirm,
+  date,
+  multiline,
   number,
   PromptCancelledError,
   password,
@@ -276,5 +279,55 @@ describe("cancellation", () => {
     const answer = confirm("Continue?", io);
     io.input.end();
     await expect(answer).rejects.toBeInstanceOf(PromptCancelledError);
+  });
+});
+
+
+describe("interactive prompts", () => {
+  const interactiveIO = () => {
+    const io = ttyIO();
+    (io.output as PassThrough & { isTTY?: boolean }).isTTY = true;
+    return io;
+  };
+
+  it("navigates select with the arrow keys", async () => {
+    const io = interactiveIO();
+    const answer = select("Pick", ["a", "b", "c"] as const, io);
+    io.input.write("\u001b[B");
+    io.input.write("\r");
+    await expect(answer).resolves.toBe("b");
+    expect(io.modes).toEqual([true, false]);
+  });
+
+  it("toggles checkbox entries with space", async () => {
+    const io = interactiveIO();
+    const answer = checkbox("Pick", ["a", "b", "c"] as const, io);
+    io.input.write(" ");
+    io.input.write("\u001b[B");
+    io.input.write(" ");
+    io.input.write("\r");
+    await expect(answer).resolves.toEqual(["a", "b"]);
+  });
+
+  it("filters autocomplete suggestions", async () => {
+    const io = interactiveIO();
+    const answer = autocomplete("Pick", ["alpha", "beta", "bravo"] as const, io);
+    io.input.write("b");
+    io.input.write("\r");
+    await expect(answer).resolves.toBe("beta");
+  });
+
+  it("reads multiline input until the terminator", async () => {
+    const io = promptIO();
+    const answer = multiline("Body", io);
+    io.input.end("a\nb\n.\n");
+    await expect(answer).resolves.toBe("a\nb");
+  });
+
+  it("retries an impossible date", async () => {
+    const io = promptIO();
+    const answer = date("When", io);
+    io.input.end("2024-02-30\n2024-02-29\n");
+    await expect(answer).resolves.toEqual(new Date(2024, 1, 29));
   });
 });
