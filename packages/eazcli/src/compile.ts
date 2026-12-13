@@ -72,11 +72,25 @@ export interface CompiledCli extends CompiledNode {
   readonly globalArgs: Args;
 }
 
-/** `--help` and `--version`, available at every level. */
-const BUILTIN_ARGS: Args = {
+/**
+ * `--help` at every level, and `--version` only when the CLI declares one.
+ *
+ * A versionless CLI must not advertise `--version` in help, manpage or
+ * completion, nor accept it as if it printed something meaningful.
+ */
+const builtinArgs = (hasVersion: boolean): Args => ({
   help: { kind: "boolean", short: "h", description: "show help", negatable: false },
-  version: { kind: "boolean", short: "V", description: "print the version", negatable: false },
-};
+  ...(hasVersion
+    ? {
+        version: {
+          kind: "boolean" as const,
+          short: "V",
+          description: "print the version",
+          negatable: false as const,
+        },
+      }
+    : {}),
+});
 
 interface IndexedArgs {
   readonly longs: Map<string, OptionEntry>;
@@ -115,13 +129,14 @@ const compileNode = (
   names: readonly string[],
   command: Command,
   globals: Args,
+  builtins: Args,
 ): CompiledNode => {
   const where = names.length > 1 ? `command '${names[0]}'` : `command '${key}'`;
   const ownArgs = command.args ?? {};
   validateArgs(ownArgs, where);
   validateCombined(globals, ownArgs, where);
 
-  const args: Args = { ...BUILTIN_ARGS, ...ownArgs, ...globals };
+  const args: Args = { ...builtins, ...ownArgs, ...globals };
   const { longs, shorts, positionals } = indexArgs(args);
 
   const children = new Map<string, CompiledNode>();
@@ -134,6 +149,7 @@ const compileNode = (
       commandNames(childKey, childCommand),
       childCommand,
       globals,
+      builtins,
     );
     assertChildNameAvailable(children, child.names, where);
     for (const name of child.names) children.set(name, child);
@@ -175,7 +191,13 @@ export const compileCli = <G extends Args>(config: CliConfig<G>): CompiledCli =>
     ...(config.description === undefined ? {} : { description: config.description }),
     ...(config.commands === undefined ? {} : { commands: config.commands }),
   };
-  const root = compileNode(config.name, [config.name], rootCommand, globals);
+  const root = compileNode(
+    config.name,
+    [config.name],
+    rootCommand,
+    globals,
+    builtinArgs(config.version !== undefined),
+  );
 
   return {
     ...root,

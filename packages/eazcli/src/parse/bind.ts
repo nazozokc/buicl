@@ -90,7 +90,7 @@ export const bindArguments = (
       continue;
     }
 
-    if (available > (requiredAfter.get(key) ?? 0)) {
+    if (available > (requiredAfter.get(key) ?? 0) || (minimumCount(spec) === 1 && available > 0)) {
       values[key] = positionals[cursor];
       cursor++;
       continue;

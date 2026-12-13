@@ -35,6 +35,12 @@ export interface WalkResult {
   /** Everything after `--`. */
   readonly rest: readonly string[];
   readonly occurrences: readonly Occurrence[];
+  /**
+   * The command path named by an implicit `help` subcommand, if one was typed.
+   *
+   * `tag help add` sets this to `["tag", "add"]`; `--help` leaves it undefined.
+   */
+  readonly helpPath: readonly string[] | undefined;
 }
 
 const unknownLong = (node: CompiledNode, typed: string): UnknownOptionError => {
@@ -59,10 +65,31 @@ const consumeValue = (
   index: number,
 ): { value: string | undefined; nextIndex: number } => {
   const next = tokens[index + 1];
-  if (next !== undefined && next.kind === "positional" && isValueLike(next.raw)) {
+  // A negative number tokenizes as a short option (`-33.86`), so the token kind
+  // cannot decide this: `isValueLike` does, and it is checked against the raw
+  // spelling so `--lat -33.86` keeps working.
+  if (next !== undefined && next.kind !== "terminator" && isValueLike(next.raw)) {
     return { value: next.raw, nextIndex: index + 1 };
   }
   return { value: undefined, nextIndex: index };
+};
+
+/**
+ * Reject options collected for the command we are leaving.
+ *
+ * `tag --mode hello add` used to let `tag`'s `mode: string` flow into `add`,
+ * where the same name may be declared as a boolean or not at all. Only options
+ * the child actually inherits (globals and builtins, shared by reference) may
+ * cross the boundary.
+ */
+const assertOptionsApply = (occurrences: readonly Occurrence[], child: CompiledNode): void => {
+  for (const occurrence of occurrences) {
+    if (child.args[occurrence.key] === occurrence.spec) continue;
+    throw new UsageError(
+      `option '--${kebab(occurrence.key)}' does not apply to command '${child.key}'`,
+      { hint: `Declare it on '${child.key}', or move it to the CLI-wide options.` },
+    );
+  }
 };
 
 /**
@@ -100,10 +127,22 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
 
       const child = node.children.get(token.raw);
       if (child !== undefined) {
+        assertOptionsApply(occurrences, child);
         node = child;
         path.push(child.key);
         index++;
         continue;
+      }
+
+      // `help <command>` is a routing shortcut on every group, not just the
+      // root, so `tag help add` means the same thing as `help tag add`.
+      if (token.raw === "help" && node.children.size > 0) {
+        const target = tokens
+          .slice(index + 1)
+          .flatMap((remaining) =>
+            remaining.kind === "terminator" || remaining.raw.startsWith("-") ? [] : [remaining.raw],
+          );
+        return { node, path, positionals, rest, occurrences, helpPath: [...path, ...target] };
       }
 
       // A level that has subcommands accepts no positionals of its own, so an
@@ -166,11 +205,15 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
     const first = token.chars.charAt(0);
     if (node.shorts.get(first) === undefined) {
       if (token.value !== undefined) throw unknownShort(node, `-${first}`);
-      // Not a known flag: `-33.86` is a latitude, not an option.
-      if (literal) rest.push(token.raw);
-      else positionals.push(token.raw);
-      index++;
-      continue;
+      // Not a known flag: `-33.86` is a latitude, not an option. A typo such as
+      // `-L` is still an unknown option, not a positional.
+      if (isValueLike(token.raw)) {
+        if (literal) rest.push(token.raw);
+        else positionals.push(token.raw);
+        index++;
+        continue;
+      }
+      throw unknownShort(node, `-${first}`);
     }
 
     for (let offset = 0; offset < token.chars.length; offset++) {
@@ -179,7 +222,10 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
       if (entry === undefined) throw unknownShort(node, `-${character}`);
 
       if (entry.spec.kind === "boolean") {
-        if (token.value !== undefined) {
+        // `-vn=5`: the `=5` belongs to the value-taking option at the end of
+        // the bundle, not to each preceding boolean.
+        const isLast = offset === token.chars.length - 1;
+        if (isLast && token.value !== undefined) {
           throw new UsageError(`option '-${character}' does not take a value`);
         }
         occurrences.push({ key: entry.key, spec: entry.spec, value: true });
@@ -205,5 +251,5 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
     index++;
   }
 
-  return { node, path, positionals, rest, occurrences };
+  return { node, path, positionals, rest, occurrences, helpPath: undefined };
 };

@@ -28,11 +28,14 @@ export const validateArgs = (args: Args, where: string): void => {
   let sawRepeatedPositional = false;
 
   for (const [key, spec] of Object.entries(args)) {
-    if (!/^[A-Za-z][A-Za-z0-9]*$/.test(key)) {
+    if (!/^[a-z][A-Za-z0-9]*$/.test(key)) {
       fail(`${where}: argument name '${key}' must be ASCII camelCase`);
     }
     if (RESERVED_KEYS.has(key)) {
       fail(`${where}: '${key}' is reserved by the toolkit`);
+    }
+    if (spec.required === true && spec.default !== undefined) {
+      fail(`${where}: '${key}' cannot be both required and defaulted`);
     }
 
     if (isPositionalSpec(spec)) {
@@ -68,9 +71,6 @@ export const validateArgs = (args: Args, where: string): void => {
     }
     longs.add(long);
 
-    if (spec.required === true && spec.default !== undefined) {
-      fail(`${where}: '${key}' cannot be both required and defaulted`);
-    }
     if (isRepeated(spec) && spec.default !== undefined) {
       fail(`${where}: repeated option '${key}' cannot have a default`);
     }
@@ -189,11 +189,16 @@ export const validateCliName = (name: string): void => {
 /** Check one child's own name and aliases, before any sibling is considered. */
 export const validateChildDeclaration = (key: string, child: Command, where: string): void => {
   validateCommandName(key, where);
+  const seen = new Set<string>();
   for (const alias of child.aliases ?? []) {
     validateCommandName(alias, where);
     if (alias === key) {
       fail(`${where}: alias '${alias}' repeats the name of '${key}'`);
     }
+    if (seen.has(alias)) {
+      fail(`${where}: alias '${alias}' is listed more than once for '${key}'`);
+    }
+    seen.add(alias);
   }
 };
 
