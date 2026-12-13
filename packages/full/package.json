@@ -1,6 +1,6 @@
 {
   "name": "@buicl/full",
-  "version": "0.5.4",
+  "version": "0.6.0",
   "description": "Zero-dependency, type-safe CLI toolkit: parse, route, validate and render help from one declaration",
   "type": "module",
   "license": "MIT",
@@ -14,18 +14,39 @@
   },
   "homepage": "https://github.com/nazozokc/buicl",
   "bugs": "https://github.com/nazozokc/buicl/issues",
-  "engines": { "node": ">=22" },
-  "publishConfig": { "access": "public", "provenance": true },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
-    "./testing": { "types": "./dist/testing.d.ts", "import": "./dist/testing.js" },
-    "./config": { "types": "./dist/config.d.ts", "import": "./dist/config.js" },
-    "./prompt": { "types": "./dist/prompt.d.ts", "import": "./dist/prompt.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js"
+    },
+    "./config": {
+      "types": "./dist/config.d.ts",
+      "import": "./dist/config.js"
+    },
+    "./prompt": {
+      "types": "./dist/prompt.d.ts",
+      "import": "./dist/prompt.js"
+    }
   },
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",

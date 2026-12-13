@@ -1,6 +1,6 @@
 {
   "name": "@buicl/mini",
-  "version": "0.5.4",
+  "version": "0.6.0",
   "description": "Minimal, zero-dependency core of buicl: declare, parse, route and run a type-safe CLI",
   "type": "module",
   "license": "MIT",
@@ -14,15 +14,27 @@
   },
   "homepage": "https://github.com/nazozokc/buicl",
   "bugs": "https://github.com/nazozokc/buicl/issues",
-  "engines": { "node": ">=22" },
-  "publishConfig": { "access": "public", "provenance": true },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit"
