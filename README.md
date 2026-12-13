@@ -305,7 +305,7 @@ const mode = await select("モード", ["fast", "safe"] as const); // "fast" | "
 
 | 書き方              | 意味                                                 |
 | ------------------- | ---------------------------------------------------- |
-| `--name value`      | 値を取る（次のトークンがフラグ形でなければ消費）     |
+| `--name value`      | 値を取る（フラグ形でなければ消費、負数も値として扱う） |
 | `--name=value`      | 値を取る（空文字も有効）                             |
 | `--no-name`         | boolean を `false` に（`negatable: false` なら拒否） |
 | `-n value`          | 短オプション                                         |

@@ -144,6 +144,42 @@ describe("long options", () => {
   it("accepts a negative number as a value", () => {
     expect(parse(["hello", "-33.86"]).values.name).toBe("-33.86");
   });
+
+  it("accepts a negative number as an option value", () => {
+    expect(parse(["build", "app", "--out", "-33.86"]).values.out).toBe("-33.86");
+    expect(parse(["build", "app", "-o", "-33.86"]).values.out).toBe("-33.86");
+  });
+
+  it("rejects a parent option typed before the subcommand", () => {
+    const scoped = compileCli({
+      name: "x",
+      args: { json: arg.boolean() },
+      commands: {
+        tag: command({
+          args: { mode: arg.string(), verbose: arg.boolean() },
+          commands: {
+            add: command({ args: { mode: arg.boolean() }, run: () => {} }),
+          },
+        }),
+      },
+    });
+
+    // `tag`'s string `mode` must not leak into `add`, where `mode` is boolean.
+    expect(() => parseArgv(scoped, ["tag", "--mode", "hello", "add"])).toThrow(
+      /option '--mode' does not apply to command 'add'/,
+    );
+    expect(() => parseArgv(scoped, ["tag", "--verbose", "add"])).toThrow(
+      /does not apply to command 'add'/,
+    );
+    expect(parseArgv(scoped, ["tag", "add", "--mode"]).values.mode).toBe(true);
+    // Globals are inherited by reference and may be typed before the command.
+    expect(parseArgv(scoped, ["--json", "tag", "add"]).values.json).toBe(true);
+  });
+
+  it("rejects an unknown short option instead of swallowing it as a value", () => {
+    expect(() => parse(["hello", "-L"])).toThrow(UnknownOptionError);
+    expect(() => parse(["hello", "world", "-z"])).toThrow(UnknownOptionError);
+  });
 });
 
 describe("short options", () => {
@@ -169,6 +205,21 @@ describe("short options", () => {
       loud: true,
       verbose: true,
     });
+  });
+
+  it("assigns an inline value to the last option of a bundle", () => {
+    const bundled = compileCli({
+      name: "x",
+      commands: {
+        go: command({
+          args: { verbose: arg.boolean({ short: "v" }), name: arg.string({ short: "n" }) },
+          run: () => {},
+        }),
+      },
+    });
+
+    expect(parseArgv(bundled, ["go", "-vn=5"]).values).toEqual({ verbose: true, name: "5" });
+    expect(() => parseArgv(bundled, ["go", "-v=5"])).toThrow(/does not take a value/);
   });
 });
 
@@ -220,6 +271,22 @@ describe("positionals", () => {
     expect(() => parse(["hello"])).toThrow(/missing required argument '<name>'/);
   });
 
+  it("names the positional that is actually missing", () => {
+    const two = compileCli({
+      name: "x",
+      commands: {
+        a: command({
+          args: { p: arg.positional(), q: arg.positional() },
+          run: () => {},
+        }),
+      },
+    });
+
+    expect(() => parseArgv(two, ["a"])).toThrow(/missing required argument '<p>'/);
+    expect(() => parseArgv(two, ["a", "one"])).toThrow(/missing required argument '<q>'/);
+    expect(parseArgv(two, ["a", "one", "two"]).values).toEqual({ p: "one", q: "two" });
+  });
+
   it("keeps a repeated positional, empty when unmatched", () => {
     expect(parse(["build", "app"]).values.extra).toEqual([]);
   });
@@ -262,6 +329,24 @@ describe("builtins", () => {
 
   it("lets --version win over a missing positional", () => {
     expect(parse(["hello", "--version"]).version).toBe(true);
+  });
+
+  it("lets --help and --version win over unknown commands and bad values", () => {
+    expect(parse(["--help", "bogus"]).help).toBe(true);
+    expect(parse(["--version", "bogus"]).version).toBe(true);
+    expect(parse(["build", "app", "-p", "http", "--help"]).help).toBe(true);
+    expect(parse(["build", "app", "-p", "http", "--help"]).path).toEqual(["build"]);
+  });
+
+  it("has no --version on a versionless CLI", () => {
+    const versionless = compileCli({
+      name: "x",
+      commands: { a: command({ run: () => {} }) },
+    });
+
+    expect(versionless.longs.has("version")).toBe(false);
+    expect(() => parseArgv(versionless, ["--version"])).toThrow(UnknownOptionError);
+    expect(() => parseArgv(versionless, ["-V"])).toThrow(UnknownOptionError);
   });
 
   it("exposes --help without leaking it into values", () => {
@@ -339,6 +424,45 @@ describe("definition errors", () => {
         commands: {
           a: command({
             args: { flag: arg.string({ required: true, default: "y" }) },
+            run: () => {},
+          }),
+        },
+      }),
+    ).toThrow(/both required and defaulted/);
+  });
+
+  it("rejects an argument name starting with an uppercase letter", () => {
+    expect(() =>
+      compileCli({
+        name: "x",
+        commands: {
+          a: command({
+            args: { Foo: arg.string() },
+            run: () => {},
+          }),
+        },
+      }),
+    ).toThrow(/camelCase/);
+  });
+
+  it("rejects a repeated alias", () => {
+    expect(() =>
+      compileCli({
+        name: "x",
+        commands: {
+          a: command({ aliases: ["z", "z"], run: () => {} }),
+        },
+      }),
+    ).toThrow(/listed more than once/);
+  });
+
+  it("rejects a required positional with a default", () => {
+    expect(() =>
+      compileCli({
+        name: "x",
+        commands: {
+          a: command({
+            args: { file: arg.positional({ required: true, default: "y" }) },
             run: () => {},
           }),
         },

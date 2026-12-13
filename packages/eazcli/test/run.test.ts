@@ -101,6 +101,19 @@ describe("builtins", () => {
     expect(result.stdout).toContain("USAGE:");
   });
 
+  it("prints help when both --help and --version are given", async () => {
+    const result = await run(["--help", "--version"]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain("USAGE:");
+  });
+
+  it("prints help even when the rest of the invocation is malformed", async () => {
+    const result = await run(["--help", "bogus"]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain("USAGE:");
+    expect(result.stderr).toBe("");
+  });
+
   it("prints help even when required arguments are missing", async () => {
     const result = await run(["hello", "--help"]);
     expect(result.code).toBe(0);
@@ -112,6 +125,16 @@ describe("builtins", () => {
     const result = await run(["help", "hello"]);
     expect(result.code).toBe(0);
     expect(result.stdout).toContain("demo hello");
+  });
+
+  it("prints help for a nested `help` subcommand", async () => {
+    const group = await run(["nested", "help"]);
+    expect(group.code).toBe(0);
+    expect(group.stdout).toContain("demo nested");
+
+    const leaf = await run(["nested", "help", "deep"]);
+    expect(leaf.code).toBe(0);
+    expect(leaf.stdout).toContain("demo nested deep");
   });
 
   it("puts the root help on stderr when no command is given", async () => {
@@ -148,6 +171,27 @@ describe("errors", () => {
     expect(result.stderr).toContain("did you mean 'hello'");
   });
 
+  it("flattens control characters in messages and hints", async () => {
+    const nasty = defineCli({
+      name: "demo",
+      commands: {
+        bad: command({
+          run: () => {
+            throw new UsageError("bad\rEVIL\nforged", { hint: "hint\rEVIL\nforged" });
+          },
+        }),
+      },
+    });
+
+    const capture = captureIO();
+    const code = await nasty.run(["bad"], { io: capture.io });
+    expect(code).toBe(2);
+    expect(capture.stderr()).not.toContain("\r");
+    expect(capture.stderr().trim().split("\n")).toHaveLength(2);
+    expect(capture.stderr()).toContain("bad EVIL forged");
+    expect(capture.stderr()).toContain("hint EVIL forged");
+  });
+
   it("exits 1 for a runtime error without a hint", async () => {
     const result = await run(["boom"]);
     expect(result.code).toBe(1);
@@ -165,6 +209,12 @@ describe("hooks", () => {
   it("skips them when parsing fails", async () => {
     await run(["hello"]);
     expect(hookOrder).toEqual([]);
+  });
+
+  it("still runs afterRun when the command throws", async () => {
+    const result = await run(["boom"]);
+    expect(result.code).toBe(1);
+    expect(hookOrder).toEqual(["before", "after"]);
   });
 });
 
@@ -199,5 +249,26 @@ describe("io", () => {
     const capture = captureIO({ color: true });
     await cli.run(["boom"], { io: capture.io });
     expect(capture.stderr()).toContain("\u001b[");
+  });
+});
+
+describe("versionless CLI", () => {
+  const versionless = defineCli({
+    name: "nv",
+    commands: { hello: command({ run: () => {} }) },
+  });
+
+  it("does not advertise --version anywhere", () => {
+    expect(versionless.help()).not.toContain("--version");
+    expect(versionless.manpage()).not.toContain("version");
+    expect(versionless.completion("bash")).not.toContain("--version");
+  });
+
+  it("rejects --version instead of printing 'unknown'", async () => {
+    const capture = captureIO();
+    const code = await versionless.run(["--version"], { io: capture.io });
+    expect(code).toBe(2);
+    expect(capture.stdout()).toBe("");
+    expect(capture.stderr()).toContain("unknown option '--version'");
   });
 });

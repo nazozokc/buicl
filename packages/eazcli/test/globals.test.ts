@@ -64,6 +64,12 @@ describe("global options", () => {
     expect(JSON.parse(result.stdout)).toMatchObject({ json: true, name: "world" });
   });
 
+  it("routes the implicit help after a global option", async () => {
+    const result = await run(["--json", "help", "hello"]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain("demo hello");
+  });
+
   it("accepts globals on nested commands", async () => {
     const result = await run(["nested", "deep", "-c", "custom.json"]);
     expect(result.code).toBe(0);

@@ -43,13 +43,13 @@ export const runCli = async (
 
     const parsed = parseArgv(cli, argv);
 
-    if (parsed.version) {
-      io.stdout(`${cli.version ?? "unknown"}\n`);
+    if (parsed.help) {
+      printHelp(parsed.helpPath ?? parsed.path);
       return 0;
     }
 
-    if (parsed.help) {
-      printHelp(parsed.path);
+    if (parsed.version) {
+      io.stdout(`${cli.version ?? ""}\n`);
       return 0;
     }
 
@@ -76,8 +76,14 @@ export const runCli = async (
     };
 
     await cli.hooks.beforeRun?.(context);
-    const result = await run(context);
-    await cli.hooks.afterRun?.(context);
+    let result: unknown;
+    try {
+      result = await run(context);
+    } finally {
+      // `afterRun` is the cleanup counterpart of `beforeRun`, so it runs even
+      // when the command itself throws.
+      await cli.hooks.afterRun?.(context);
+    }
 
     return typeof result === "number" ? result : 0;
   } catch (error) {
@@ -88,7 +94,7 @@ export const runCli = async (
     io.stderr(`${painter.red("✗")} ${message}\n`);
 
     if (error instanceof UsageError) {
-      io.stderr(`${painter.dim(error.hint ?? `Run \`${cli.name} help\` for usage.`)}\n`);
+      io.stderr(`${painter.dim(sanitize(error.hint ?? `Run \`${cli.name} help\` for usage.`))}\n`);
     }
 
     return exitCodeOf(error);

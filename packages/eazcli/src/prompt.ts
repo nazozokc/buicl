@@ -1,4 +1,4 @@
-import { createInterface } from "node:readline/promises";
+import { createInterface, type Interface } from "node:readline/promises";
 import type { Readable, Writable } from "node:stream";
 
 /** Prompt input/output streams. Defaults to process stdin/stdout; TTY is not required. */
@@ -21,61 +21,102 @@ export interface TextPromptOptions extends PromptOptions {
   readonly validate?: (value: string) => string | undefined | Promise<string | undefined>;
 }
 
+/** A pending question waiting for the next line. */
+interface Waiter {
+  readonly resolve: (line: string) => void;
+  readonly reject: (error: Error) => void;
+}
+
+/**
+ * Per-input-stream state shared by every prompt call.
+ *
+ * A fresh `readline` interface per call reads ahead and then discards the lines
+ * it buffered, so `text("A")` followed by `text("B")` over a pipe loses the
+ * second answer. Keeping the queue on the stream instead lets each call pick up
+ * where the previous one stopped.
+ */
+interface Reader {
+  readonly input: Readable;
+  lines: string[];
+  waiters: Waiter[];
+  ended: boolean;
+  rl: Interface | undefined;
+}
+
+const readers = new WeakMap<Readable, Reader>();
+
+const rejectWaiters = (reader: Reader): void => {
+  const pending = reader.waiters.splice(0);
+  for (const waiter of pending) waiter.reject(new PromptCancelledError());
+};
+
+const readerFor = (input: Readable): Reader => {
+  const existing = readers.get(input);
+  if (existing !== undefined) return existing;
+  const reader: Reader = {
+    input,
+    lines: [],
+    waiters: [],
+    ended: input.readableEnded,
+    rl: undefined,
+  };
+  readers.set(input, reader);
+  return reader;
+};
+
+const openInterface = (reader: Reader, output: Writable): Interface => {
+  if (reader.rl !== undefined) return reader.rl;
+  const rl = createInterface({
+    input: reader.input,
+    output,
+    terminal: Boolean((output as NodeJS.WriteStream).isTTY),
+  });
+  rl.on("line", (line) => {
+    const waiter = reader.waiters.shift();
+    if (waiter === undefined) reader.lines.push(line);
+    else waiter.resolve(line);
+  });
+  rl.on("close", () => {
+    if (reader.rl === rl) reader.rl = undefined;
+    // Closing on our own leaves the stream open; closing because the input
+    // ended must fail the questions still waiting for a line.
+    if (reader.input.readableEnded) {
+      reader.ended = true;
+      rejectWaiters(reader);
+    }
+  });
+  rl.on("SIGINT", () => {
+    rejectWaiters(reader);
+    rl.close();
+  });
+  reader.rl = rl;
+  return rl;
+};
+
 const withInterface = async <T>(
   options: PromptOptions,
   run: (question: (message: string) => Promise<string>, output: Writable) => Promise<T>,
 ): Promise<T> => {
   const output = options.output ?? process.stdout;
-  const rl = createInterface({
-    input: options.input ?? process.stdin,
-    output,
-    terminal: Boolean((output as NodeJS.WriteStream).isTTY),
-  });
-  const lines: string[] = [];
-  let waiting: ((line: string) => void) | undefined;
-  let closed = false;
-  let cancel: (() => void) | undefined;
-  const onLine = (line: string): void => {
-    if (waiting !== undefined) {
-      const resolve = waiting;
-      waiting = undefined;
-      resolve(line);
-    } else {
-      lines.push(line);
-    }
-  };
-  const onClose = (): void => {
-    closed = true;
-    cancel?.();
-  };
-  const onSigint = (): void => {
-    cancel?.();
-    rl.close();
-  };
-  rl.on("line", onLine);
-  rl.on("close", onClose);
-  rl.on("SIGINT", onSigint);
+  const input = options.input ?? process.stdin;
+  const reader = readerFor(input);
+
   const question = (message: string): Promise<string> => {
     output.write(message);
-    const line = lines.shift();
+    const line = reader.lines.shift();
     if (line !== undefined) return Promise.resolve(line);
-    if (closed) return Promise.reject(new PromptCancelledError());
+    if (reader.ended) return Promise.reject(new PromptCancelledError());
+    openInterface(reader, output);
     return new Promise<string>((resolve, reject) => {
-      waiting = resolve;
-      cancel = () => {
-        waiting = undefined;
-        reject(new PromptCancelledError());
-      };
+      reader.waiters.push({ resolve, reject });
     });
   };
 
   try {
     return await run(question, output);
   } finally {
-    rl.removeListener("line", onLine);
-    rl.removeListener("close", onClose);
-    rl.removeListener("SIGINT", onSigint);
-    rl.close();
+    reader.rl?.close();
+    reader.rl = undefined;
   }
 };
 

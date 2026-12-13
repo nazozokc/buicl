@@ -186,6 +186,7 @@ export type CommandMap = Readonly<Record<string, Command>>;
 /** Lifecycle hooks around a single invocation. */
 export interface Hooks<G extends Args = Args> {
   readonly beforeRun?: (ctx: RunContext<G>) => void | Promise<void>;
+  /** Runs after the command, including when the command throws. */
   readonly afterRun?: (ctx: RunContext<G>) => void | Promise<void>;
   /** Return an exit code to replace the default error report. */
   readonly onError?: (error: unknown, io: IO) => number | undefined | Promise<number | undefined>;

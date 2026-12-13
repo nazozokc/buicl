@@ -49,7 +49,8 @@ export const detectColor = (
   isTTY: boolean,
 ): boolean => {
   const force = env.FORCE_COLOR;
-  if (force !== undefined && force !== "" && force !== "0") return true;
+  // `FORCE_COLOR` wins outright: any value but `0` enables, `0` disables.
+  if (force !== undefined && force !== "") return force !== "0";
 
   const noColor = env.NO_COLOR;
   if (noColor !== undefined && noColor !== "") return false;

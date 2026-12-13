@@ -48,6 +48,10 @@ describe("bash", () => {
     expect(bash).toContain('"tag:add") path="tag add"');
   });
 
+  it("offers the implicit help command at nested levels", () => {
+    expect(bash).toContain('"tag") COMPREPLY=( $(compgen -W "add rename mv help');
+  });
+
   it("resolves aliases to the canonical path", () => {
     expect(bash).toContain('"tag:mv") path="tag rename"');
   });
@@ -106,6 +110,42 @@ describe("fish", () => {
 
   it("lists aliases", () => {
     expect(fish).toContain("-a 'mv' -d 'rename a tag'");
+  });
+
+  it("scopes nested options by canonical name and alias alike", () => {
+    // `rename`'s options must be offered after `tag mv` as well as `tag rename`.
+    const scoped = defineCli({
+      name: "demo",
+      commands: {
+        tag: command({
+          commands: {
+            rename: command({
+              aliases: ["mv"],
+              args: { force: arg.boolean({ short: "f", description: "overwrite" }) },
+              run: () => {},
+            }),
+          },
+        }),
+      },
+    });
+    expect(scoped.completion("fish")).toContain(
+      "-n '__fish_seen_subcommand_from rename mv' -l force -s f -d 'overwrite'",
+    );
+  });
+
+  it("does not offer hidden commands", () => {
+    const withHidden = defineCli({
+      name: "demo",
+      commands: {
+        visible: command({ run: () => {} }),
+        secret: command({ hidden: true, run: () => {} }),
+      },
+    });
+    // The name may still appear in path-transition labels; it must not be
+    // offered as a candidate.
+    expect(withHidden.completion("bash")).not.toMatch(/compgen -W "[^"]*\bsecret\b/);
+    expect(withHidden.completion("zsh")).not.toContain("'secret:");
+    expect(withHidden.completion("fish")).not.toContain("-a 'secret'");
   });
 });
 

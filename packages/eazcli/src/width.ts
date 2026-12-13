@@ -24,6 +24,39 @@ const ZERO_WIDTH = /[\p{Mn}\p{Me}\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/
  */
 const WIDE: readonly (readonly [number, number])[] = [
   [0x1100, 0x115f],
+  [0x231a, 0x231b],
+  [0x23e9, 0x23ec],
+  [0x23f0, 0x23f0],
+  [0x23f3, 0x23f3],
+  [0x25fd, 0x25fe],
+  [0x2614, 0x2615],
+  [0x2648, 0x2653],
+  [0x267f, 0x267f],
+  [0x2693, 0x2693],
+  [0x26a1, 0x26a1],
+  [0x26aa, 0x26ab],
+  [0x26bd, 0x26be],
+  [0x26c4, 0x26c5],
+  [0x26ce, 0x26ce],
+  [0x26d4, 0x26d4],
+  [0x26ea, 0x26ea],
+  [0x26f2, 0x26f3],
+  [0x26f5, 0x26f5],
+  [0x26fa, 0x26fa],
+  [0x26fd, 0x26fd],
+  [0x2705, 0x2705],
+  [0x270a, 0x270b],
+  [0x2728, 0x2728],
+  [0x274c, 0x274c],
+  [0x274e, 0x274e],
+  [0x2753, 0x2755],
+  [0x2757, 0x2757],
+  [0x2795, 0x2797],
+  [0x27b0, 0x27b0],
+  [0x27bf, 0x27bf],
+  [0x2b1b, 0x2b1c],
+  [0x2b50, 0x2b50],
+  [0x2b55, 0x2b55],
   [0x2e80, 0x303e],
   [0x3041, 0x33ff],
   [0x3400, 0x4dbf],
@@ -40,13 +73,17 @@ const WIDE: readonly (readonly [number, number])[] = [
   [0x1f0cf, 0x1f0cf],
   [0x1f18e, 0x1f18e],
   [0x1f191, 0x1f19a],
+  [0x1f1e6, 0x1f1ff],
   [0x1f200, 0x1f2ff],
   [0x1f300, 0x1f64f],
   [0x1f680, 0x1f6ff],
+  [0x1f7e0, 0x1f7eb],
   [0x1f900, 0x1f9ff],
   [0x1fa70, 0x1faff],
   [0x20000, 0x3fffd],
 ];
+
+const SEGMENTER = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 const isWide = (codePoint: number): boolean => {
   for (const [start, end] of WIDE) {
@@ -56,27 +93,51 @@ const isWide = (codePoint: number): boolean => {
   return false;
 };
 
+const isRegionalIndicator = (codePoint: number): boolean =>
+  codePoint >= 0x1f1e6 && codePoint <= 0x1f1ff;
+
+const isSkinTone = (codePoint: number): boolean => codePoint >= 0x1f3fb && codePoint <= 0x1f3ff;
+
+/**
+ * Width of one grapheme cluster, in cells.
+ *
+ * Emoji are measured per cluster rather than per code point: a family joined by
+ * zero-width joiners and a regional-indicator flag are each one two-cell glyph,
+ * not the sum of their parts.
+ */
+const clusterWidth = (cluster: string): number => {
+  const visible: number[] = [];
+  for (const character of cluster) {
+    const codePoint = character.codePointAt(0);
+    if (codePoint === undefined) continue;
+    if (character === "\u200d" || isSkinTone(codePoint)) continue;
+    if (ZERO_WIDTH.test(character)) continue;
+    visible.push(codePoint);
+  }
+
+  if (visible.length === 0) return 0;
+  // An emoji presentation selector or a joiner upgrades the whole cluster.
+  if (cluster.includes("\ufe0f") || cluster.includes("\u200d")) return 2;
+
+  const first = visible[0];
+  if (first !== undefined && isRegionalIndicator(first)) return 2;
+
+  let width = 0;
+  for (const codePoint of visible) width += isWide(codePoint) ? 2 : 1;
+  return width;
+};
+
 /**
  * Width of a string in terminal cells.
  *
  * Escape sequences, combining marks, zero-width joiners and variation
- * selectors contribute nothing; wide characters contribute two.
+ * selectors contribute nothing; wide characters and emoji contribute two.
  *
  * @param text - The text to measure.
  */
 export const displayWidth = (text: string): number => {
   let width = 0;
-
-  for (const character of stripAnsi(text)) {
-    const codePoint = character.codePointAt(0);
-    if (codePoint === undefined) continue;
-    if (character === "\u200d") continue;
-    // Emoji skin-tone modifiers combine with the preceding pictograph.
-    if (codePoint >= 0x1f3fb && codePoint <= 0x1f3ff) continue;
-    if (ZERO_WIDTH.test(character)) continue;
-    width += isWide(codePoint) ? 2 : 1;
-  }
-
+  for (const { segment } of SEGMENTER.segment(stripAnsi(text))) width += clusterWidth(segment);
   return width;
 };
 

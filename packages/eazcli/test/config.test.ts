@@ -1,5 +1,5 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { ConfigError, configPath, findUp, loadConfig } from "../src/config.ts";
@@ -38,6 +38,12 @@ describe("configPath", () => {
   it("ignores an empty XDG_CONFIG_HOME", () => {
     expect(configPath("demo", { env: { XDG_CONFIG_HOME: "" }, home: "/home/me" })).toBe(
       "/home/me/.config/demo/config.json",
+    );
+  });
+
+  it("falls back to the real home when HOME is empty", () => {
+    expect(configPath("demo", { env: { HOME: "" } })).toBe(
+      join(homedir(), ".config", "demo", "config.json"),
     );
   });
 });
@@ -79,6 +85,19 @@ describe("loadConfig", () => {
     });
 
     expect(source.data).toEqual({ location: "大阪", units: "metric" });
+  });
+
+  it("merges nested defaults recursively", () => {
+    const root = tempDir();
+    write(join(root, "demo", "config.json"), '{"ui":{"color":"always"}}');
+
+    const source = loadConfig({
+      app: "demo",
+      env: { XDG_CONFIG_HOME: root },
+      defaults: { ui: { color: "auto", width: 80 } },
+    });
+
+    expect(source.data).toEqual({ ui: { color: "always", width: 80 } });
   });
 
   it("reads an explicit file", () => {

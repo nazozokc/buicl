@@ -29,8 +29,8 @@
     "test:watch": "vitest",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
-    "example": "node examples/greet.ts",
-    "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build"
+    "example": "node examples/otenki.ts",
+    "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build && cp ../../README.md README.md && cp ../../LICENSE LICENSE"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.6",

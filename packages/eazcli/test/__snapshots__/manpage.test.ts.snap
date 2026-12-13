@@ -64,6 +64,9 @@ a group
 .TP
 \\fBdeep\\fP
 go deep
+.TP
+\\fBhelp\\fP
+show help for a command
 .SS "nested deep"
 \\fBdemo nested deep\\fP [\\fI<file>\\fP] [\\fIoptions\\fP]
 .PP
