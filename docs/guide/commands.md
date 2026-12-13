@@ -1,8 +1,8 @@
-# コマンド
+# Commands
 
 ## `defineCli(config)`
 
-CLI 全体を宣言し、`Cli` を返します。
+Declares the whole CLI and returns a `Cli`.
 
 ```ts
 interface CliConfig<G extends Args = Args> {
@@ -20,18 +20,18 @@ interface CliConfig<G extends Args = Args> {
 }
 ```
 
-返り値の `Cli` は次のメソッドを持ちます。
+The returned `Cli` has the following methods.
 
-| メソッド | 役割 |
+| Method | Purpose |
 | --- | --- |
-| `run(argv?, { io? })` | 1 回分の実行。終了コードを `Promise<number>` で返す |
-| `help(path?, { color? })` | 指定パスのヘルプを文字列で返す純関数 |
-| `completion(shell)` | bash / zsh / fish の補完スクリプト |
-| `manpage(options?)` | CLI 全体を 1 ページの roff で返す |
+| `run(argv?, { io? })` | Runs once. Returns the exit code as `Promise<number>` |
+| `help(path?, { color? })` | Pure function that returns the help for the given path as a string |
+| `completion(shell)` | Completion script for bash / zsh / fish |
+| `manpage(options?)` | Returns the whole CLI as a one-page roff document |
 
 ## `command(declaration)`
 
-1 つのコマンドを宣言します。`commands` に入れて木を組みます。
+Declares a single command. Put it in `commands` to build the tree.
 
 ```ts
 interface CommandDeclaration<A> {
@@ -45,7 +45,7 @@ interface CommandDeclaration<A> {
 }
 ```
 
-`run` が数値を返すと、それがそのまま終了コードになります。何も返さなければ 0 です。
+If `run` returns a number, it becomes the exit code as-is. Returning nothing means 0.
 
 ```ts
 const clean = command({
@@ -57,9 +57,9 @@ const clean = command({
 });
 ```
 
-## ネストとエイリアス
+## Nesting and aliases
 
-`commands` は何階層でもネストできます。`aliases` を付けると別名でも呼べますが、`RunContext.path` に入るのは正規名です。
+`commands` can be nested to any depth. Adding `aliases` lets you invoke a command by another name, but `RunContext.path` always contains the canonical name.
 
 ```ts
 const cli = defineCli({
@@ -81,10 +81,10 @@ const cli = defineCli({
 });
 ```
 
-## hidden と examples
+## hidden and examples
 
-- `hidden: true` のコマンドはヘルプ・補完・manpage の一覧から消えますが、実行はできます
-- `examples` はコマンドのヘルプに表示されます
+- Commands with `hidden: true` disappear from help, completion, and manpage listings, but can still be run
+- `examples` are shown in the command's help
 
 ```ts
 const deploy = command({
@@ -95,15 +95,15 @@ const deploy = command({
 });
 ```
 
-## フック
+## Hooks
 
-`defineCli({ hooks })` は 1 回の実行を囲みます。
+`defineCli({ hooks })` wraps a single run.
 
-| フック | タイミング |
+| Hook | Timing |
 | --- | --- |
-| `beforeRun` | パースと検証の後、`run` の前 |
-| `afterRun` | `run` の後。**コマンドが例外を投げても実行される** |
-| `onError` | 例外時。数値を返すと既定のエラー表示と終了コードを置き換える |
+| `beforeRun` | After parsing and validation, before `run` |
+| `afterRun` | After `run`. **Runs even if the command throws** |
+| `onError` | On exceptions. Return a number to replace the default error output and exit code |
 
 ```ts
 const cli = defineCli({
@@ -118,10 +118,10 @@ const cli = defineCli({
 });
 ```
 
-## ルートの挙動
+## Root behavior
 
-- ルートやグループに `run` がなく、引数なしで呼ばれると、ヘルプを **stderr** に出して終了コード 1
-- `--help` / `help <command>` は stdout にヘルプを出して 0
-- `--version` はバージョンを出して 0（未宣言なら空行）
+- If the root or a group has no `run` and is invoked with no arguments, help goes to **stderr** and the exit code is 1
+- `--help` / `help <command>` prints help to stdout and exits 0
+- `--version` prints the version and exits 0 (an empty line if none is declared)
 
-`footer` はルートヘルプの末尾にそのまま並びます。
+`footer` lines are appended verbatim to the end of the root help.

@@ -1,28 +1,28 @@
-# 引数
+# Arguments
 
-引数は `arg` ビルダーで宣言します。戻り値はただのオブジェクト（spec）なので、手書きの spec とビルダーの結果は互換です。
+Arguments are declared with `arg` builders. The return value is a plain object (spec), so hand-written specs and builder results are interchangeable.
 
-## ビルダー
+## Builders
 
-| ビルダー | 値の型 | CLI 表記 |
+| Builder | Value type | CLI notation |
 | --- | --- | --- |
 | `arg.string({...})` | `string` / `string[]` | `--name <value>` |
-| `arg.number({...})` | `number` / `number[]` | `--name <value>`（数値検証） |
+| `arg.number({...})` | `number` / `number[]` | `--name <value>` (numeric validation) |
 | `arg.boolean({...})` | `boolean` | `--name` / `--no-name` |
-| `arg.oneOf([...], {...})` | `"a" \| "b"` | `--name <value>`（列挙検証） |
+| `arg.oneOf([...], {...})` | `"a" \| "b"` | `--name <value>` (enum validation) |
 | `arg.positional({...})` | `string` / `string[]` | `<file>` / `[<file>...]` |
 
-`arg.oneOf` には `arg.enum` という別名もあります。
+`arg.oneOf` also has an alias, `arg.enum`.
 
-## 共通オプション
+## Common options
 
-`description`、`short`、`multiple`、`required`、`default` はすべてのビルダーで共通です（`multiple` は positional 以外の意味に注意）。
+`description`, `short`, `multiple`, `required`, and `default` are shared by every builder (note that `multiple` means something different outside positional arguments).
 
-- `number` は `min` / `max` を持つ
-- `string` と `oneOf` は `choices` を持つ（`oneOf` は第 1 引数で指定）
-- `boolean` は `negatable: false` で `--no-` を禁止できる
+- `number` has `min` / `max`
+- `string` and `oneOf` have `choices` (for `oneOf`, pass them as the first argument)
+- `boolean` accepts `negatable: false` to forbid `--no-`
 
-キーは **camelCase**、フラグは **kebab-case** に自動変換されます（`dryRun` → `--dry-run`）。
+Keys are automatically converted from **camelCase** to **kebab-case** flags (`dryRun` → `--dry-run`).
 
 ```ts
 const args = {
@@ -36,7 +36,7 @@ const args = {
 
 ## `Values<typeof args>`
 
-宣言から `values` の型が導出されます。
+The type of `values` is derived from the declaration.
 
 ```ts
 const args = {
@@ -49,29 +49,29 @@ const args = {
 };
 ```
 
-規則:
+Rules:
 
-- `default` があれば出力型から `undefined` が消える
-- `required: true` も同様に必須になる
-- 位置引数は `required: false` のときだけ任意。`multiple` の位置引数は常に配列（最低 `[]`）
-- `multiple: true` は値の配列になる
-- `choices` 付きの string はリテラル union に絞られる
+- A `default` removes `undefined` from the output type
+- `required: true` makes the value required in the same way
+- Positional arguments are optional only when `required: false`. A `multiple` positional is always an array (at minimum `[]`)
+- `multiple: true` produces an array of values
+- A `string` with `choices` is narrowed to a literal union
 
-## パース規則
+## Parsing rules
 
-| 書き方 | 意味 |
+| Form | Meaning |
 | --- | --- |
-| `--name value` | 値を取る（フラグ形でなければ消費、負数も値として扱う） |
-| `--name=value` | 値を取る（空文字も有効） |
-| `--no-name` | boolean を `false` に（`negatable: false` なら拒否） |
-| `-n value` | 短オプション |
-| `-n=value` | 短オプション + インライン値 |
-| `-nvalue` | 値を取る短オプションの密着値 |
-| `-abc` | boolean の束。値必須オプションは最後に置ける |
-| `-33.86` | 既知の short でなければ位置引数（負の緯度など） |
-| `--` | 以降はすべて `rest` |
+| `--name value` | Takes a value (consumed unless it looks like a flag; negative numbers count as values) |
+| `--name=value` | Takes a value (an empty string is valid) |
+| `--no-name` | Sets a boolean to `false` (rejected if `negatable: false`) |
+| `-n value` | Short option |
+| `-n=value` | Short option with an inline value |
+| `-nvalue` | Attached value for a short option that takes one |
+| `-abc` | Bundle of booleans. A value-taking option may come last |
+| `-33.86` | A positional argument if it isn't a known short option (e.g. a negative latitude) |
+| `--` | Everything after it goes to `rest` |
 
-未知のフラグは Levenshtein 距離で近い候補を提示します。
+Unknown flags suggest the closest candidate by Levenshtein distance.
 
 ```console
 $ app --prot 8080
@@ -79,9 +79,9 @@ $ app --prot 8080
 Run `app help` for usage.
 ```
 
-## 位置引数の扱い
+## Handling positional arguments
 
-- 宣言した位置引数は宣言順に消費される
-- 宣言しきれなかったトークンは `RunContext.positionals` に入る
-- `multiple` の位置引数は最後にしか置けない（定義時に例外）
-- `--` 以降は解釈せず `RunContext.rest` に入る
+- Declared positionals are consumed in declaration order
+- Tokens beyond the declared positionals go into `RunContext.positionals`
+- A `multiple` positional can only be placed last (otherwise it throws at definition time)
+- Everything after `--` is left unparsed and goes into `RunContext.rest`

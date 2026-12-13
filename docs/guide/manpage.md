@@ -1,6 +1,6 @@
 # manpage
 
-`cli.manpage(options?)` は CLI 全体を 1 ページの roff として返します。`--help` と同じ宣言から生成され、現在時刻には依存しません。
+`cli.manpage(options?)` returns the whole CLI as a single page of roff. It is generated from the same declarations as `--help` and doesn't depend on the current time.
 
 ```ts
 const page = cli.manpage({
@@ -10,25 +10,25 @@ const page = cli.manpage({
 });
 ```
 
-生成結果はビルドスクリプトや専用サブコマンドから標準出力に出します。
+Write the generated output to stdout from a build script or a dedicated subcommand.
 
 ```ts
 process.stdout.write(cli.manpage());
 ```
 
-## オプション
+## Options
 
-| オプション | 既定値 | 意味 |
+| Option | Default | Meaning |
 | --- | --- | --- |
-| `section` | `1` | マニュアルのセクション番号 |
-| `date` | 空 | ヘッダの日付。空なら出力は決定論的 |
-| `source` | `name version` | ヘッダの source |
-| `manual` | CLI 名 | ヘッダの manual 名 |
-| `includeHidden` | `false` | hidden コマンドを含める |
+| `section` | `1` | Manual section number |
+| `date` | empty | Header date. When empty, the output is deterministic |
+| `source` | `name version` | Header source |
+| `manual` | CLI name | Header manual name |
+| `includeHidden` | `false` | Include hidden commands |
 
-## 出力の規則
+## Output rules
 
-- グローバルオプションはルートに 1 回だけ出る
-- 各コマンド固有のオプションはその `.SS` セクションにだけ出る
-- hidden コマンドは既定で除外
-- `date` を省略すると空になり、同じ宣言からは常に同じ出力になる
+- Global options appear once at the root
+- Options specific to each command appear only in that command's `.SS` section
+- Hidden commands are excluded by default
+- Omitting `date` makes it empty, so the same declarations always produce the same output

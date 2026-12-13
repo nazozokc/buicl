@@ -1,19 +1,19 @@
-# シェル補完
+# Shell completion
 
-`cli.completion(shell)` は bash / zsh / fish 向けの補完スクリプトを返します。コマンドツリーがそのまま補完の情報源なので、スクリプトを手で保守する必要はありません。
+`cli.completion(shell)` returns a completion script for bash / zsh / fish. The command tree itself is the source of completion information, so you never have to maintain the script by hand.
 
 ```ts
 const script = cli.completion("bash");
 ```
 
-対応シェルは `SUPPORTED_SHELLS` と `Shell` 型で公開されています。
+Supported shells are exposed as `SUPPORTED_SHELLS` and the `Shell` type.
 
 ```ts
 import { SUPPORTED_SHELLS } from "eazcli";
 // ["bash", "zsh", "fish"]
 ```
 
-## 導入
+## Installation
 
 ### bash
 
@@ -24,13 +24,13 @@ eval "$(my-cli completion bash)"
 
 ### zsh
 
-生成結果を補完ディレクトリに保存し、`compinit` から読み込みます。
+Save the generated output to a completion directory and load it from `compinit`.
 
 ```sh
 my-cli completion zsh > ~/.zsh/completions/_my-cli
 ```
 
-`~/.zsh/completions` が `$fpath` に入っている必要があります。
+`~/.zsh/completions` must be in `$fpath`.
 
 ### fish
 
@@ -38,11 +38,11 @@ my-cli completion zsh > ~/.zsh/completions/_my-cli
 my-cli completion fish > ~/.config/fish/completions/my-cli.fish
 ```
 
-fish はファイル名からコマンドを判断するので、`completions/<コマンド名>.fish` に置きます。
+fish determines the command from the file name, so place it at `completions/<コマンド名>.fish`.
 
-## ランタイムから使う
+## Using it from the runtime
 
-`RunContext.completion(shell)` も同じスクリプトを返します。CLI に `completion` コマンドを生やしたい場合はこれを使います。
+`RunContext.completion(shell)` returns the same script. Use it when you want to add a `completion` command to your CLI.
 
 ```ts
 const cli = defineCli({
@@ -58,9 +58,9 @@ const cli = defineCli({
 });
 ```
 
-## 何が補完されるか
+## What gets completed
 
-- 現在の階層のサブコマンド（エイリアス含む）と `help`
-- その階層のオプション（`--no-` 派生含む）
-- `oneOf` / `choices` の値候補（fish）
-- hidden コマンドは候補に出ないが、実行はできる
+- Subcommands at the current level (including aliases) and `help`
+- Options at that level (including `--no-` derivatives)
+- Value candidates from `oneOf` / `choices` (fish)
+- Hidden commands don't appear as candidates, but they can still be run

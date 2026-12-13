@@ -1,6 +1,6 @@
-# 設定ファイル
+# Configuration file
 
-`eazcli/config` は JSON + XDG の設定ローダです。`node:fs` を使う唯一のモジュールなのでサブパスに分かれており、設定を使わない CLI はファイルシステム API をロードしません。
+`eazcli/config` is a JSON + XDG configuration loader. It is the only module that uses `node:fs`, so it lives in its own subpath: a CLI that doesn't use configuration never loads the filesystem API.
 
 ```ts
 import { loadConfig } from "eazcli/config";
@@ -15,15 +15,15 @@ const { data, path } = loadConfig({
 });
 ```
 
-## 読み込み順
+## Load order
 
-1. `file` を明示した場合: `cwd` 基準で解決し、**存在必須**
+1. When `file` is given explicitly: resolved relative to `cwd`, and **must exist**
 2. `$XDG_CONFIG_HOME/<app>/config.json`
-3. `~/.config/<app>/config.json`（`XDG_CONFIG_HOME` が未設定・空のとき）
+3. `~/.config/<app>/config.json` (when `XDG_CONFIG_HOME` is unset or empty)
 
-ファイルがなければ `defaults` を返します（エラーにしない）。存在するのに JSON が不正、読めない、検証に失敗した場合は `ConfigError` です。
+If no file exists, the `defaults` are returned (this is not an error). If a file exists but its JSON is invalid, it can't be read, or validation fails, a `ConfigError` is thrown.
 
-## オプション
+## Options
 
 ```ts
 interface LoadConfigOptions<T> {
@@ -37,11 +37,11 @@ interface LoadConfigOptions<T> {
 }
 ```
 
-返り値は `{ path, data }` です。`path` は実際に読んだファイル、何もなければ `undefined`。
+The return value is `{ path, data }`. `path` is the file that was actually read, or `undefined` if none was.
 
-## defaults のマージ
+## Merging defaults
 
-`defaults` とファイルの両方がプレーンオブジェクトなら、ネストしたオブジェクトは再帰的にマージされます。配列とスカラーはファイル側が丸ごと置き換えます。
+If both `defaults` and the file are plain objects, nested objects are merged recursively. Arrays and scalars are replaced entirely by the file's value.
 
 ```ts
 // defaults: { ui: { color: "auto", width: 80 } }
@@ -49,7 +49,7 @@ interface LoadConfigOptions<T> {
 // result:   { ui: { color: "always", width: 80 } }
 ```
 
-## ユーティリティ
+## Utilities
 
 ```ts
 import { configPath, findUp } from "eazcli/config";
@@ -58,8 +58,8 @@ configPath("my-cli");            // ~/.config/my-cli/config.json
 findUp(".git");                  // 祖先ディレクトリを探す
 ```
 
-`findUp(name, from?)` は独立したユーティリティで、`loadConfig` の自動検索には使われません。
+`findUp(name, from?)` is a standalone utility and is not used for `loadConfig`'s automatic lookup.
 
-## なぜ JSON だけか
+## Why JSON only
 
-YAML / TOML のパーサは「ゼロ依存」と両立しません。必要ならアプリ側で依存を足し、`file` オプションで読み込ませてください。
+YAML / TOML parsers are incompatible with "zero dependencies". If you need them, add the dependency on the application side and load the file through the `file` option.

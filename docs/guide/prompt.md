@@ -1,6 +1,6 @@
-# プロンプト
+# Prompts
 
-`eazcli/prompt` は Node.js の `readline` を使った `text` / `confirm` / `select` を提供します。TTY は必須ではなく、標準入力・標準出力のほか、テストなどでストリームを差し替えられます。
+`eazcli/prompt` provides `text` / `confirm` / `select` built on Node.js `readline`. A TTY is not required: you can swap the streams for stdin/stdout, for example in tests.
 
 ```ts
 import { confirm, select, text } from "eazcli/prompt";
@@ -21,20 +21,20 @@ interface TextPromptOptions {
 }
 ```
 
-- 空入力で `default` があればそれを返す
-- `validate` は問題があればエラーメッセージを返し、再入力を促す
+- Empty input returns `default` when one is set
+- `validate` returns an error message when there is a problem and asks for input again
 
 ## `confirm(message, options?)`
 
-`y` / `yes` / `n` / `no` を受け付けます。空入力は `default`（既定 `false`）です。
+Accepts `y` / `yes` / `n` / `no`. Empty input uses `default` (which defaults to `false`).
 
 ## `select(message, choices, options?)`
 
-番号付きの選択肢を出し、選ばれた値を返します。範囲外や数字以外は再入力を促します。`choices` が空だと `RangeError` です。
+Shows numbered choices and returns the selected value. Out-of-range or non-numeric input asks again. An empty `choices` array throws `RangeError`.
 
-## キャンセル
+## Cancellation
 
-入力終了や Ctrl-C は `PromptCancelledError` になります。
+End of input or Ctrl-C raises `PromptCancelledError`.
 
 ```ts
 import { PromptCancelledError, text } from "eazcli/prompt";
@@ -48,4 +48,4 @@ try {
 }
 ```
 
-連続したプロンプトは入力ストリームごとに状態を共有するので、パイプ経由でも 2 問目以降の入力を取りこぼしません。
+Consecutive prompts share state per input stream, so even over a pipe you don't lose the input for the second and later questions.

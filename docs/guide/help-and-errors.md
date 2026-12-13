@@ -1,8 +1,8 @@
-# ヘルプとエラー
+# Help and errors
 
-## ヘルプ
+## Help
 
-`cli.help(path?, { color? })` は文字列を返す純関数です。`process` にも時刻にも依存しないので、テスト・ドキュメント生成・manpage 生成に使い回せます。
+`cli.help(path?, { color? })` is a pure function that returns a string. It depends on neither `process` nor the clock, so you can reuse it for tests, documentation generation, and manpage generation.
 
 ```ts
 const cli = defineCli({ name: "app", version: "1.0.0", commands: { /* ... */ } });
@@ -12,27 +12,27 @@ cli.help(["tag", "add"]); // サブコマンド
 cli.help([], { color: true }); // ANSI 装飾あり
 ```
 
-実行時は次のショートカットが使えます。
+These shortcuts are available at runtime:
 
-| 呼び方 | 出力 | 終了コード |
+| Invocation | Output | Exit code |
 | --- | --- | --- |
-| `--help` / `-h` | 現在のコマンドのヘルプ（stdout） | 0 |
-| `help <command>` | 指定コマンドのヘルプ（stdout） | 0 |
-| `--version` | バージョン（stdout） | 0 |
+| `--help` / `-h` | Help for the current command (stdout) | 0 |
+| `help <command>` | Help for the given command (stdout) | 0 |
+| `--version` | Version (stdout) | 0 |
 
-`help` はコマンドツリーに `help` というコマンドがない場合だけルーティングされます。`footer` に並べた行はルートヘルプの末尾に出ます。
+`help` is routed only when there is no command named `help` in the command tree. Lines laid out in `footer` appear at the end of the root help.
 
-## エラークラス
+## Error classes
 
-| クラス | 意味 | 終了コード |
+| Class | Meaning | Exit code |
 | --- | --- | --- |
-| `UsageError` | 呼び方の誤り。`hint` を渡せる | 2 |
-| `UnknownOptionError` | 存在しないオプション（`UsageError` の派生） | 2 |
-| `UnknownCommandError` | 存在しないコマンド（`UsageError` の派生） | 2 |
-| `InvalidValueError` | spec の検証に失敗した値（`UsageError` の派生） | 2 |
-| それ以外の例外 | アプリのバグ・実行時エラー | 1 |
+| `UsageError` | Incorrect invocation. You can pass a `hint` | 2 |
+| `UnknownOptionError` | A nonexistent option (derived from `UsageError`) | 2 |
+| `UnknownCommandError` | A nonexistent command (derived from `UsageError`) | 2 |
+| `InvalidValueError` | A value that failed spec validation (derived from `UsageError`) | 2 |
+| Any other exception | An app bug or a runtime error | 1 |
 
-成功は 0 です。
+Success is 0.
 
 ```ts
 import { UsageError } from "eazcli";
@@ -42,16 +42,16 @@ throw new UsageError("--clear を指定してください", {
 });
 ```
 
-`UsageError` の `hint` を省略すると ``Run `app help` for usage.`` が出ます。
+If you omit `UsageError`'s `hint`, ``Run `app help` for usage.`` is printed.
 
-## エラー出力の形
+## Error output shape
 
 ```console
 ✗ missing required argument '<name>'
 Run `greet help` for usage.
 ```
 
-`onError` フックを定義すると、この報告と終了コードを丸ごと差し替えられます。`undefined` を返すと既定の処理に戻ります。
+If you define an `onError` hook, you can replace this report and the exit code entirely. Returning `undefined` falls back to the default behavior.
 
 ```ts
 const cli = defineCli({
@@ -68,7 +68,7 @@ const cli = defineCli({
 
 ## `IO`
 
-`run` に渡る `IO` は外部との唯一の接点です。
+The `IO` passed to `run` is the only point of contact with the outside world.
 
 ```ts
 interface IO {
@@ -80,7 +80,7 @@ interface IO {
 }
 ```
 
-`createIO(overrides?)` で一部だけ差し替えた `IO` を作れます。既定値は `process` の stdout / stderr / env と、TTY 判定による色の自動検出です。
+`createIO(overrides?)` creates an `IO` with only some parts replaced. The defaults are `process`'s stdout / stderr / env, plus automatic color detection based on TTY.
 
 ```ts
 import { createIO } from "eazcli";
@@ -88,4 +88,4 @@ import { createIO } from "eazcli";
 const io = createIO({ color: true });
 ```
 
-`cli.run(argv, { io })` に渡せば、出力先をテストやパイプに差し替えられます。
+Pass it to `cli.run(argv, { io })` to swap the output destination for tests or pipes.

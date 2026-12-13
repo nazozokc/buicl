@@ -1,21 +1,21 @@
-# はじめに
+# Getting Started
 
-eazcli はゼロ依存・型安全な CLI ツールキットです。コマンドツリーを一度宣言すれば、パース・検証・ヘルプ・終了コードはすべてその宣言から導出されます。
+eazcli is a zero-dependency, type-safe CLI toolkit. Declare your command tree once, and parsing, validation, help, and exit codes all derive from that declaration.
 
-## 要件
+## Requirements
 
-- Node.js 22 以上
-- ESM のみ（`"type": "module"`）
+- Node.js 22 or later
+- ESM only (`"type": "module"`)
 
-## インストール
+## Installation
 
 ```sh
 pnpm add eazcli
 ```
 
-npm / yarn / bun でも同じパッケージ名で入ります。
+The same package name works with npm / yarn / bun.
 
-## 最小の CLI
+## Minimal CLI
 
 ```ts
 import { arg, command, defineCli, main } from "eazcli";
@@ -42,9 +42,9 @@ const cli = defineCli({
 await main(cli);
 ```
 
-`values.name` は `string`、`values.loud` は `boolean | undefined` と推論されます。宣言を変えれば型もヘルプも追従します。
+`values.name` is inferred as `string` and `values.loud` as `boolean | undefined`. Change the declaration and both the types and the help follow.
 
-## 実行する
+## Running it
 
 ```console
 $ greet hello world
@@ -61,10 +61,10 @@ $ greet --version
 0.1.0
 ```
 
-`main(cli)` は `cli.run()` が返した終了コードを `process.exitCode` に代入します。`process.exit` は呼ばないので、バッファされた出力も flush されます。
+`main(cli)` assigns the exit code returned by `cli.run()` to `process.exitCode`. It never calls `process.exit`, so buffered output is flushed too.
 
-## 次に読む
+## Next steps
 
-- コマンドの宣言とネスト: [コマンド](/guide/commands)
-- 引数の型と検証: [引数](/guide/arguments)
-- ヘルプ・終了コード・エラー: [ヘルプとエラー](/guide/help-and-errors)
+- Declaring and nesting commands: [Commands](/guide/commands)
+- Argument types and validation: [Arguments](/guide/arguments)
+- Help, exit codes, and errors: [Help and Errors](/guide/help-and-errors)

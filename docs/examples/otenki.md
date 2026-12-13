@@ -1,6 +1,6 @@
 # otenki
 
-`examples/otenki.ts` は eazcli だけで書かれた小さな CLI です。位置引数、可変長位置引数、数値オプション、既定値付きの列挙、否定形、ネストしたグループを一通り使っています。
+`examples/otenki.ts` is a small CLI written with eazcli alone. It exercises positional arguments, variadic positional arguments, numeric options, enums with defaults, negation, and nested groups.
 
 ```ts
 #!/usr/bin/env node
@@ -75,46 +75,46 @@ const cli = defineCli({
 await main(cli);
 ```
 
-## 読みどころ
+## Highlights
 
-### グローバルオプション
+### Global options
 
 ```ts
 const globals = { json: arg.boolean({ description: "print raw JSON" }) } as const;
 const cmd = withGlobals(globals);
 ```
 
-`defineCli({ args: globals })` がパースとヘルプを担当し、`withGlobals(globals)` が `values.json` の型を `run` に流します。`today` と `weekly` では `cmd()`、グローバルを使わない `locate` などでは `command()` を使っています。
+`defineCli({ args: globals })` handles parsing and help, while `withGlobals(globals)` flows the type of `values.json` into `run`. `today` and `weekly` use `cmd()`, whereas commands that don't use the globals, such as `locate`, use `command()`.
 
-### 可変長の位置引数
+### Variadic positional arguments
 
 ```ts
 location: arg.positional({ multiple: true })
 ```
 
-`values.location` は常に `string[]`（最低 `[]`）です。`"tokyo"` でも `"35.68 139.76"` でも同じ引数で受けて、`join(" ")` でまとめています。
+`values.location` is always `string[]` (at minimum `[]`). Both `"tokyo"` and `"35.68 139.76"` are accepted by the same argument and combined with `join(" ")`.
 
-### 既定値と検証
+### Defaults and validation
 
 ```ts
 limit: arg.number({ short: "n", default: 1, min: 1 })
 ```
 
-`values.limit` の型は `number`（`undefined` なし）。`min: 1` を下回るとパース時に `InvalidValueError` 相当のエラーになります。
+The type of `values.limit` is `number` (no `undefined`). A value below `min: 1` produces an `InvalidValueError`-equivalent error at parse time.
 
-### アプリ側のエラー
+### Application errors
 
 ```ts
 if (values.clear !== true) throw new UsageError("--clear を指定してください");
 ```
 
-`UsageError` は終了コード 2 で報告され、`hint` を渡さなければ ``Run `otenki help` for usage.`` が続きます。
+`UsageError` is reported with exit code 2, and if you don't pass a `hint`, ``Run `otenki help` for usage.`` follows.
 
-### ネストとフッター
+### Nesting and footer
 
-`config show` は 2 階層のコマンドです。`footer` の行はルートヘルプの末尾に表示されます。
+`config show` is a two-level command. The lines in `footer` are shown at the end of the root help.
 
-## 実行例
+## Example runs
 
 ```console
 $ node examples/otenki.ts today tokyo
@@ -131,4 +131,4 @@ $ node examples/otenki.ts config show
 $ node examples/otenki.ts --help
 ```
 
-ソースはリポジトリの [`examples/otenki.ts`](https://github.com/nazozokc/eazcli/blob/main/packages/eazcli/examples/otenki.ts) にあります。
+The source is available at [`examples/otenki.ts`](https://github.com/nazozokc/eazcli/blob/main/packages/eazcli/examples/otenki.ts) in the repository.

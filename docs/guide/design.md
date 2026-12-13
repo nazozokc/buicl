@@ -1,27 +1,27 @@
-# 設計方針
+# Design principles
 
-## プラグイン機構は持たない
+## No plugin system
 
-拡張点はフックだけです。依存グラフを浅く保つための割り切りで、`beforeRun` / `afterRun` / `onError` で足りないことはアプリ側で組む想定です。
+Hooks are the only extension point. This is a deliberate trade-off to keep the dependency graph shallow: anything the `beforeRun` / `afterRun` / `onError` hooks can't cover is meant to be built on the application side.
 
-## `process` に触れるのは `createIO()` と `main()` だけ
+## Only `createIO()` and `main()` touch `process`
 
-それ以外は純関数です。`run()` は `IO` を受け取り、終了コードを返すだけ。`process.exit` を呼ばないのは、出力の flush とテスト容易性のためです。
+Everything else is a pure function. `run()` receives an `IO` and simply returns an exit code. It doesn't call `process.exit`, for output flushing and testability.
 
-## 設定ローダはサブパス
+## The configuration loader is a subpath
 
-JSON 設定は `eazcli/config` に分離しています。`node:fs` を import するのはこのモジュールだけなので、設定を使わない CLI はファイルシステム API をロードしません。YAML / TOML パーサは「ゼロ依存」と両立しないため同梱しません。
+JSON configuration lives in `eazcli/config`. This is the only module that imports `node:fs`, so a CLI that doesn't use configuration never loads the filesystem API. YAML / TOML parsers are incompatible with "zero dependencies", so they are not bundled.
 
-## 定義時の検証を優先する
+## Prefer validation at definition time
 
-short の重複、予約名、`required` と `default` の矛盾、可変長位置引数の位置、グローバルとの衝突などは `defineCli` / `command` の時点で例外にします。実行して初めて分かる誤りを減らすためです。
+Duplicate shorts, reserved names, contradictions between `required` and `default`, the position of variadic positional arguments, collisions with global options, and the like all throw at `defineCli` / `command` time. The goal is to reduce the mistakes you would otherwise discover only at runtime.
 
-## 決定論
+## Determinism
 
-- `help()` は文字列を返す純関数
-- `manpage()` は `date` を省略すると日付を含まない
-- 出力は与えた宣言だけに依存する
+- `help()` is a pure function that returns a string
+- `manpage()` omits the date when `date` is omitted
+- Output depends only on the declarations you provide
 
-## 依存ゼロ
+## Zero dependencies
 
-`node:util` の `parseArgs` も使いません。サブコマンド、短オプションの束、`--no-x` を扱えないからです。パーサは自前で持ち、その分をテストで守ります。
+It doesn't use `node:util`'s `parseArgs` either, because that can't handle subcommands, bundled short options, or `--no-x`. The parser is implemented in-house, and tests guard that part.

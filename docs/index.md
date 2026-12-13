@@ -3,30 +3,30 @@ layout: home
 
 hero:
   name: eazcli
-  text: 宣言ひとつで CLI を組み立てる
-  tagline: ゼロ依存・型安全な CLI ツールキット。コマンドツリーを一度宣言すれば、パース・検証・ヘルプ・終了コードはすべてその宣言から導出される。
+  text: Build a CLI from a single declaration
+  tagline: A zero-dependency, type-safe CLI toolkit. Declare your command tree once, and parsing, validation, help, and exit codes all derive from that declaration.
   image:
     src: /logo.svg
     alt: eazcli
   actions:
     - theme: brand
-      text: はじめに
+      text: Get started
       link: /guide/getting-started
     - theme: alt
       text: GitHub
       link: https://github.com/nazozokc/eazcli
 
 features:
-  - title: ランタイム依存ゼロ
-    details: Node 標準のみ。node:util の parseArgs も使わない（サブコマンド・短オプション束・--no-x を扱えないため）。
-  - title: 宣言が唯一の真実
-    details: 型推論・パース・検証・ヘルプが同じ宣言から出る。定義と実装がずれない。
-  - title: run() は終了コードを返すだけ
-    details: process.exit を呼ばないので、テストにモックが要らない。main() だけが process に触れる。
-  - title: ヘルプは純関数
-    details: cli.help() が文字列を返す。テスト・ドキュメント生成・manpage 生成に使い回せる。
-  - title: 日本語と絵文字の幅を測る
-    details: East Asian Width と結合文字を自前実装。padEnd による列ズレがない。
-  - title: 定義時に落ちる
-    details: short 重複、予約名、required と default の矛盾、可変長位置引数の位置などは import 時点で例外。
+  - title: Zero runtime dependencies
+    details: Node standard library only. It doesn't even use node:util's parseArgs (which can't handle subcommands, bundled short options, or --no-x).
+  - title: The declaration is the single source of truth
+    details: Type inference, parsing, validation, and help all come from the same declaration. Definitions and implementation never drift apart.
+  - title: run() just returns an exit code
+    details: It never calls process.exit, so tests need no mocks. Only main() touches process.
+  - title: Help is a pure function
+    details: cli.help() returns a string. Reuse it for tests, documentation generation, and manpage generation.
+  - title: Measures Japanese and emoji width
+    details: East Asian Width and combining characters are implemented in-house. No column misalignment from padEnd.
+  - title: Fails at definition time
+    details: Duplicate short flags, reserved names, required/default conflicts, and variadic positional placement all throw at import time.
 ---

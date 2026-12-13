@@ -1,0 +1,91 @@
+# ヘルプとエラー
+
+## ヘルプ
+
+`cli.help(path?, { color? })` は文字列を返す純関数です。`process` にも時刻にも依存しないので、テスト・ドキュメント生成・manpage 生成に使い回せます。
+
+```ts
+const cli = defineCli({ name: "app", version: "1.0.0", commands: { /* ... */ } });
+
+cli.help();              // ルート
+cli.help(["tag", "add"]); // サブコマンド
+cli.help([], { color: true }); // ANSI 装飾あり
+```
+
+実行時は次のショートカットが使えます。
+
+| 呼び方 | 出力 | 終了コード |
+| --- | --- | --- |
+| `--help` / `-h` | 現在のコマンドのヘルプ（stdout） | 0 |
+| `help <command>` | 指定コマンドのヘルプ（stdout） | 0 |
+| `--version` | バージョン（stdout） | 0 |
+
+`help` は、コマンドツリーに `help` というコマンドがない場合にのみルーティングされます。`footer` に並べた行はルートヘルプの末尾に出ます。
+
+## エラークラス
+
+| クラス | 意味 | 終了コード |
+| --- | --- | --- |
+| `UsageError` | 呼び方の誤り。`hint` を渡せる | 2 |
+| `UnknownOptionError` | 存在しないオプション（`UsageError` の派生） | 2 |
+| `UnknownCommandError` | 存在しないコマンド（`UsageError` の派生） | 2 |
+| `InvalidValueError` | spec の検証に失敗した値（`UsageError` の派生） | 2 |
+| それ以外の例外 | アプリのバグ・実行時エラー | 1 |
+
+成功は 0 です。
+
+```ts
+import { UsageError } from "eazcli";
+
+throw new UsageError("--clear を指定してください", {
+  hint: "app cache --clear",
+});
+```
+
+`UsageError` の `hint` を省略すると ``Run `app help` for usage.`` が出ます。
+
+## エラー出力の形
+
+```console
+✗ missing required argument '<name>'
+Run `greet help` for usage.
+```
+
+`onError` フックを定義すると、この報告と終了コードを丸ごと差し替えられます。`undefined` を返すと既定の処理に戻ります。
+
+```ts
+const cli = defineCli({
+  name: "app",
+  hooks: {
+    onError: (error, io) => {
+      if (error instanceof UsageError) return undefined; // 既定表示
+      io.stderr(`internal error: ${String(error)}\n`);
+      return 70;
+    },
+  },
+});
+```
+
+## `IO`
+
+`run` に渡る `IO` は外部との唯一の接点です。
+
+```ts
+interface IO {
+  stdout(text: string): void;
+  stderr(text: string): void;
+  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly isTTY: boolean;
+  readonly color: boolean;
+}
+```
+
+`createIO(overrides?)` で一部だけ差し替えた `IO` を作れます。既定値は `process` の stdout / stderr / env と、TTY 判定による色の自動検出です。
+
+```ts
+import { createIO } from "eazcli";
+
+const io = createIO({ color: true });
+```
+
+`cli.run(argv, { io })` に渡せば、出力先をテストやパイプに差し替えられます。

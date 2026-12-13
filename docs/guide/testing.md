@@ -1,6 +1,6 @@
-# テスト
+# Testing
 
-`run()` は `IO` を受け取れば `process` に触れません。`eazcli/testing` の `captureIO()` を渡すだけで、モックなしに統合テストが書けます。
+`run()` never touches `process` if you pass it an `IO`. Just pass `captureIO()` from `eazcli/testing` and you can write integration tests without mocks.
 
 ```ts
 import { captureIO } from "eazcli/testing";
@@ -23,15 +23,15 @@ interface CapturedIO {
 }
 ```
 
-既定では `env` が空、色は無効、TTY でもない扱いなので、アサーションが実行環境に依存しません。必要なフィールドだけ `overrides` で差し替えられます。
+By default `env` is empty, color is disabled, and the output is treated as non-TTY, so assertions don't depend on the environment they run in. You can override only the fields you need through `overrides`.
 
 ```ts
 const capture = captureIO({ color: true, env: { NO_COLOR: "1" } });
 ```
 
-## エラーケース
+## Error cases
 
-終了コードをそのまま検証できます。
+You can assert on exit codes directly.
 
 ```ts
 import { UsageError } from "eazcli";
@@ -43,9 +43,9 @@ expect(code).toBe(2);
 expect(capture.stderr()).toContain("--clear");
 ```
 
-## ヘルプもテストできる
+## Help output is testable too
 
-`cli.help()` は純関数なので、スナップショットを取るだけです。
+`cli.help()` is a pure function, so all you need is a snapshot.
 
 ```ts
 expect(cli.help()).toMatchSnapshot();

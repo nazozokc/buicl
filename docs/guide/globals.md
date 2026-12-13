@@ -1,6 +1,6 @@
-# 共通オプション
+# Global options
 
-`defineCli` の `args` に置いたオプションは、ルートを含む全コマンドでパースされます。`withGlobals()` に同じ表を渡すと、`run` の `values` にグローバル値まで型付けされます。
+Options placed in `defineCli`'s `args` are parsed for every command, including the root. Pass the same table to `withGlobals()` and the global values are typed in `run`'s `values` as well.
 
 ```ts
 import { arg, defineCli, withGlobals } from "eazcli";
@@ -29,14 +29,14 @@ const cli = defineCli({
 });
 ```
 
-## 規則
+## Rules
 
-- グローバルに置けるのは**オプションだけ**。positional は `defineCli` / `withGlobals` の時点で例外
-- コマンド固有の引数との key / short / long / `--no-` 衝突は `defineCli` 時に例外
-- ヘルプとシェル補完にも自動で現れる
-- パース自体は `defineCli` の `args` が行う。`withGlobals` は型を `run` に流すだけ
+- Only **options** can be global. A positional argument throws at `defineCli` / `withGlobals` time.
+- A key / short / long / `--no-` collision with a command-specific argument throws at `defineCli` time.
+- Global options also appear automatically in help and shell completion.
+- Parsing itself is done by `defineCli`'s `args`. `withGlobals` only flows the types into `run`.
 
-`withGlobals` を通さず `command()` で宣言した場合もランタイムではグローバルが渡りますが、`values` の型には現れません。
+If you declare a command with `command()` without going through `withGlobals`, globals are still passed at runtime, but they don't appear in the type of `values`.
 
 ```ts
 const cli = defineCli({

@@ -1,57 +1,57 @@
-# 公開 API
+# Public API
 
-## メインエントリ `eazcli`
+## Main entry `eazcli`
 
-### 関数
+### Functions
 
-| エクスポート | 概要 |
+| Export | Summary |
 | --- | --- |
-| `defineCli(config)` | 宣言を検証し、実行可能な `Cli` を返す |
-| `main(cli, argv?)` | `cli.run()` の終了コードを `process.exitCode` に代入する |
-| `command(declaration)` | コマンドを宣言する |
-| `withGlobals(globals)` | グローバルオプションの型を `run` に流すコマンドファクトリを返す |
-| `createIO(overrides?)` | `process` を既定値にした `IO` を作る |
-| `text` / `confirm` / `select` | 対話プロンプト（[プロンプト](/guide/prompt)） |
-| `displayWidth(text)` | ANSI 除去後の表示幅を端末セル数で返す |
-| `padEnd(text, width)` | セル幅基準で右詰めする（切り詰めない） |
-| `stripAnsi(text)` | ANSI エスケープシーケンスを除去する |
+| `defineCli(config)` | Validates the declaration and returns a runnable `Cli` |
+| `main(cli, argv?)` | Assigns the exit code of `cli.run()` to `process.exitCode` |
+| `command(declaration)` | Declares a command |
+| `withGlobals(globals)` | Returns a command factory that flows the global options' types into `run` |
+| `createIO(overrides?)` | Creates an `IO` with `process` as the default |
+| `text` / `confirm` / `select` | Interactive prompts ([Prompt](/guide/prompt)) |
+| `displayWidth(text)` | Returns the display width in terminal cells after stripping ANSI |
+| `padEnd(text, width)` | Pads on the right by cell width (without truncating) |
+| `stripAnsi(text)` | Removes ANSI escape sequences |
 
 ### `arg`
 
-| ビルダー | 生成する spec |
+| Builder | Spec produced |
 | --- | --- |
 | `arg.string(options?)` | `StringArg` |
 | `arg.number(options?)` | `NumberArg` |
 | `arg.boolean(options?)` | `BooleanArg` |
 | `arg.positional(options?)` | `PositionalArg` |
 | `arg.oneOf(choices, options?)` | `StringArg` + `choices` |
-| `arg.enum` | `arg.oneOf` の別名 |
+| `arg.enum` | Alias of `arg.oneOf` |
 
-### 定数
+### Constants
 
-| エクスポート | 値 |
+| Export | Value |
 | --- | --- |
 | `SUPPORTED_SHELLS` | `["bash", "zsh", "fish"]` |
 
-### エラークラス
+### Error classes
 
-| エクスポート | 基底 | 終了コード |
+| Export | Base | Exit code |
 | --- | --- | --- |
 | `UsageError` | `Error` | 2 |
 | `UnknownOptionError` | `UsageError` | 2 |
 | `UnknownCommandError` | `UsageError` | 2 |
 | `InvalidValueError` | `UsageError` | 2 |
-| `PromptCancelledError` | `Error` | 1（既定） |
+| `PromptCancelledError` | `Error` | 1 (default) |
 
-### 型
+### Types
 
-`Arg`、`ArgKind`、`ArgValue`、`OptionArg`、`StringArg`、`NumberArg`、`BooleanArg`、`PositionalArg`、
-`StringOptions`、`NumberOptions`、`BooleanOptions`、`PositionalOptions`、`OneOfArg`、`OneOfOptions`、
-`Values`、`IsPresent`、`Cli`、`CliConfig`、`CliInfo`、`Command`、`CommandDeclaration`、`CommandMap`、
-`CommandResult`、`RunContext`、`RunOptions`、`HelpOptions`、`ManpageOptions`、`Hooks`、`IO`、`Shell`、
-`PromptOptions`、`TextPromptOptions`
+`Arg`, `ArgKind`, `ArgValue`, `OptionArg`, `StringArg`, `NumberArg`, `BooleanArg`, `PositionalArg`,
+`StringOptions`, `NumberOptions`, `BooleanOptions`, `PositionalOptions`, `OneOfArg`, `OneOfOptions`,
+`Values`, `IsPresent`, `Cli`, `CliConfig`, `CliInfo`, `Command`, `CommandDeclaration`, `CommandMap`,
+`CommandResult`, `RunContext`, `RunOptions`, `HelpOptions`, `ManpageOptions`, `Hooks`, `IO`, `Shell`,
+`PromptOptions`, `TextPromptOptions`
 
-## サブパス
+## Subpaths
 
 ### `eazcli/testing`
 
@@ -62,7 +62,7 @@ const capture = captureIO();
 // capture.io / capture.stdout() / capture.stderr() / capture.reset()
 ```
 
-型: `CapturedIO`
+Types: `CapturedIO`
 
 ### `eazcli/config`
 
@@ -70,7 +70,7 @@ const capture = captureIO();
 import { ConfigError, configPath, findUp, loadConfig } from "eazcli/config";
 ```
 
-型: `LoadConfigOptions<T>`、`ConfigSource<T>`
+Types: `LoadConfigOptions<T>`, `ConfigSource<T>`
 
 ### `eazcli/prompt`
 
@@ -78,6 +78,6 @@ import { ConfigError, configPath, findUp, loadConfig } from "eazcli/config";
 import { confirm, PromptCancelledError, select, text } from "eazcli/prompt";
 ```
 
-型: `PromptOptions`、`TextPromptOptions`
+Types: `PromptOptions`, `TextPromptOptions`
 
-`text` / `confirm` / `select` と `PromptCancelledError` はメインエントリからも取得できます。
+`text` / `confirm` / `select` and `PromptCancelledError` are also available from the main entry.
