@@ -31,7 +31,7 @@
   "packageManager": "pnpm@12.29.0",
   "scripts": {
     "typecheck": "pnpm -r --filter \"./packages/**\" typecheck",
-    "lint": "biome check .",
+    "lint": "eslint .",
     "test": "pnpm -r --filter \"./packages/**\" test",
     "build": "pnpm -r --filter \"./packages/**\" build",
     "docs:dev": "pnpm --filter docs dev",
