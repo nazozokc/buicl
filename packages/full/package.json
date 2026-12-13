@@ -1,6 +1,6 @@
 {
   "name": "@buicl/full",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Zero-dependency, type-safe CLI toolkit: parse, route, validate and render help from one declaration",
   "type": "module",
   "license": "MIT",
@@ -50,15 +50,17 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
     "example": "node examples/otenki.ts"
   },
   "devDependencies": {
+    "@buicl/completion": "workspace:*",
+    "@buicl/config": "workspace:*",
+    "@buicl/core": "workspace:*",
+    "@buicl/manpage": "workspace:*",
+    "@buicl/prompt": "workspace:*",
+    "@buicl/testing": "workspace:*",
     "@types/node": "^26.0.0",
     "tsdown": "^0.23.0",
-    "typescript": "^5.9.3",
-    "vitest": "^5.1.0",
-    "@buicl/core": "workspace:*"
+    "typescript": "^5.9.3"
   }
 }
