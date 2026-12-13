@@ -1,6 +1,6 @@
 # Getting Started
 
-lebo is a zero-dependency, type-safe CLI toolkit. Declare your command tree once, and parsing, validation, help, and exit codes all derive from that declaration.
+buicl is a zero-dependency, type-safe CLI toolkit. Declare your command tree once, and parsing, validation, help, and exit codes all derive from that declaration.
 
 ## Requirements
 
@@ -10,7 +10,7 @@ lebo is a zero-dependency, type-safe CLI toolkit. Declare your command tree once
 ## Installation
 
 ```sh
-pnpm add lebo
+pnpm add buicl
 ```
 
 The same package name works with npm / yarn / bun.
@@ -18,7 +18,7 @@ The same package name works with npm / yarn / bun.
 ## Minimal CLI
 
 ```ts
-import { arg, command, defineCli, main } from "lebo";
+import { arg, command, defineCli, main } from "buicl";
 
 const cli = defineCli({
   name: "greet",

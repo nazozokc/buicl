@@ -159,6 +159,6 @@ vite.config.ts.timestamp-*
 # direnv
 .direnv/
 
-# Copied into packages/lebo by its prepublishOnly script
-packages/lebo/README.md
-packages/lebo/LICENSE
+# Copied into packages/buicl by its prepublishOnly script
+packages/buicl/README.md
+packages/buicl/LICENSE

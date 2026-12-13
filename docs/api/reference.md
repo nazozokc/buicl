@@ -1,6 +1,6 @@
 # Public API
 
-## Main entry `lebo`
+## Main entry `buicl`
 
 ### Functions
 
@@ -53,10 +53,10 @@
 
 ## Subpaths
 
-### `lebo/testing`
+### `buicl/testing`
 
 ```ts
-import { captureIO } from "lebo/testing";
+import { captureIO } from "buicl/testing";
 
 const capture = captureIO();
 // capture.io / capture.stdout() / capture.stderr() / capture.reset()
@@ -64,18 +64,18 @@ const capture = captureIO();
 
 Types: `CapturedIO`
 
-### `lebo/config`
+### `buicl/config`
 
 ```ts
-import { ConfigError, configPath, findUp, loadConfig } from "lebo/config";
+import { ConfigError, configPath, findUp, loadConfig } from "buicl/config";
 ```
 
 Types: `LoadConfigOptions<T>`, `ConfigSource<T>`
 
-### `lebo/prompt`
+### `buicl/prompt`
 
 ```ts
-import { confirm, number, password, PromptCancelledError, select, text } from "lebo/prompt";
+import { confirm, number, password, PromptCancelledError, select, text } from "buicl/prompt";
 ```
 
 Types: `PromptOptions`, `TextPromptOptions`, `NumberPromptOptions`, `PasswordPromptOptions`

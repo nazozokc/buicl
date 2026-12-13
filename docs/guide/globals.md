@@ -3,7 +3,7 @@
 Options placed in `defineCli`'s `args` are parsed for every command, including the root. Pass the same table to `withGlobals()` and the global values are typed in `run`'s `values` as well.
 
 ```ts
-import { arg, defineCli, withGlobals } from "lebo";
+import { arg, defineCli, withGlobals } from "buicl";
 
 const globals = {
   json: arg.boolean({ description: "print raw JSON" }),

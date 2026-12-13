@@ -1,9 +1,9 @@
 # プロンプト
 
-`lebo/prompt` は Node.js の `readline` を使った `text` / `confirm` / `select` / `number` / `password` を提供します。TTY は必須ではありません。標準入力・標準出力のほか、テスト用のストリームにも差し替えられます。
+`buicl/prompt` は Node.js の `readline` を使った `text` / `confirm` / `select` / `number` / `password` を提供します。TTY は必須ではありません。標準入力・標準出力のほか、テスト用のストリームにも差し替えられます。
 
 ```ts
-import { confirm, number, password, select, text } from "lebo/prompt";
+import { confirm, number, password, select, text } from "buicl/prompt";
 
 const name = await text("名前", { default: "Ada" });
 const proceed = await confirm("続けますか？"); // 既定は No
@@ -70,7 +70,7 @@ TTY では入力を隠します。1 文字ごとに `mask` を表示し、Backsp
 入力終了や Ctrl-C は `PromptCancelledError` になります。
 
 ```ts
-import { PromptCancelledError, text } from "lebo/prompt";
+import { PromptCancelledError, text } from "buicl/prompt";
 
 try {
   const name = await text("名前");

@@ -1,6 +1,6 @@
 # はじめに
 
-lebo はゼロ依存・型安全な CLI ツールキットです。コマンドツリーを一度宣言すれば、パース・検証・ヘルプ・終了コードはすべてその宣言から導出されます。
+buicl はゼロ依存・型安全な CLI ツールキットです。コマンドツリーを一度宣言すれば、パース・検証・ヘルプ・終了コードはすべてその宣言から導出されます。
 
 ## 要件
 
@@ -10,7 +10,7 @@ lebo はゼロ依存・型安全な CLI ツールキットです。コマンド�
 ## インストール
 
 ```sh
-pnpm add lebo
+pnpm add buicl
 ```
 
 npm / yarn / bun でも同じパッケージ名で入ります。
@@ -18,7 +18,7 @@ npm / yarn / bun でも同じパッケージ名で入ります。
 ## 最小の CLI
 
 ```ts
-import { arg, command, defineCli, main } from "lebo";
+import { arg, command, defineCli, main } from "buicl";
 
 const cli = defineCli({
   name: "greet",

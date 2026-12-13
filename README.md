@@ -1,9 +1,9 @@
-# lebo
+# buicl
 
 Zero-dependency, type-safe CLI toolkit. Declare your command tree once, and parsing, validation, help, and exit codes all derive from that declaration.
 
 ```ts
-import { arg, command, defineCli, main } from "lebo";
+import { arg, command, defineCli, main } from "buicl";
 
 const cli = defineCli({
   name: "greet",
@@ -50,18 +50,18 @@ Run `greet help` for usage.
 ## Install
 
 ```sh
-pnpm add lebo
+pnpm add buicl
 ```
 
 Requires Node.js 22 or later. ESM only.
 
 ## Documentation
 
-Full guides and API reference: **https://nazozokc.github.io/lebo/**
+Full guides and API reference: **https://nazozokc.github.io/buicl/**
 
-- [Getting started](https://nazozokc.github.io/lebo/guide/getting-started)
-- [Guide](https://nazozokc.github.io/lebo/guide/commands)
-- [API reference](https://nazozokc.github.io/lebo/api/reference)
+- [Getting started](https://nazozokc.github.io/buicl/guide/getting-started)
+- [Guide](https://nazozokc.github.io/buicl/guide/commands)
+- [API reference](https://nazozokc.github.io/buicl/api/reference)
 
 ## Development
 

@@ -3,7 +3,7 @@
 `defineCli` の `args` に置いたオプションは、ルートを含む全コマンドでパースされます。`withGlobals()` に同じ表を渡すと、`run` の `values` にグローバル値まで型付けされます。
 
 ```ts
-import { arg, defineCli, withGlobals } from "lebo";
+import { arg, defineCli, withGlobals } from "buicl";
 
 const globals = {
   json: arg.boolean({ description: "print raw JSON" }),

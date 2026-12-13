@@ -10,7 +10,7 @@ Everything else is a pure function. `run()` receives an `IO` and simply returns 
 
 ## The configuration loader is a subpath
 
-JSON configuration lives in `lebo/config`. This is the only module that imports `node:fs`, so a CLI that doesn't use configuration never loads the filesystem API. YAML / TOML parsers are incompatible with "zero dependencies", so they are not bundled.
+JSON configuration lives in `buicl/config`. This is the only module that imports `node:fs`, so a CLI that doesn't use configuration never loads the filesystem API. YAML / TOML parsers are incompatible with "zero dependencies", so they are not bundled.
 
 ## Prefer validation at definition time
 

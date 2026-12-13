@@ -31,7 +31,7 @@ export const flagLabel = (key: string, spec: OptionArg): string => {
 export const assertNoPositionalGlobals = (args: Args): void => {
   for (const [key, spec] of Object.entries(args)) {
     if (spec.kind === "positional") {
-      throw new Error(`lebo: global argument '${key}' cannot be positional`);
+      throw new Error(`buicl: global argument '${key}' cannot be positional`);
     }
   }
 };

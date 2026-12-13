@@ -1,10 +1,10 @@
 # otenki
 
-`examples/otenki.ts` is a small CLI written with lebo alone. It exercises positional arguments, variadic positional arguments, numeric options, enums with defaults, negation, and nested groups.
+`examples/otenki.ts` is a small CLI written with buicl alone. It exercises positional arguments, variadic positional arguments, numeric options, enums with defaults, negation, and nested groups.
 
 ```ts
 #!/usr/bin/env node
-import { arg, command, defineCli, main, UsageError, withGlobals } from "lebo";
+import { arg, command, defineCli, main, UsageError, withGlobals } from "buicl";
 
 const globals = { json: arg.boolean({ description: "print raw JSON" }) } as const;
 const cmd = withGlobals(globals);
@@ -131,4 +131,4 @@ $ node examples/otenki.ts config show
 $ node examples/otenki.ts --help
 ```
 
-The source is available at [`examples/otenki.ts`](https://github.com/nazozokc/lebo/blob/main/packages/lebo/examples/otenki.ts) in the repository.
+The source is available at [`examples/otenki.ts`](https://github.com/nazozokc/buicl/blob/main/packages/buicl/examples/otenki.ts) in the repository.

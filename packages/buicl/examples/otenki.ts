@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * A small CLI written only with lebo: one positional, a repeated one, a
+ * A small CLI written only with buicl: one positional, a repeated one, a
  * number option, a defaulted enum, negation, and a nested group. Run it with
  * `node examples/otenki.ts --help`.
  *

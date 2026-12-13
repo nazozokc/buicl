@@ -2,19 +2,19 @@
 layout: home
 
 hero:
-  name: lebo
+  name: buicl
   text: 宣言ひとつで CLI を組み立てる
   tagline: ゼロ依存・型安全な CLI ツールキット。コマンドツリーを一度宣言すれば、パース・検証・ヘルプ・終了コードはすべてその宣言から導出される。
   image:
     src: /logo.svg
-    alt: lebo
+    alt: buicl
   actions:
     - theme: brand
       text: はじめに
       link: /ja/guide/getting-started
     - theme: alt
       text: GitHub
-      link: https://github.com/nazozokc/lebo
+      link: https://github.com/nazozokc/buicl
 
 features:
   - title: ランタイム依存ゼロ

@@ -1,5 +1,5 @@
 {
-  "name": "lebo",
+  "name": "buicl",
   "version": "0.5.2",
   "description": "Zero-dependency, type-safe CLI toolkit: parse, route, validate and render help from one declaration",
   "type": "module",
@@ -10,11 +10,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nazozokc/lebo.git"
+    "url": "git+https://github.com/nazozokc/buicl.git"
   },
-  "homepage": "https://github.com/nazozokc/lebo",
+  "homepage": "https://github.com/nazozokc/buicl",
   "bugs": {
-    "url": "https://github.com/nazozokc/lebo/issues"
+    "url": "https://github.com/nazozokc/buicl/issues"
   },
   "keywords": [
     "cli",

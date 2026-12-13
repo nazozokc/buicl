@@ -35,7 +35,7 @@ These shortcuts are available at runtime:
 Success is 0.
 
 ```ts
-import { UsageError } from "lebo";
+import { UsageError } from "buicl";
 
 throw new UsageError("--clear を指定してください", {
   hint: "app cache --clear",
@@ -83,7 +83,7 @@ interface IO {
 `createIO(overrides?)` creates an `IO` with only some parts replaced. The defaults are `process`'s stdout / stderr / env, plus automatic color detection based on TTY.
 
 ```ts
-import { createIO } from "lebo";
+import { createIO } from "buicl";
 
 const io = createIO({ color: true });
 ```

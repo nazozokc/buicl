@@ -2,19 +2,19 @@
 layout: home
 
 hero:
-  name: lebo
+  name: buicl
   text: Build a CLI from a single declaration
   tagline: A zero-dependency, type-safe CLI toolkit. Declare your command tree once, and parsing, validation, help, and exit codes all derive from that declaration.
   image:
     src: /logo.svg
-    alt: lebo
+    alt: buicl
   actions:
     - theme: brand
       text: Get started
       link: /guide/getting-started
     - theme: alt
       text: GitHub
-      link: https://github.com/nazozokc/lebo
+      link: https://github.com/nazozokc/buicl
 
 features:
   - title: Zero runtime dependencies
