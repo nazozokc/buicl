@@ -10,9 +10,10 @@
 | `main(cli, argv?)` | `cli.run()` の終了コードを `process.exitCode` に代入する |
 | `command(declaration)` | コマンドを宣言する |
 | `createIO(overrides?)` | `process` を既定値にした `IO` を作る |
-| `text` / `confirm` / `select` / `number` / `password` | 対話プロンプト（[プロンプト](/ja/guide/prompt)） |
+| `text` / `confirm` / `select` / `checkbox` / `number` / `password` | 対話プロンプト（[プロンプト](/ja/guide/prompt)） |
 | `displayWidth(text)` | ANSI 除去後の表示幅を端末セル数で返す |
 | `padEnd(text, width)` | セル幅基準で右詰めする（切り詰めない） |
+| `wrapText(text, width)` | セル幅で折り返す（grapheme を壊さない） |
 | `stripAnsi(text)` | ANSI エスケープシーケンスを除去する |
 
 ### `arg`
@@ -47,8 +48,9 @@
 `Arg`、`ArgKind`、`ArgValue`、`OptionArg`、`StringArg`、`NumberArg`、`BooleanArg`、`PositionalArg`、
 `StringOptions`、`NumberOptions`、`BooleanOptions`、`PositionalOptions`、`OneOfArg`、`OneOfOptions`、
 `Values`、`IsPresent`、`Cli`、`CliConfig`、`CliInfo`、`Command`、`CommandDeclaration`、`CommandMap`、
-`CommandResult`、`RunContext`、`RunOptions`、`HelpOptions`、`ManpageOptions`、`Hooks`、`IO`、`Shell`、
-`PromptOptions`、`TextPromptOptions`、`NumberPromptOptions`、`PasswordPromptOptions`
+`CommandResult`、`CompletionContext`、`CompletionProvider`、`RunContext`、`RunOptions`、`HelpOptions`、
+`ManpageOptions`、`Hooks`、`IO`、`Shell`、`PromptOptions`、`TextPromptOptions`、`CheckboxOptions`、
+`NumberPromptOptions`、`PasswordPromptOptions`
 
 ## サブパス
 
@@ -66,7 +68,7 @@ const capture = captureIO();
 ### `@buicl/full/config`
 
 ```ts
-import { ConfigError, configPath, findUp, loadConfig } from "@buicl/full/config";
+import { applyEnvOverrides, ConfigError, configPath, findUp, loadConfig } from "@buicl/full/config";
 ```
 
 型: `LoadConfigOptions<T>`、`ConfigSource<T>`
@@ -74,9 +76,17 @@ import { ConfigError, configPath, findUp, loadConfig } from "@buicl/full/config"
 ### `@buicl/full/prompt`
 
 ```ts
-import { confirm, number, password, PromptCancelledError, select, text } from "@buicl/full/prompt";
+import {
+  checkbox,
+  confirm,
+  number,
+  password,
+  PromptCancelledError,
+  select,
+  text,
+} from "@buicl/full/prompt";
 ```
 
-型: `PromptOptions`、`TextPromptOptions`、`NumberPromptOptions`、`PasswordPromptOptions`
+型: `PromptOptions`、`TextPromptOptions`、`CheckboxOptions`、`NumberPromptOptions`、`PasswordPromptOptions`
 
-`text` / `confirm` / `select` / `number` / `password` と `PromptCancelledError` はメインエントリからも取得できます。
+`text` / `confirm` / `select` / `checkbox` / `number` / `password` と `PromptCancelledError` はメインエントリからも取得できます。

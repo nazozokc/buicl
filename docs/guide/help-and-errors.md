@@ -2,7 +2,7 @@
 
 ## Help
 
-`cli.help(path?, { color? })` is a pure function that returns a string. It depends on neither `process` nor the clock, so you can reuse it for tests, documentation generation, and manpage generation.
+`cli.help(path?, { color?, width? })` is a pure function that returns a string. It depends on neither `process` nor the clock, so you can reuse it for tests, documentation generation, and manpage generation.
 
 ```ts
 const cli = defineCli({ name: "app", version: "1.0.0", commands: { /* ... */ } });
@@ -10,7 +10,10 @@ const cli = defineCli({ name: "app", version: "1.0.0", commands: { /* ... */ } }
 cli.help();              // ルート
 cli.help(["tag", "add"]); // サブコマンド
 cli.help([], { color: true }); // ANSI 装飾あり
+cli.help([], { width: 60 });    // 60 セルで折り返す
 ```
+
+Long descriptions wrap to `width` cells (default 80), measured with East Asian width so Japanese and emoji stay aligned. On a terminal, `--help` uses the terminal width instead.
 
 These shortcuts are available at runtime:
 
@@ -77,10 +80,11 @@ interface IO {
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly isTTY: boolean;
   readonly color: boolean;
+  readonly columns?: number;
 }
 ```
 
-`createIO(overrides?)` creates an `IO` with only some parts replaced. The defaults are `process`'s stdout / stderr / env, plus automatic color detection based on TTY.
+`createIO(overrides?)` creates an `IO` with only some parts replaced. The defaults are `process`'s stdout / stderr / env / terminal width, plus automatic color detection based on TTY.
 
 ```ts
 import { createIO } from "@buicl/full";

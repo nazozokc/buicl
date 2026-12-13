@@ -61,6 +61,11 @@ const cli = compileCli({
       args: { verbose: arg.boolean({ short: "v" }), quiet: arg.boolean({ short: "q" }) },
       run: () => {},
     }),
+    passthru: command({
+      passthrough: true,
+      args: { verbose: arg.boolean({ short: "v" }), name: arg.positional({ required: false }) },
+      run: () => {},
+    }),
   },
 });
 
@@ -309,6 +314,40 @@ describe("positionals", () => {
   it("applies a positional default", () => {
     expect(parse(["serve"]).values.host).toBe("localhost");
     expect(parse(["serve", "0.0.0.0"]).values.host).toBe("0.0.0.0");
+  });
+});
+
+describe("passthrough", () => {
+  it("collects unknown long options verbatim", () => {
+    const result = parse(["passthru", "--unknown", "value"]);
+    expect(result.passthrough).toEqual(["--unknown"]);
+    expect(result.values.name).toBe("value");
+  });
+
+  it("keeps an inline value attached", () => {
+    expect(parse(["passthru", "--unknown=1"]).passthrough).toEqual(["--unknown=1"]);
+  });
+
+  it("collects unknown short options and keeps known ones", () => {
+    const result = parse(["passthru", "-z", "-v"]);
+    expect(result.passthrough).toEqual(["-z"]);
+    expect(result.values.verbose).toBe(true);
+  });
+
+  it("keeps an unknown bundle whole instead of applying half of it", () => {
+    const result = parse(["passthru", "-vz"]);
+    expect(result.passthrough).toEqual(["-vz"]);
+    expect(result.values.verbose).toBeUndefined();
+  });
+
+  it("preserves the typed order", () => {
+    expect(parse(["passthru", "--a", "-z", "--b"]).passthrough).toEqual(["--a", "-z", "--b"]);
+  });
+
+  it("still treats a negative number as a positional", () => {
+    const result = parse(["passthru", "-33.86"]);
+    expect(result.passthrough).toEqual([]);
+    expect(result.values.name).toBe("-33.86");
   });
 });
 

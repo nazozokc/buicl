@@ -2,9 +2,9 @@ import { spawnSync } from "node:child_process";
 import type { Args, Cli, CliConfig, Shell } from "@buicl/core";
 import { arg, command, UsageError } from "@buicl/core";
 import { createCli } from "@buicl/core/internal";
+import { captureIO } from "@buicl/testing";
 import { describe, expect, it } from "vitest";
-import { renderCompletion, SUPPORTED_SHELLS } from "../../src/completion/completion.ts";
-import { captureIO } from "../../src/testing/index.ts";
+import { renderCompletion, SUPPORTED_SHELLS } from "../src/completion.ts";
 
 const defineCli = <const G extends Args = Args>(
   config: CliConfig<G>,
@@ -63,6 +63,12 @@ describe("bash", () => {
     expect(bash).toContain("--no-loud");
   });
 
+  it("completes an option's choices", () => {
+    expect(bash).toContain(
+      '"hello:--mode") COMPREPLY=( $(compgen -W "dev prod" -- "$cur") ); return ;;',
+    );
+  });
+
   it("is valid bash syntax", () => {
     const result = spawnSync("bash", ["-n"], { input: bash, encoding: "utf8" });
     if (result.error !== undefined) return;
@@ -88,6 +94,10 @@ describe("zsh", () => {
 
   it("describes options", () => {
     expect(zsh).toContain("'--loud:shout'");
+  });
+
+  it("completes an option's choices", () => {
+    expect(zsh).toContain('"hello:--mode") compadd -- dev prod; return ;;');
   });
 });
 
@@ -149,6 +159,35 @@ describe("fish", () => {
     expect(withHidden.completion("bash")).not.toMatch(/compgen -W "[^"]*\bsecret\b/);
     expect(withHidden.completion("zsh")).not.toContain("'secret:");
     expect(withHidden.completion("fish")).not.toContain("-a 'secret'");
+  });
+});
+
+describe("dynamic completion", () => {
+  const dynamic = defineCli({
+    name: "demo",
+    complete: () => ["alpha", "beta"],
+    commands: { hello: command({ run: () => {} }) },
+  });
+
+  it("calls __complete from every shell", () => {
+    for (const shell of SUPPORTED_SHELLS) {
+      expect(dynamic.completion(shell)).toContain("__complete");
+    }
+  });
+
+  it("is absent without a provider", () => {
+    for (const shell of SUPPORTED_SHELLS) {
+      expect(cli.completion(shell)).not.toContain("__complete");
+    }
+  });
+
+  it("generates valid bash syntax", () => {
+    const result = spawnSync("bash", ["-n"], {
+      input: dynamic.completion("bash"),
+      encoding: "utf8",
+    });
+    if (result.error !== undefined) return;
+    expect(result.status).toBe(0);
   });
 });
 

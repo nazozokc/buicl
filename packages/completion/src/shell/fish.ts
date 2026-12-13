@@ -40,6 +40,12 @@ export const renderFish = (name: string, tree: CompletionTree): string => {
     }
   }
 
+  if (tree.hasDynamic) {
+    lines.push(
+      `complete -c ${name} -a "(${name} __complete (commandline -opc)[2..-1] (commandline -ct))"`,
+    );
+  }
+
   lines.push("");
   return lines.join("\n");
 };

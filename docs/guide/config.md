@@ -30,6 +30,7 @@ interface LoadConfigOptions<T> {
   app: string;                 // 設定ディレクトリ名。英数字で始まる必要がある
   file?: string;               // 明示ファイル。相対パスは cwd 基準
   env?: Record<string, string | undefined>;
+  envPrefix?: string;          // 環境変数オーバーライドの接頭辞（例 "OTENKI"）
   cwd?: string;
   home?: string;               // $HOME の上書き（テスト用）
   defaults?: T;                // ファイルが設定しないキーの既定値
@@ -48,6 +49,26 @@ If both `defaults` and the file are plain objects, nested objects are merged rec
 // file:     { ui: { color: "always" } }
 // result:   { ui: { color: "always", width: 80 } }
 ```
+
+## Environment overrides
+
+Set `envPrefix` to layer environment variables over the file and defaults.
+
+```ts
+loadConfig({
+  app: "otenki",
+  defaults: { ui: { color: "auto" }, limit: 20 },
+  envPrefix: "OTENKI",
+});
+// OTENKI_UI__COLOR=always OTENKI_LIMIT=5
+// → { ui: { color: "always" }, limit: 5 }
+```
+
+- Only keys already present in the merged config are overridden; unknown variables are ignored
+- `__` nests (`UI__COLOR` → `ui.color`) and camelCase becomes UPPER_SNAKE (`logLevel` → `LOG_LEVEL`)
+- Values are parsed as JSON when possible (`true`, `5`, `[1,2]`); otherwise they stay strings
+
+`applyEnvOverrides(data, prefix, env)` is exported if you want the same mapping without touching the filesystem.
 
 ## Utilities
 

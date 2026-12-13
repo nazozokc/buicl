@@ -4,7 +4,8 @@ import { defineCli } from "../src/cli.ts";
 import { command } from "../src/command.ts";
 import { UsageError } from "../src/errors.ts";
 import { captureIO } from "../src/testing.ts";
-import type { RunContext } from "../src/types.ts";
+import type { CompletionContext, RunContext } from "../src/types.ts";
+import { displayWidth } from "../src/width.ts";
 
 const seen: RunContext[] = [];
 const hookOrder: string[] = [];
@@ -45,6 +46,12 @@ const cli = defineCli({
         ctx.io.stdout(`${JSON.stringify({ positionals: ctx.positionals, rest: ctx.rest })}\n`);
       },
     }),
+    pass: command({
+      passthrough: true,
+      run: (ctx) => {
+        ctx.io.stdout(`${JSON.stringify({ passthrough: ctx.passthrough, rest: ctx.rest })}\n`);
+      },
+    }),
     nested: command({
       commands: {
         deep: command({ run: (ctx) => ctx.io.stdout(`${ctx.path.join("/")}\n`) }),
@@ -83,6 +90,11 @@ describe("run", () => {
     expect(JSON.parse(result.stdout)).toEqual({ positionals: ["a"], rest: ["b", "c"] });
   });
 
+  it("exposes passthrough tokens separately from rest", async () => {
+    const result = await run(["pass", "--x", "a", "--", "b"]);
+    expect(JSON.parse(result.stdout)).toEqual({ passthrough: ["--x"], rest: ["b"] });
+  });
+
   it("uses the number a command returns", async () => {
     expect((await run(["fail"])).code).toBe(3);
   });
@@ -99,6 +111,15 @@ describe("builtins", () => {
     const result = await run(["--help"]);
     expect(result.code).toBe(0);
     expect(result.stdout).toContain("USAGE:");
+  });
+
+  it("wraps help to the IO's terminal width", async () => {
+    const capture = captureIO({ columns: 30 });
+    const code = await cli.run(["--help"], { io: capture.io });
+    expect(code).toBe(0);
+    for (const line of capture.stdout().split("\n")) {
+      expect(displayWidth(line)).toBeLessThanOrEqual(30);
+    }
   });
 
   it("prints help when both --help and --version are given", async () => {
@@ -148,6 +169,55 @@ describe("builtins", () => {
     const result = await run(["nested"]);
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("demo nested <command>");
+  });
+});
+
+describe("__complete", () => {
+  it("prints the provider's candidates", async () => {
+    const cli = defineCli({
+      name: "d",
+      complete: () => ["alpha", "beta"],
+      commands: { hello: command({ run: () => {} }) },
+    });
+    const capture = captureIO();
+    const code = await cli.run(["__complete", "hello", "--m"], { io: capture.io });
+    expect(code).toBe(0);
+    expect(capture.stdout()).toBe("alpha\nbeta\n");
+    expect(capture.stderr()).toBe("");
+  });
+
+  it("passes words, current and the resolved path", async () => {
+    let seen: CompletionContext | undefined;
+    const cli = defineCli({
+      name: "d",
+      complete: (context) => {
+        seen = context;
+        return [];
+      },
+      commands: { hello: command({ run: () => {} }) },
+    });
+    await cli.run(["__complete", "hello", "wor"], { io: captureIO().io });
+    expect(seen).toEqual({ words: ["hello", "wor"], current: "wor", path: ["hello"] });
+  });
+
+  it("swallows provider errors", async () => {
+    const cli = defineCli({
+      name: "d",
+      complete: () => {
+        throw new Error("boom");
+      },
+      commands: { a: command({ run: () => {} }) },
+    });
+    const capture = captureIO();
+    expect(await cli.run(["__complete", "a"], { io: capture.io })).toBe(0);
+    expect(capture.stdout()).toBe("");
+    expect(capture.stderr()).toBe("");
+  });
+
+  it("prints nothing without a provider", async () => {
+    const capture = captureIO();
+    expect(await cli.run(["__complete", "a"], { io: capture.io })).toBe(0);
+    expect(capture.stdout()).toBe("");
   });
 });
 

@@ -1,13 +1,14 @@
 # Prompts
 
-`@buicl/full/prompt` provides `text` / `confirm` / `select` / `number` / `password` built on Node.js `readline`. A TTY is not required: you can swap the streams for stdin/stdout, for example in tests.
+`@buicl/full/prompt` provides `text` / `confirm` / `select` / `checkbox` / `number` / `password` built on Node.js `readline`. A TTY is not required: you can swap the streams for stdin/stdout, for example in tests.
 
 ```ts
-import { confirm, number, password, select, text } from "@buicl/full/prompt";
+import { checkbox, confirm, number, password, select, text } from "@buicl/full/prompt";
 
 const name = await text("名前", { default: "Ada" });
 const proceed = await confirm("続けますか？"); // 既定は No
 const mode = await select("モード", ["fast", "safe"] as const); // "fast" | "safe"
+const tags = await checkbox("タグ", ["a", "b", "c"] as const, { defaults: [1] }); // ("a" | "b" | "c")[]
 const port = await number("ポート", { min: 1, max: 65535, default: 8080 }); // number
 const token = await password("トークン"); // TTY ではマスクされる
 ```
@@ -33,6 +34,21 @@ Accepts `y` / `yes` / `n` / `no`. Empty input uses `default` (which defaults to 
 ## `select(message, choices, options?)`
 
 Shows numbered choices and returns the selected value. Out-of-range or non-numeric input asks again. An empty `choices` array throws `RangeError`.
+
+## `checkbox(message, choices, options?)`
+
+```ts
+interface CheckboxOptions<T extends string = string> {
+  defaults?: readonly number[]; // 空入力時にチェックする 1 始まりの番号
+  min?: number;
+  max?: number;
+  validate?: (values: readonly T[]) => string | undefined | Promise<string | undefined>;
+  input?: Readable;
+  output?: Writable;
+}
+```
+
+Shows numbered choices as checkboxes and returns every selected value. Answers are numbers separated by spaces or commas (`1 3`); an empty answer uses `defaults`. The result follows the choice order, not the typed order. `min` / `max` and `validate` ask again when violated; an empty `choices` array or an out-of-range default throws `RangeError`.
 
 ## `number(message, options?)`
 

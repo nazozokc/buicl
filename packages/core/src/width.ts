@@ -149,3 +149,52 @@ export const displayWidth = (text: string): number => {
  */
 export const padEnd = (text: string, width: number): string =>
   text + " ".repeat(Math.max(0, width - displayWidth(text)));
+
+/**
+ * Wrap text to a cell width.
+ *
+ * Breaks at spaces when possible and between graphemes otherwise, so Japanese
+ * text without spaces still wraps. Existing newlines are preserved. Lines come
+ * back without indentation; the caller adds any hanging indent.
+ *
+ * @param text - The text to wrap.
+ * @param width - Maximum line width in cells.
+ */
+export const wrapText = (text: string, width: number): string[] => {
+  if (width < 1) return text.split("\n");
+
+  const lines: string[] = [];
+
+  for (const paragraph of text.split("\n")) {
+    let line = "";
+    let lineWidth = 0;
+    let lastSpace = -1;
+
+    for (const { segment } of SEGMENTER.segment(paragraph)) {
+      const segmentWidth = clusterWidth(segment);
+
+      if (line !== "" && lineWidth + segmentWidth > width) {
+        if (lastSpace > 0) {
+          lines.push(line.slice(0, lastSpace));
+          const rest = line.slice(lastSpace + 1);
+          line = rest;
+          lineWidth = displayWidth(rest);
+          lastSpace = rest.lastIndexOf(" ");
+        } else {
+          lines.push(line);
+          line = "";
+          lineWidth = 0;
+          lastSpace = -1;
+        }
+      }
+
+      if (segment === " ") lastSpace = line.length;
+      line += segment;
+      lineWidth += segmentWidth;
+    }
+
+    lines.push(line);
+  }
+
+  return lines;
+};

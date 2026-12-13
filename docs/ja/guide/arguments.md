@@ -85,3 +85,22 @@ Run `app help` for usage.
 - 宣言した位置引数を超えたトークンは `RunContext.positionals` に入る
 - `multiple` の位置引数は最後にしか置けない（定義時に例外）
 - `--` 以降は解釈せず `RunContext.rest` に入る
+
+## パススルー
+
+`passthrough: true` を付けたコマンドは、未知のオプションをエラーにせず受け取ります。別のプログラムへフラグを転送するラッパー向けです。
+
+```ts
+const run = command({
+  passthrough: true,
+  run: ({ passthrough }) => {
+    // passthrough: ["--unknown", "-x", "--flag=1"]
+  },
+});
+```
+
+- 未知の long / short オプションは、入力順のまま `RunContext.passthrough` に入る
+- 単独の `--foo` は次のトークンを消費しない。`--foo=bar` は 1 トークンのまま
+- 未知の short 束は丸ごと残す（`-vz`）。中の既知の boolean は適用しない
+- 未知のコマンド名は従来どおりエラー
+- `--` 以降は `RunContext.rest` のままで、`passthrough` とは別

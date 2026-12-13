@@ -9,7 +9,9 @@ import type { CompiledCli } from "./compile.ts";
 import { exitCodeOf, UsageError } from "./errors.ts";
 import { renderHelp } from "./help.ts";
 import { createIO } from "./io.ts";
+import { resolvePath } from "./parse/intent.ts";
 import { parseArgv } from "./parse/resolve.ts";
+import { tokenize } from "./parse/tokenize.ts";
 import { createPainter } from "./style.ts";
 import type { Args, RunContext, RunOptions, Shell, Values } from "./types.ts";
 import { sanitize } from "./util.ts";
@@ -42,8 +44,24 @@ export const runCli = async (
   const painter = createPainter(io.color);
 
   const printHelp = (path: readonly string[]): void => {
-    io.stdout(`${renderHelp(cli, path, painter)}\n`);
+    io.stdout(`${renderHelp(cli, path, painter, io.columns)}\n`);
   };
+
+  // `__complete` is the protocol the generated shell scripts call back into.
+  // Completion is best-effort: it must never print an error or fail the shell.
+  if (argv[0] === "__complete") {
+    const words = argv.slice(1);
+    const current = words[words.length - 1] ?? "";
+    try {
+      const path = resolvePath(cli, tokenize(words.slice(0, -1)));
+      const candidates =
+        cli.complete === undefined ? [] : await cli.complete({ words, current, path });
+      for (const candidate of candidates) io.stdout(`${candidate}\n`);
+    } catch {
+      // Swallowed on purpose.
+    }
+    return 0;
+  }
 
   try {
     // `help <command>` is a routing shortcut, not a command the tree owns.
@@ -77,6 +95,7 @@ export const runCli = async (
       values: parsed.values as Values<Args>,
       positionals: parsed.positionals,
       rest: parsed.rest,
+      passthrough: parsed.passthrough,
       path: parsed.path,
       io,
       cli: {

@@ -34,6 +34,8 @@ export interface WalkResult {
   readonly positionals: readonly string[];
   /** Everything after `--`. */
   readonly rest: readonly string[];
+  /** Unknown option tokens accepted by a `passthrough` command. */
+  readonly passthrough: readonly string[];
   readonly occurrences: readonly Occurrence[];
   /**
    * The command path named by an implicit `help` subcommand, if one was typed.
@@ -102,6 +104,7 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
   const path: string[] = [];
   const positionals: string[] = [];
   const rest: string[] = [];
+  const passthrough: string[] = [];
   const occurrences: Occurrence[] = [];
 
   let node = root;
@@ -142,7 +145,15 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
           .flatMap((remaining) =>
             remaining.kind === "terminator" || remaining.raw.startsWith("-") ? [] : [remaining.raw],
           );
-        return { node, path, positionals, rest, occurrences, helpPath: [...path, ...target] };
+        return {
+          node,
+          path,
+          positionals,
+          rest,
+          passthrough,
+          occurrences,
+          helpPath: [...path, ...target],
+        };
       }
 
       // A level that has subcommands accepts no positionals of its own, so an
@@ -168,7 +179,14 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
         }
       }
 
-      if (entry === undefined) throw unknownLong(node, `--${token.name}`);
+      if (entry === undefined) {
+        if (node.passthrough) {
+          passthrough.push(token.raw);
+          index++;
+          continue;
+        }
+        throw unknownLong(node, `--${token.name}`);
+      }
 
       if (negated) {
         if (token.value !== undefined) {
@@ -204,22 +222,39 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
     // Short options arrive as a character bundle; unpack it against the schema.
     const first = token.chars.charAt(0);
     if (node.shorts.get(first) === undefined) {
-      if (token.value !== undefined) throw unknownShort(node, `-${first}`);
       // Not a known flag: `-33.86` is a latitude, not an option. A typo such as
       // `-L` is still an unknown option, not a positional.
-      if (isValueLike(token.raw)) {
+      if (token.value === undefined && isValueLike(token.raw)) {
         if (literal) rest.push(token.raw);
         else positionals.push(token.raw);
+        index++;
+        continue;
+      }
+      if (node.passthrough) {
+        passthrough.push(token.raw);
         index++;
         continue;
       }
       throw unknownShort(node, `-${first}`);
     }
 
+    // A passthrough command keeps an unknown bundle whole: drop any boolean
+    // occurrence already collected from it and restore a consumed value token.
+    const occurrenceMark = occurrences.length;
+    const indexMark = index;
+
     for (let offset = 0; offset < token.chars.length; offset++) {
       const character = token.chars.charAt(offset);
       const entry = node.shorts.get(character);
-      if (entry === undefined) throw unknownShort(node, `-${character}`);
+      if (entry === undefined) {
+        if (node.passthrough) {
+          occurrences.length = occurrenceMark;
+          index = indexMark;
+          passthrough.push(token.raw);
+          break;
+        }
+        throw unknownShort(node, `-${character}`);
+      }
 
       if (entry.spec.kind === "boolean") {
         // `-vn=5`: the `=5` belongs to the value-taking option at the end of
@@ -251,5 +286,5 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
     index++;
   }
 
-  return { node, path, positionals, rest, occurrences, helpPath: undefined };
+  return { node, path, positionals, rest, passthrough, occurrences, helpPath: undefined };
 };

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { arg } from "../src/arg.ts";
 import { defineCli } from "../src/cli.ts";
 import { command } from "../src/command.ts";
+import { displayWidth } from "../src/width.ts";
 
 const cli = defineCli({
   name: "demo",
@@ -133,6 +134,48 @@ describe("aliases", () => {
 describe("errors", () => {
   it("rejects an unknown path", () => {
     expect(() => cli.help(["nope"])).toThrow(/unknown command 'nope'/);
+  });
+});
+
+describe("wrapping", () => {
+  const wrapping = defineCli({
+    name: "demo",
+    commands: {
+      hello: command({
+        description:
+          "say hello to someone, with a description long enough to need wrapping at a narrow width",
+        args: {
+          name: arg.positional({ description: "who to greet, described at some length" }),
+        },
+        run: () => {},
+      }),
+    },
+  });
+
+  const fits = (text: string, width: number): void => {
+    for (const line of text.split("\n")) expect(displayWidth(line)).toBeLessThanOrEqual(width);
+  };
+
+  it("wraps to the requested width", () => {
+    fits(wrapping.help([], { width: 40 }), 40);
+    fits(wrapping.help(["hello"], { width: 40 }), 40);
+  });
+
+  it("wraps at 80 cells by default", () => {
+    fits(`${wrapping.help([], { color: false })}\n${wrapping.help(["hello"])}`, 80);
+  });
+
+  it("keeps Japanese text within the width", () => {
+    const japanese = defineCli({
+      name: "demo",
+      commands: {
+        greet: command({
+          description: "日本語の説明文です。長い説明もセル幅で正しく折り返されます。",
+          run: () => {},
+        }),
+      },
+    });
+    fits(japanese.help([], { width: 30 }), 30);
   });
 });
 

@@ -1,13 +1,14 @@
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
 import {
+  checkbox,
   confirm,
   number,
   PromptCancelledError,
   password,
   select,
   text,
-} from "../../src/prompt/index.ts";
+} from "../src/index.ts";
 
 const promptIO = () => {
   const input = new PassThrough();
@@ -109,6 +110,63 @@ describe("select prompt", () => {
 
   it("rejects an empty choice list", async () => {
     await expect(select("Mode", [], promptIO())).rejects.toThrow(RangeError);
+  });
+});
+
+describe("checkbox prompt", () => {
+  it("returns every selected literal in choice order", async () => {
+    const io = promptIO();
+    const answer = checkbox("Tags", ["a", "b", "c"] as const, io);
+    io.input.end("3,1 3\n");
+    await expect(answer).resolves.toEqual(["a", "c"]);
+  });
+
+  it("uses 1-based defaults on empty input", async () => {
+    const io = promptIO();
+    const answer = checkbox("Tags", ["a", "b"] as const, { ...io, defaults: [2] });
+    io.input.end("\n");
+    await expect(answer).resolves.toEqual(["b"]);
+  });
+
+  it("retries out-of-range input", async () => {
+    const io = promptIO();
+    const answer = checkbox("Tags", ["a", "b"] as const, io);
+    io.input.end("9\n2\n");
+    await expect(answer).resolves.toEqual(["b"]);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(io.written()).toContain("Choose numbers from 1 to 2");
+  });
+
+  it("enforces min and max", async () => {
+    const io = promptIO();
+    const answer = checkbox("Tags", ["a", "b", "c"] as const, { ...io, min: 2, max: 2 });
+    io.input.end("1\n1 2 3\n1 3\n");
+    await expect(answer).resolves.toEqual(["a", "c"]);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(io.written()).toContain("Choose at least 2.");
+    expect(io.written()).toContain("Choose at most 2.");
+  });
+
+  it("retries values rejected by the validator", async () => {
+    const io = promptIO();
+    const answer = checkbox("Tags", ["a", "b"] as const, {
+      ...io,
+      validate: (values) => (values.includes("b") ? undefined : "pick b"),
+    });
+    io.input.end("1\n2\n");
+    await expect(answer).resolves.toEqual(["b"]);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(io.written()).toContain("pick b");
+  });
+
+  it("rejects an empty choice list", async () => {
+    await expect(checkbox("Tags", [], promptIO())).rejects.toThrow(RangeError);
+  });
+
+  it("rejects an out-of-range default", async () => {
+    await expect(checkbox("Tags", ["a"], { ...promptIO(), defaults: [2] })).rejects.toThrow(
+      RangeError,
+    );
   });
 });
 

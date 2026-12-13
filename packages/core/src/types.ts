@@ -119,6 +119,8 @@ export interface IO {
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly isTTY: boolean;
   readonly color: boolean;
+  /** Terminal width in cells, when the output stream knows it. */
+  readonly columns?: number;
 }
 
 /** Identity of the CLI, handed to every run function. */
@@ -136,6 +138,8 @@ export interface RunContext<A extends Args = Args> {
   readonly positionals: readonly string[];
   /** Tokens after `--`, untouched. */
   readonly rest: readonly string[];
+  /** Unknown option tokens accepted by a `passthrough` command, in order. */
+  readonly passthrough: readonly string[];
   /** Resolved command path, e.g. `["tag", "rename"]`; empty for the root. */
   readonly path: readonly string[];
   readonly io: IO;
@@ -148,6 +152,21 @@ export interface RunContext<A extends Args = Args> {
    */
   readonly completion?: (shell: Shell) => string;
 }
+
+/** What a dynamic completion provider receives. */
+export interface CompletionContext {
+  /** Words typed after the program name, including the current partial word. */
+  readonly words: readonly string[];
+  /** The word being completed, i.e. the last of `words`. */
+  readonly current: string;
+  /** Best-effort resolved command path. */
+  readonly path: readonly string[];
+}
+
+/** Returns completion candidates for one position. */
+export type CompletionProvider = (
+  context: CompletionContext,
+) => readonly string[] | Promise<readonly string[]>;
 
 /** What a `run` function may return; a number becomes the exit code. */
 // biome-ignore lint/suspicious/noConfusingVoidType: a command that returns nothing is allowed
@@ -168,6 +187,14 @@ export interface Command {
   readonly commands?: CommandMap;
   /** Keep the command out of the help listing. */
   readonly hidden?: boolean;
+  /**
+   * Accept unknown options instead of failing.
+   *
+   * Unknown long and short options are collected verbatim on
+   * `RunContext.passthrough`. A standalone `--foo` does not consume the next
+   * token; only `--foo=bar` keeps a value attached.
+   */
+  readonly passthrough?: boolean;
   /** Examples shown in the command help, as `[invocation, description]`. */
   readonly examples?: readonly (readonly [string, string])[];
   readonly run?: (ctx: RunContext) => CommandResult;
@@ -229,6 +256,13 @@ export interface CliConfig<G extends Args = Args> {
    */
   readonly commands?: CommandMap | ((cmd: CommandFactory<G>) => CommandMap);
   readonly hooks?: Hooks<G>;
+  /**
+   * Dynamic completion provider.
+   *
+   * The generated shell scripts reach it through the hidden `__complete`
+   * command; `@buicl/full` wires the scripts.
+   */
+  readonly complete?: CompletionProvider;
   /** Extra lines printed at the bottom of the root help. */
   readonly footer?: readonly string[];
 }
@@ -271,4 +305,6 @@ export interface RunOptions {
 export interface HelpOptions {
   /** Force ANSI styling on or off; defaults to off. */
   readonly color?: boolean;
+  /** Wrap width in cells. Defaults to 80. */
+  readonly width?: number;
 }
