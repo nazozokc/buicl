@@ -85,3 +85,22 @@ Run `app help` for usage.
 - Tokens beyond the declared positionals go into `RunContext.positionals`
 - A `multiple` positional can only be placed last (otherwise it throws at definition time)
 - Everything after `--` is left unparsed and goes into `RunContext.rest`
+
+## Passthrough
+
+A command declared with `passthrough: true` accepts unknown options instead of failing. This is for wrappers that forward flags to another program.
+
+```ts
+const run = command({
+  passthrough: true,
+  run: ({ passthrough }) => {
+    // passthrough: ["--unknown", "-x", "--flag=1"]
+  },
+});
+```
+
+- Unknown long and short options are collected verbatim in `RunContext.passthrough`, in the order typed
+- A standalone `--foo` does not consume the next token; `--foo=bar` stays one token
+- An unknown short bundle is kept whole (`-vz`), so known booleans inside it are not applied
+- Unknown command names still fail
+- Tokens after `--` stay in `RunContext.rest`, separate from `passthrough`

@@ -12,6 +12,7 @@ import type { IO } from "./types.ts";
 export const createIO = (overrides: Partial<IO> = {}): IO => {
   const env = overrides.env ?? process.env;
   const isTTY = overrides.isTTY ?? process.stdout.isTTY === true;
+  const columns = overrides.columns ?? process.stdout.columns;
 
   return {
     stdout: overrides.stdout ?? ((text: string) => void process.stdout.write(text)),
@@ -19,5 +20,6 @@ export const createIO = (overrides: Partial<IO> = {}): IO => {
     env,
     isTTY,
     color: overrides.color ?? detectColor(env, isTTY),
+    ...(columns === undefined ? {} : { columns }),
   };
 };

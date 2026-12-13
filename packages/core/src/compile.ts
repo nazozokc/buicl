@@ -12,6 +12,7 @@ import type {
   Command,
   CommandMap,
   CommandResult,
+  CompletionProvider,
   Hooks,
   OptionArg,
   PositionalArg,
@@ -48,6 +49,7 @@ export interface CompiledNode {
   readonly names: readonly string[];
   readonly description: string | undefined;
   readonly hidden: boolean;
+  readonly passthrough: boolean;
   /** Arguments declared by this command alone; globals and builtins excluded. */
   readonly ownArgs: Args;
   /** Every argument in scope: builtins, the command's own and the globals. */
@@ -69,6 +71,7 @@ export interface CompiledCli extends CompiledNode {
   readonly version: string | undefined;
   readonly footer: readonly string[];
   readonly hooks: Hooks;
+  readonly complete: CompletionProvider | undefined;
   /** Options shared by every command. */
   readonly globalArgs: Args;
 }
@@ -169,6 +172,7 @@ const compileNode = (
     names,
     description: command.description,
     hidden: command.hidden === true,
+    passthrough: command.passthrough === true,
     ownArgs,
     args,
     longs,
@@ -212,6 +216,7 @@ export const compileCli = <G extends Args>(config: CompiledConfig<G>): CompiledC
     footer: config.footer ?? [],
     // `Hooks<G>` is contravariant; the compiled tree only needs the erased shape.
     hooks: (config.hooks ?? {}) as Hooks,
+    complete: config.complete,
     globalArgs: globals,
   };
 };

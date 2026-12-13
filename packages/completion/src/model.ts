@@ -5,7 +5,7 @@
  * only format what is built here, so a new shell never has to re-walk the tree.
  */
 
-import type { CompiledNode } from "@buicl/core/internal";
+import type { CompiledCli, CompiledNode } from "@buicl/core/internal";
 import {
   HELP_COMMAND_DESCRIPTION,
   hasImplicitHelp,
@@ -50,6 +50,8 @@ export interface CompletionTree {
   readonly levels: readonly CompletionLevel[];
   readonly edges: readonly CompletionEdge[];
   readonly hasPositionals: boolean;
+  /** Whether the CLI declared a dynamic completion provider. */
+  readonly hasDynamic: boolean;
 }
 
 const completionOptions = (node: CompiledNode): CompletionOption[] => {
@@ -114,10 +116,10 @@ const walk = (
 };
 
 /** Flatten the compiled CLI into the renderer-facing model. */
-export const buildCompletionTree = (cli: CompiledNode): CompletionTree => {
+export const buildCompletionTree = (cli: CompiledCli): CompletionTree => {
   const levels: CompletionLevel[] = [];
   const edges: CompletionEdge[] = [];
   const hasPositionals = walk(cli, [], levels, edges);
 
-  return { levels, edges, hasPositionals };
+  return { levels, edges, hasPositionals, hasDynamic: cli.complete !== undefined };
 };

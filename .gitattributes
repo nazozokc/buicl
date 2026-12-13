@@ -1,0 +1,2 @@
+# Keep the working tree LF everywhere so tests and snapshots compare equal.
+* text=auto eol=lf

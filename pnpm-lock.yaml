@@ -207,6 +207,39 @@ importers:
         specifier: ^1.6.4
         version: 1.6.4(@algolia/client-search@5.66.0)(@types/node@26.6.12)(lightningcss@1.33.0)(postcss@8.5.34)(search-insights@2.17.3)(typescript@5.9.3)
 
+  packages/completion:
+    devDependencies:
+      '@buicl/core':
+        specifier: workspace:*
+        version: link:../core
+      '@buicl/testing':
+        specifier: workspace:*
+        version: link:../testing
+      '@types/node':
+        specifier: ^26.0.0
+        version: 26.6.12
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12))
+
+  packages/config:
+    devDependencies:
+      '@buicl/core':
+        specifier: workspace:*
+        version: link:../core
+      '@types/node':
+        specifier: ^26.0.0
+        version: 26.6.12
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12))
+
   packages/core:
     devDependencies:
       '@types/node':
@@ -221,15 +254,42 @@ importers:
 
   packages/full:
     devDependencies:
+      '@buicl/completion':
+        specifier: workspace:*
+        version: link:../completion
+      '@buicl/config':
+        specifier: workspace:*
+        version: link:../config
       '@buicl/core':
         specifier: workspace:*
         version: link:../core
+      '@buicl/manpage':
+        specifier: workspace:*
+        version: link:../manpage
+      '@buicl/prompt':
+        specifier: workspace:*
+        version: link:../prompt
+      '@buicl/testing':
+        specifier: workspace:*
+        version: link:../testing
       '@types/node':
         specifier: ^26.0.0
         version: 26.6.12
       tsdown:
         specifier: ^0.23.0
         version: 0.23.10(typescript@5.9.3)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
+  packages/manpage:
+    devDependencies:
+      '@buicl/core':
+        specifier: workspace:*
+        version: link:../core
+      '@types/node':
+        specifier: ^26.0.0
+        version: 26.6.12
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -248,6 +308,33 @@ importers:
       tsdown:
         specifier: ^0.23.0
         version: 0.23.10(typescript@5.9.3)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
+  packages/prompt:
+    devDependencies:
+      '@buicl/core':
+        specifier: workspace:*
+        version: link:../core
+      '@types/node':
+        specifier: ^26.0.0
+        version: 26.6.12
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12))
+
+  packages/testing:
+    devDependencies:
+      '@buicl/core':
+        specifier: workspace:*
+        version: link:../core
+      '@types/node':
+        specifier: ^26.0.0
+        version: 26.6.12
       typescript:
         specifier: ^5.9.3
         version: 5.9.3

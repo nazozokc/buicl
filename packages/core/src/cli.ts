@@ -51,7 +51,7 @@ export const createCli = <const G extends Args = Args>(
     run: (argv?: readonly string[], options = {}) =>
       runCli(compiled, argv ?? process.argv.slice(2), options, extensions),
     help: (path: readonly string[] = [], options = {}) =>
-      renderHelp(compiled, path, createPainter(options.color === true)),
+      renderHelp(compiled, path, createPainter(options.color === true), options.width),
     ...(completion === undefined
       ? {}
       : { completion: (shell: Shell) => completion(compiled, shell) }),

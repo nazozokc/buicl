@@ -38,6 +38,8 @@ export type {
   CommandFactory,
   CommandMap,
   CommandResult,
+  CompletionContext,
+  CompletionProvider,
   HelpOptions,
   Hooks,
   IO,
@@ -52,4 +54,4 @@ export type {
   StringArg,
   Values,
 } from "./types.ts";
-export { displayWidth, padEnd, stripAnsi } from "./width.ts";
+export { displayWidth, padEnd, stripAnsi, wrapText } from "./width.ts";

@@ -34,14 +34,21 @@ A Nix devShell is available (`direnv`/`use flake`): `nix develop`.
 
 ```
 packages/
-  core/        # @buicl/core   declaration, parser, help, errors, width, IO
-  mini/        # @buicl/mini   published minimal build (core only)
-  full/        # @buicl/full   published full build; features live in src/{prompt,config,completion,manpage,testing}
+  core/        # @buicl/core        declaration, parser, help, errors, width, IO
+  prompt/      # @buicl/prompt      interactive prompts
+  config/      # @buicl/config      config file loading and merging
+  completion/  # @buicl/completion  shell completion (bash, fish, zsh)
+  manpage/     # @buicl/manpage     man page rendering
+  testing/     # @buicl/testing     captureIO test helper
+  mini/        # @buicl/mini        published minimal build (core only)
+  full/        # @buicl/full        published full build; bundles every feature package
 docs/          # VitePress docs (English at root, Japanese under docs/ja)
 ```
 
 Each package has `src/`, `test/`, `tsconfig.json`, and a `package.json`.
 `@buicl/core` also exposes `./internal` (`src/internal.ts`) for sibling packages.
+Feature packages are private and bundled into `@buicl/full`; only `@buicl/full`
+and `@buicl/mini` are published.
 
 ## Code conventions
 

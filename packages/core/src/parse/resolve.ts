@@ -23,6 +23,8 @@ export interface ParseResult {
   readonly positionals: readonly string[];
   /** Everything after `--`. */
   readonly rest: readonly string[];
+  /** Unknown option tokens accepted by a `passthrough` command. */
+  readonly passthrough: readonly string[];
   readonly help: boolean;
   readonly version: boolean;
   /** Command path named by an implicit `help` subcommand, when one was typed. */
@@ -55,6 +57,7 @@ export const parseArgv = (root: CompiledNode, argv: readonly string[]): ParseRes
       values: {},
       positionals: [],
       rest: [],
+      passthrough: [],
       help: wantsHelp,
       version: wantsVersion,
       helpPath: undefined,
@@ -83,6 +86,7 @@ export const parseArgv = (root: CompiledNode, argv: readonly string[]): ParseRes
     values: bound.values,
     positionals: bound.positionals,
     rest: walked.rest,
+    passthrough: walked.passthrough,
     help,
     version,
     helpPath: walked.helpPath,

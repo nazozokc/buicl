@@ -17,7 +17,7 @@ import { UnknownCommandError } from "./errors.ts";
 import type { Painter } from "./style.ts";
 import { didYouMean } from "./suggest.ts";
 import { flagLabel } from "./util.ts";
-import { displayWidth, padEnd } from "./width.ts";
+import { displayWidth, padEnd, wrapText } from "./width.ts";
 
 /** Longest label column before descriptions are pushed out. */
 const MAX_LABEL_WIDTH = 30;
@@ -46,14 +46,36 @@ const renderSection = (
   title: string,
   rows: readonly (readonly [string, string])[],
   painter: Painter,
+  width: number,
 ): string[] => {
   if (rows.length === 0) return [];
 
-  const width = Math.min(MAX_LABEL_WIDTH, Math.max(...rows.map(([label]) => displayWidth(label))));
-
-  const body = rows.map(([label, description]) =>
-    description === "" ? `  ${label}` : `  ${padEnd(label, width)}  ${description}`,
+  const labelWidth = Math.min(
+    MAX_LABEL_WIDTH,
+    Math.max(...rows.map(([label]) => displayWidth(label))),
   );
+  const descriptionColumn = 2 + labelWidth + 2;
+  const available = Math.max(1, width - descriptionColumn);
+
+  const body = rows.flatMap(([label, description]) => {
+    if (description === "") return [`  ${label}`];
+
+    // A label wide enough to leave no room for text puts the description on
+    // its own lines instead of squeezing them into a single cell.
+    if (width - (2 + displayWidth(label) + 2) < 10) {
+      return [
+        `  ${label}`,
+        ...wrapText(description, Math.max(1, width - 4)).map((line) => `    ${line}`),
+      ];
+    }
+
+    const lines = wrapText(description, available);
+    const [first = "", ...rest] = lines;
+    return [
+      `  ${padEnd(label, labelWidth)}  ${first}`,
+      ...rest.map((line) => `${" ".repeat(descriptionColumn)}${line}`),
+    ];
+  });
 
   return ["", painter.bold(`${title}:`), ...body];
 };
@@ -81,8 +103,14 @@ const optionRows = (node: CompiledNode): (readonly [string, string])[] => {
  * @param cli - The compiled CLI.
  * @param path - Command path; empty for the root.
  * @param painter - Styling palette.
+ * @param width - Wrap width in cells; defaults to 80.
  */
-export const renderHelp = (cli: CompiledCli, path: readonly string[], painter: Painter): string => {
+export const renderHelp = (
+  cli: CompiledCli,
+  path: readonly string[],
+  painter: Painter,
+  width = 80,
+): string => {
   const node = resolveNode(cli, path);
   const invocation = [cli.name, ...path].join(" ");
   const visible = visibleChildren(node);
@@ -95,7 +123,7 @@ export const renderHelp = (cli: CompiledCli, path: readonly string[], painter: P
   lines.push(`${painter.bold(title)}${version}`);
 
   if (node.description !== undefined) {
-    lines.push("", node.description);
+    lines.push("", ...wrapText(node.description, width));
   }
 
   const usageParts = [invocation];
@@ -114,6 +142,7 @@ export const renderHelp = (cli: CompiledCli, path: readonly string[], painter: P
           : []),
       ],
       painter,
+      width,
     ),
   );
 
@@ -122,19 +151,23 @@ export const renderHelp = (cli: CompiledCli, path: readonly string[], painter: P
       "ARGUMENTS",
       node.positionals.map((entry) => [entry.key, entry.spec.description ?? ""] as const),
       painter,
+      width,
     ),
   );
 
-  lines.push(...renderSection("OPTIONS", optionRows(node), painter));
+  lines.push(...renderSection("OPTIONS", optionRows(node), painter, width));
 
-  lines.push(...renderSection("EXAMPLES", node.examples, painter));
+  lines.push(...renderSection("EXAMPLES", node.examples, painter, width));
 
   if (path.length === 0 && cli.footer.length > 0) {
     lines.push("", ...cli.footer);
   }
 
   if (hasChildren) {
-    lines.push("", `Run \`${cli.name} help <command>\` for a command's options.`);
+    lines.push(
+      "",
+      ...wrapText(`Run \`${cli.name} help <command>\` for a command's options.`, width),
+    );
   }
 
   return lines.join("\n");

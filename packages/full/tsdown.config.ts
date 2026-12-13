@@ -5,7 +5,7 @@ export default defineConfig({
   outDir: "dist",
   format: ["esm"],
   platform: "node",
-  dts: true,
+  dts: { tsc: { eager: true } },
   clean: true,
   deps: { alwaysBundle: [/^@buicl\//] },
   outExtensions: () => ({ js: ".js", dts: ".d.ts" }),

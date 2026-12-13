@@ -30,6 +30,7 @@ interface LoadConfigOptions<T> {
   app: string;                 // 設定ディレクトリ名。英数字で始まる必要がある
   file?: string;               // 明示ファイル。相対パスは cwd 基準
   env?: Record<string, string | undefined>;
+  envPrefix?: string;          // 環境変数オーバーライドの接頭辞（例 "OTENKI"）
   cwd?: string;
   home?: string;               // $HOME の上書き（テスト用）
   defaults?: T;                // ファイルが設定しないキーの既定値
@@ -48,6 +49,26 @@ interface LoadConfigOptions<T> {
 // file:     { ui: { color: "always" } }
 // result:   { ui: { color: "always", width: 80 } }
 ```
+
+## 環境変数による上書き
+
+`envPrefix` を指定すると、ファイルと defaults の上に環境変数を重ねられます。
+
+```ts
+loadConfig({
+  app: "otenki",
+  defaults: { ui: { color: "auto" }, limit: 20 },
+  envPrefix: "OTENKI",
+});
+// OTENKI_UI__COLOR=always OTENKI_LIMIT=5
+// → { ui: { color: "always" }, limit: 5 }
+```
+
+- マージ後の設定に既にあるキーだけを上書きする。未知の変数は無視
+- `__` はネスト（`UI__COLOR` → `ui.color`）、camelCase は UPPER_SNAKE に対応（`logLevel` → `LOG_LEVEL`）
+- 値は JSON として解釈できればその型（`true`、`5`、`[1,2]`）、できなければ文字列のまま
+
+ファイルシステムを触らず同じ変換だけを使いたい場合は `applyEnvOverrides(data, prefix, env)` を import できます。
 
 ## ユーティリティ
 

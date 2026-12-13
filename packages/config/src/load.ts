@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ConfigError } from "./errors.ts";
-import { isPlainObject, mergeDefaults } from "./merge.ts";
+import { applyEnvOverrides, isPlainObject, mergeDefaults } from "./merge.ts";
 import { configPath } from "./path.ts";
 
 /** Where to look, and how to check what was found. */
@@ -18,6 +18,13 @@ export interface LoadConfigOptions<T> {
   /** Explicit file; relative paths resolve against `cwd`. Must exist. */
   readonly file?: string;
   readonly env?: Readonly<Record<string, string | undefined>>;
+  /**
+   * Prefix for environment overrides, e.g. `"OTENKI"`.
+   *
+   * `OTENKI_UI__COLOR` overrides `ui.color`; only keys already present in the
+   * merged config are touched. Values are parsed as JSON when possible.
+   */
+  readonly envPrefix?: string;
   readonly cwd?: string;
   /** Overrides `$HOME`; useful in tests. */
   readonly home?: string;
@@ -53,6 +60,13 @@ export const loadConfig = <T = Record<string, unknown>>(
   const env = options.env ?? process.env;
   const cwd = options.cwd ?? process.cwd();
   const explicit = options.file !== undefined;
+  const envOverrides = (value: unknown): unknown => {
+    if (options.envPrefix === undefined) return value;
+    if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(options.envPrefix)) {
+      throw new ConfigError(`invalid env prefix '${options.envPrefix}'`);
+    }
+    return applyEnvOverrides(value, options.envPrefix, env);
+  };
   const path = explicit
     ? resolve(cwd, options.file as string)
     : configPath(options.app, {
@@ -62,7 +76,7 @@ export const loadConfig = <T = Record<string, unknown>>(
 
   if (!existsSync(path)) {
     if (explicit) throw new ConfigError(`config file not found: ${path}`, { path });
-    return { path: undefined, data: (options.defaults ?? {}) as T };
+    return { path: undefined, data: envOverrides(options.defaults ?? {}) as T };
   }
 
   let text: string;
@@ -86,6 +100,8 @@ export const loadConfig = <T = Record<string, unknown>>(
   if (options.defaults !== undefined && isPlainObject(options.defaults) && isPlainObject(parsed)) {
     data = mergeDefaults(options.defaults, parsed);
   }
+
+  data = envOverrides(data);
 
   if (options.validate === undefined) return { path, data: data as T };
 

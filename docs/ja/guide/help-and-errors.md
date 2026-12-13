@@ -2,7 +2,7 @@
 
 ## ヘルプ
 
-`cli.help(path?, { color? })` は文字列を返す純関数です。`process` にも時刻にも依存しないので、テスト・ドキュメント生成・manpage 生成に使い回せます。
+`cli.help(path?, { color?, width? })` は文字列を返す純関数です。`process` にも時刻にも依存しないので、テスト・ドキュメント生成・manpage 生成に使い回せます。
 
 ```ts
 const cli = defineCli({ name: "app", version: "1.0.0", commands: { /* ... */ } });
@@ -10,7 +10,10 @@ const cli = defineCli({ name: "app", version: "1.0.0", commands: { /* ... */ } }
 cli.help();              // ルート
 cli.help(["tag", "add"]); // サブコマンド
 cli.help([], { color: true }); // ANSI 装飾あり
+cli.help([], { width: 60 });    // 60 セルで折り返す
 ```
+
+長い説明は `width` セル（既定 80）で折り返します。東アジア幅で測るので、日本語や絵文字の桁も揃います。端末上では `--help` が端末幅を使います。
 
 実行時は次のショートカットが使えます。
 
@@ -77,10 +80,11 @@ interface IO {
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly isTTY: boolean;
   readonly color: boolean;
+  readonly columns?: number;
 }
 ```
 
-`createIO(overrides?)` で一部だけ差し替えた `IO` を作れます。既定値は `process` の stdout / stderr / env と、TTY 判定による色の自動検出です。
+`createIO(overrides?)` で一部だけ差し替えた `IO` を作れます。既定値は `process` の stdout / stderr / env / 端末幅と、TTY 判定による色の自動検出です。
 
 ```ts
 import { createIO } from "@buicl/full";

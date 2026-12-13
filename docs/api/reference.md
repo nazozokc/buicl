@@ -10,9 +10,10 @@
 | `main(cli, argv?)` | Assigns the exit code of `cli.run()` to `process.exitCode` |
 | `command(declaration)` | Declares a command |
 | `createIO(overrides?)` | Creates an `IO` with `process` as the default |
-| `text` / `confirm` / `select` / `number` / `password` | Interactive prompts ([Prompt](/guide/prompt)) |
+| `text` / `confirm` / `select` / `checkbox` / `number` / `password` | Interactive prompts ([Prompt](/guide/prompt)) |
 | `displayWidth(text)` | Returns the display width in terminal cells after stripping ANSI |
 | `padEnd(text, width)` | Pads on the right by cell width (without truncating) |
+| `wrapText(text, width)` | Wraps text to a cell width, preserving graphemes |
 | `stripAnsi(text)` | Removes ANSI escape sequences |
 
 ### `arg`
@@ -47,8 +48,9 @@
 `Arg`, `ArgKind`, `ArgValue`, `OptionArg`, `StringArg`, `NumberArg`, `BooleanArg`, `PositionalArg`,
 `StringOptions`, `NumberOptions`, `BooleanOptions`, `PositionalOptions`, `OneOfArg`, `OneOfOptions`,
 `Values`, `IsPresent`, `Cli`, `CliConfig`, `CliInfo`, `Command`, `CommandDeclaration`, `CommandMap`,
-`CommandResult`, `RunContext`, `RunOptions`, `HelpOptions`, `ManpageOptions`, `Hooks`, `IO`, `Shell`,
-`PromptOptions`, `TextPromptOptions`, `NumberPromptOptions`, `PasswordPromptOptions`
+`CommandResult`, `CompletionContext`, `CompletionProvider`, `RunContext`, `RunOptions`, `HelpOptions`,
+`ManpageOptions`, `Hooks`, `IO`, `Shell`, `PromptOptions`, `TextPromptOptions`, `CheckboxOptions`,
+`NumberPromptOptions`, `PasswordPromptOptions`
 
 ## Subpaths
 
@@ -66,7 +68,7 @@ Types: `CapturedIO`
 ### `@buicl/full/config`
 
 ```ts
-import { ConfigError, configPath, findUp, loadConfig } from "@buicl/full/config";
+import { applyEnvOverrides, ConfigError, configPath, findUp, loadConfig } from "@buicl/full/config";
 ```
 
 Types: `LoadConfigOptions<T>`, `ConfigSource<T>`
@@ -74,9 +76,17 @@ Types: `LoadConfigOptions<T>`, `ConfigSource<T>`
 ### `@buicl/full/prompt`
 
 ```ts
-import { confirm, number, password, PromptCancelledError, select, text } from "@buicl/full/prompt";
+import {
+  checkbox,
+  confirm,
+  number,
+  password,
+  PromptCancelledError,
+  select,
+  text,
+} from "@buicl/full/prompt";
 ```
 
-Types: `PromptOptions`, `TextPromptOptions`, `NumberPromptOptions`, `PasswordPromptOptions`
+Types: `PromptOptions`, `TextPromptOptions`, `CheckboxOptions`, `NumberPromptOptions`, `PasswordPromptOptions`
 
-`text` / `confirm` / `select` / `number` / `password` and `PromptCancelledError` are also available from the main entry.
+`text` / `confirm` / `select` / `checkbox` / `number` / `password` and `PromptCancelledError` are also available from the main entry.

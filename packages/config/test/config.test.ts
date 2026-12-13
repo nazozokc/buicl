@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { ConfigError, configPath, findUp, loadConfig } from "../../src/config/index.ts";
+import { applyEnvOverrides, ConfigError, configPath, findUp, loadConfig } from "../src/index.ts";
 
 const roots: string[] = [];
 
@@ -25,19 +25,19 @@ afterEach(() => {
 describe("configPath", () => {
   it("uses XDG_CONFIG_HOME when set", () => {
     expect(configPath("demo", { env: { XDG_CONFIG_HOME: "/xdg" }, home: "/home/me" })).toBe(
-      "/xdg/demo/config.json",
+      join("/xdg", "demo", "config.json"),
     );
   });
 
   it("falls back to ~/.config", () => {
     expect(configPath("demo", { env: { HOME: "/home/me" }, home: "/home/me" })).toBe(
-      "/home/me/.config/demo/config.json",
+      join("/home/me", ".config", "demo", "config.json"),
     );
   });
 
   it("ignores an empty XDG_CONFIG_HOME", () => {
     expect(configPath("demo", { env: { XDG_CONFIG_HOME: "" }, home: "/home/me" })).toBe(
-      "/home/me/.config/demo/config.json",
+      join("/home/me", ".config", "demo", "config.json"),
     );
   });
 
@@ -171,6 +171,80 @@ describe("loadConfig", () => {
 
   it("rejects an app name with a path separator", () => {
     expect(() => loadConfig({ app: "../evil" })).toThrow(/invalid app name/);
+  });
+});
+
+describe("applyEnvOverrides", () => {
+  const base = { ui: { color: "auto", width: 80 }, logLevel: "info", tags: ["a"] };
+
+  it("overrides existing keys by normalized path", () => {
+    expect(
+      applyEnvOverrides(base, "DEMO", {
+        DEMO_UI__COLOR: "always",
+        DEMO_LOG_LEVEL: "debug",
+        DEMO_UI__WIDTH: "120",
+      }),
+    ).toEqual({
+      ui: { color: "always", width: 120 },
+      logLevel: "debug",
+      tags: ["a"],
+    });
+  });
+
+  it("parses JSON values and falls back to strings", () => {
+    expect(
+      applyEnvOverrides({ on: false, list: [1], name: "x" }, "D", {
+        D_ON: "true",
+        D_LIST: "[1,2]",
+        D_NAME: "y",
+      }),
+    ).toEqual({ on: true, list: [1, 2], name: "y" });
+  });
+
+  it("ignores unknown keys and other prefixes", () => {
+    expect(applyEnvOverrides(base, "DEMO", { DEMO_NOPE: "1", OTHER_UI__COLOR: "x" })).toEqual(base);
+  });
+
+  it("does not mutate the input", () => {
+    applyEnvOverrides(base, "DEMO", { DEMO_UI__COLOR: "never" });
+    expect(base.ui.color).toBe("auto");
+  });
+
+  it("leaves non-objects alone", () => {
+    expect(applyEnvOverrides("x", "D", { D: "y" })).toBe("x");
+  });
+});
+
+describe("environment overrides", () => {
+  it("applies over the file and defaults", () => {
+    const root = tempDir();
+    write(join(root, "demo", "config.json"), '{"ui":{"color":"always"}}');
+
+    const source = loadConfig({
+      app: "demo",
+      env: { XDG_CONFIG_HOME: root, DEMO_UI__COLOR: "never", DEMO_UI__WIDTH: "120" },
+      defaults: { ui: { color: "auto", width: 80 } },
+      envPrefix: "DEMO",
+    });
+
+    expect(source.data).toEqual({ ui: { color: "never", width: 120 } });
+  });
+
+  it("applies without a config file", () => {
+    const source = loadConfig({
+      app: "demo",
+      env: { XDG_CONFIG_HOME: tempDir(), DEMO_LIMIT: "5" },
+      defaults: { limit: 20 },
+      envPrefix: "DEMO",
+    });
+
+    expect(source.data).toEqual({ limit: 5 });
+  });
+
+  it("rejects an invalid prefix", () => {
+    expect(() =>
+      loadConfig({ app: "demo", env: { XDG_CONFIG_HOME: tempDir() }, envPrefix: "1BAD" }),
+    ).toThrow(/invalid env prefix/);
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { displayWidth, padEnd, stripAnsi } from "../src/width.ts";
+import { displayWidth, padEnd, stripAnsi, wrapText } from "../src/width.ts";
 
 describe("displayWidth", () => {
   it("counts ASCII per character", () => {
@@ -62,5 +62,35 @@ describe("padEnd", () => {
 
   it("does not truncate", () => {
     expect(padEnd("東京", 1)).toBe("東京");
+  });
+});
+
+describe("wrapText", () => {
+  it("breaks at spaces", () => {
+    expect(wrapText("the quick brown fox", 10)).toEqual(["the quick", "brown fox"]);
+  });
+
+  it("hard-breaks a word longer than the width", () => {
+    expect(wrapText("abcdefghij", 4)).toEqual(["abcd", "efgh", "ij"]);
+  });
+
+  it("keeps existing newlines", () => {
+    expect(wrapText("a\nb", 10)).toEqual(["a", "b"]);
+  });
+
+  it("wraps Japanese without spaces by cells", () => {
+    const lines = wrapText("東京は日本の首都です", 6);
+    expect(lines.length).toBeGreaterThan(1);
+    for (const line of lines) expect(displayWidth(line)).toBeLessThanOrEqual(6);
+  });
+
+  it("never counts a wide character as one cell", () => {
+    for (const line of wrapText("日本語のテキストを折り返す", 7)) {
+      expect(displayWidth(line)).toBeLessThanOrEqual(7);
+    }
+  });
+
+  it("returns the text unwrapped for a non-positive width", () => {
+    expect(wrapText("a b", 0)).toEqual(["a b"]);
   });
 });
