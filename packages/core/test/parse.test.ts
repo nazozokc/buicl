@@ -155,6 +155,11 @@ describe("long options", () => {
     expect(parse(["build", "app", "-o", "-33.86"]).values.out).toBe("-33.86");
   });
 
+  it("accepts a negative decimal without a leading zero", () => {
+    expect(parse(["hello", "-.5"]).values.name).toBe("-.5");
+    expect(parse(["build", "app", "--out", "-.5"]).values.out).toBe("-.5");
+  });
+
   it("lets a parent option flow into the subcommand", () => {
     const scoped = compileCli({
       name: "x",

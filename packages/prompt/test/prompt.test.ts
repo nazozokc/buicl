@@ -131,6 +131,18 @@ describe("checkbox prompt", () => {
     await expect(answer).resolves.toEqual(["b"]);
   });
 
+  it("de-duplicates and sorts defaults on empty input", async () => {
+    const repeated = promptIO();
+    const answer = checkbox("Tags", ["a", "b"] as const, { ...repeated, defaults: [2, 2] });
+    repeated.input.end("\n");
+    await expect(answer).resolves.toEqual(["b"]);
+
+    const reversed = promptIO();
+    const ordered = checkbox("Tags", ["a", "b"] as const, { ...reversed, defaults: [2, 1] });
+    reversed.input.end("\n");
+    await expect(ordered).resolves.toEqual(["a", "b"]);
+  });
+
   it("retries out-of-range input", async () => {
     const io = promptIO();
     const answer = checkbox("Tags", ["a", "b"] as const, io);
@@ -188,6 +200,15 @@ describe("number prompt", () => {
     const answer = number("Age", { ...io, default: 7 });
     io.input.end("\n");
     await expect(answer).resolves.toBe(7);
+  });
+
+  it("checks the default against min/max and the validator", async () => {
+    const io = promptIO();
+    const answer = number("Age", { ...io, default: 999, min: 1, max: 10 });
+    io.input.end("\n5\n");
+    await expect(answer).resolves.toBe(5);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(io.written()).toContain("less than or equal to 10");
   });
 
   it("retries values outside min/max", async () => {
@@ -256,6 +277,13 @@ describe("password prompt", () => {
     expect(io.modes).toEqual([true, false]);
   });
 
+  it("erases one code point on backspace", async () => {
+    const io = ttyIO();
+    const answer = password("Secret", io);
+    io.input.write("😀\x7fa\r");
+    await expect(answer).resolves.toBe("a");
+  });
+
   it("uses a custom mask", async () => {
     const io = ttyIO();
     const answer = password("Secret", { ...io, mask: "#" });
@@ -299,6 +327,23 @@ describe("interactive prompts", () => {
     expect(io.modes).toEqual([true, false]);
   });
 
+  it("restores the raw mode the input already had", async () => {
+    const io = interactiveIO();
+    io.input.isRaw = true;
+    const answer = select("Pick", ["a", "b"] as const, io);
+    io.input.write("\r");
+    await expect(answer).resolves.toBe("a");
+    expect(io.modes).toEqual([true, true]);
+  });
+
+  it("consumes extended escape sequences without leaking their parameters", async () => {
+    const io = interactiveIO();
+    const answer = autocomplete("Pick", ["alpha"] as const, io);
+    io.input.write("\u001b[1;5A");
+    io.input.write("\r");
+    await expect(answer).resolves.toBe("alpha");
+  });
+
   it("toggles checkbox entries with space", async () => {
     const io = interactiveIO();
     const answer = checkbox("Pick", ["a", "b", "c"] as const, io);
@@ -317,11 +362,51 @@ describe("interactive prompts", () => {
     await expect(answer).resolves.toBe("beta");
   });
 
+  it("accepts spaces and completes with tab in autocomplete", async () => {
+    const spaced = interactiveIO();
+    const answer = autocomplete("Pick", ["foo bar"] as const, spaced);
+    spaced.input.write("foo bar\r");
+    await expect(answer).resolves.toBe("foo bar");
+
+    const completed = interactiveIO();
+    const tabbed = autocomplete("Pick", ["alpha", "beta"] as const, completed);
+    completed.input.write("b\t\r");
+    await expect(tabbed).resolves.toBe("beta");
+  });
+
+  it("keeps the line reader open while another prompt waits", async () => {
+    const io = promptIO();
+    const first = text("A", io);
+    const second = text("B", io);
+    io.input.write("one\n");
+    await expect(first).resolves.toBe("one");
+    io.input.write("two\n");
+    await expect(second).resolves.toBe("two");
+    io.input.end();
+  });
+
+  it("prefers an exact autocomplete answer over a longer prefix match", async () => {
+    const io = promptIO();
+    const answer = autocomplete("Pick", ["development", "dev"] as const, io);
+    io.input.end("dev\n");
+    await expect(answer).resolves.toBe("dev");
+  });
+
   it("reads multiline input until the terminator", async () => {
     const io = promptIO();
     const answer = multiline("Body", io);
     io.input.end("a\nb\n.\n");
     await expect(answer).resolves.toBe("a\nb");
+  });
+
+  it("parses years below 100 without the Date century offset", async () => {
+    const io = promptIO();
+    const answer = date("When", io);
+    io.input.end("0050-01-01\n");
+    const value = await answer;
+    expect(value.getFullYear()).toBe(50);
+    expect(value.getMonth()).toBe(0);
+    expect(value.getDate()).toBe(1);
   });
 
   it("retries an impossible date", async () => {

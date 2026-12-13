@@ -58,7 +58,9 @@ const readSecret = (
         }
         if (char === "\x7f" || char === "\b") {
           if (value !== "") {
-            value = value.slice(0, -1);
+            // One mask was written per code point, so erase one code point,
+            // not one UTF-16 unit (which would split an emoji surrogate pair).
+            value = value.replace(/.$/u, "");
             output.write("\b \b");
           }
           continue;

@@ -156,6 +156,17 @@ describe("loadConfig", () => {
     }
   });
 
+  it("strips __proto__ from the file even without defaults", () => {
+    const root = tempDir();
+    write(join(root, "demo", "config.json"), '{"__proto__":{"polluted":true},"ok":1}');
+
+    const source = loadConfig({ app: "demo", env: { XDG_CONFIG_HOME: root } });
+
+    expect(Object.hasOwn(source.data, "__proto__")).toBe(false);
+    expect(Object.getPrototypeOf(source.data)).toBe(Object.prototype);
+    expect(source.data).toEqual({ ok: 1 });
+  });
+
   it("treats an empty file as an empty config", () => {
     const root = tempDir();
     write(join(root, "demo", "config.json"), "  \n");
@@ -178,6 +189,44 @@ describe("loadConfig", () => {
     });
 
     expect(source.data.limit).toBe(30);
+  });
+
+  it("runs the validator when no config file exists", () => {
+    const root = tempDir();
+    const seen: unknown[] = [];
+
+    const source = loadConfig<{ limit: number }>({
+      app: "demo",
+      env: { XDG_CONFIG_HOME: root },
+      defaults: { limit: 20 },
+      validate: (data) => {
+        seen.push(data);
+        const limit = Number((data as { limit: unknown }).limit);
+        if (!Number.isFinite(limit)) throw new Error("limit must be a number");
+        return { limit };
+      },
+    });
+
+    expect(seen).toEqual([{ limit: 20 }]);
+    expect(source).toEqual({ path: undefined, data: { limit: 20 } });
+  });
+
+  it("validates an environment override applied to defaults", () => {
+    const root = tempDir();
+
+    expect(() =>
+      loadConfig({
+        app: "demo",
+        env: { XDG_CONFIG_HOME: root, DEMO_LIMIT: '"x"' },
+        envPrefix: "DEMO",
+        defaults: { limit: 20 },
+        validate: (data) => {
+          const limit = (data as { limit: unknown }).limit;
+          if (typeof limit !== "number") throw new Error("limit must be a number");
+          return { limit };
+        },
+      }),
+    ).toThrow(/limit must be a number/);
   });
 
   it("wraps a validator failure with the path", () => {

@@ -26,6 +26,25 @@ export const mergeDefaults = (defaults: unknown, value: unknown): unknown => {
   return merged;
 };
 
+/**
+ * Recursively drop `__proto__` own keys from parsed data.
+ *
+ * `JSON.parse` keeps the key as an own property, but any later assignment or
+ * `Object.assign` would invoke the setter and replace the target's prototype.
+ * Stripping it at the boundary keeps every consumer safe, whether or not
+ * defaults are merged in.
+ */
+export const stripProtoKeys = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(stripProtoKeys);
+  if (!isPlainObject(value)) return value;
+  const clean: Record<string, unknown> = {};
+  for (const [key, nested] of Object.entries(value)) {
+    if (key === "__proto__") continue;
+    clean[key] = stripProtoKeys(nested);
+  }
+  return clean;
+};
+
 /** Paths to every scalar or array leaf of a JSON value. */
 const leafPaths = (value: unknown, path: string[] = [], out: string[][] = []): string[][] => {
   if (isPlainObject(value) && Object.keys(value).length > 0) {

@@ -111,7 +111,11 @@ export const withInterface = async <T>(
   try {
     return await run(question, output);
   } finally {
-    reader.rl?.close();
-    reader.rl = undefined;
+    // Another prompt may still be waiting on the shared interface; only the
+    // last one out closes it.
+    if (reader.waiters.length === 0) {
+      reader.rl?.close();
+      reader.rl = undefined;
+    }
   }
 };

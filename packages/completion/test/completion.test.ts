@@ -184,7 +184,7 @@ describe("fish", () => {
   });
 
   it("marks value-taking options", () => {
-    expect(fish).toContain("-l mode -r -a 'dev prod' -d 'runtime mode'");
+    expect(fish).toContain(String.raw`-l mode -r -a '\'dev\' \'prod\'' -d 'runtime mode'`);
   });
 
   it("lists aliases", () => {
@@ -227,17 +227,21 @@ describe("fish", () => {
     expect(withHidden.completion("fish")).not.toContain("-a 'secret'");
   });
 
-  it("escapes backslashes and quotes in choices", () => {
+  it("escapes choices for both the script and complete's own list parsing", () => {
     const tricky = defineCli({
       name: "demo",
       commands: {
         pick: command({
-          args: { mode: arg.string({ choices: ["it's", "back\\"] }) },
+          args: { mode: arg.string({ choices: ["it's", "back\\", "two words"] }) },
           run: () => {},
         }),
       },
     });
-    expect(tricky.completion("fish")).toContain("-a 'it\\'s back\\\\'");
+    // One level for `complete -a` (which re-parses its argument as a word
+    // list), one for the fish script itself.
+    expect(tricky.completion("fish")).toContain(
+      String.raw`-a '\'it\\\'s\' \'back\\\\\' \'two words\''`,
+    );
   });
 });
 

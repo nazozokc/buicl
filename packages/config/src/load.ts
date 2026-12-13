@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { ConfigError } from "./errors.ts";
-import { applyEnvOverrides, isPlainObject, mergeDefaults } from "./merge.ts";
+import { applyEnvOverrides, isPlainObject, mergeDefaults, stripProtoKeys } from "./merge.ts";
 import { assertAppName, resolveConfigPath } from "./path.ts";
 
 /** Where to look, and how to check what was found. */
@@ -69,9 +69,30 @@ export const loadConfig = <T = Record<string, unknown>>(
     env,
   });
 
+  /**
+   * Apply the environment overrides and the validator to whatever was found.
+   *
+   * Both the file and the defaults path go through this: an env override can
+   * make a default invalid, so skipping validation when no file exists would
+   * let unvalidated data through.
+   */
+  const finalize = (source: string | undefined, value: unknown): ConfigSource<T> => {
+    const data = envOverrides(value);
+    if (options.validate === undefined) return { path: source, data: data as T };
+    try {
+      return { path: source, data: options.validate(data, path) };
+    } catch (error) {
+      if (error instanceof ConfigError) throw error;
+      throw new ConfigError(error instanceof Error ? error.message : String(error), {
+        path,
+        cause: error,
+      });
+    }
+  };
+
   if (!existsSync(path)) {
     if (explicit) throw new ConfigError(`config file not found: ${path}`, { path });
-    return { path: undefined, data: envOverrides(options.defaults ?? {}) as T };
+    return finalize(undefined, options.defaults ?? {});
   }
 
   let text: string;
@@ -91,22 +112,10 @@ export const loadConfig = <T = Record<string, unknown>>(
     }
   }
 
-  let data: unknown = parsed;
-  if (options.defaults !== undefined && isPlainObject(options.defaults) && isPlainObject(parsed)) {
-    data = mergeDefaults(options.defaults, parsed);
+  let data: unknown = stripProtoKeys(parsed);
+  if (options.defaults !== undefined && isPlainObject(options.defaults) && isPlainObject(data)) {
+    data = mergeDefaults(options.defaults, data);
   }
 
-  data = envOverrides(data);
-
-  if (options.validate === undefined) return { path, data: data as T };
-
-  try {
-    return { path, data: options.validate(data, path) };
-  } catch (error) {
-    if (error instanceof ConfigError) throw error;
-    throw new ConfigError(error instanceof Error ? error.message : String(error), {
-      path,
-      cause: error,
-    });
-  }
+  return finalize(path, data);
 };
