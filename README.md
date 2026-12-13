@@ -3,7 +3,7 @@
 Zero-dependency, type-safe CLI toolkit. Declare your command tree once, and parsing, validation, help, and exit codes all derive from that declaration.
 
 ```ts
-import { arg, command, defineCli, main } from "buicl";
+import { arg, command, defineCli, main } from "@buicl/full";
 
 const cli = defineCli({
   name: "greet",
@@ -50,8 +50,10 @@ Run `greet help` for usage.
 ## Install
 
 ```sh
-pnpm add buicl
+pnpm add @buicl/full
 ```
+
+Prefer the smallest build? `@buicl/mini` is the core only: declaration, parsing, routing, help and exit codes, without prompts, configuration, completion or manpages.
 
 Requires Node.js 22 or later. ESM only.
 

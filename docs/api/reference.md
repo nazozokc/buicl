@@ -1,6 +1,6 @@
 # Public API
 
-## Main entry `buicl`
+## Main entry `@buicl/full`
 
 ### Functions
 
@@ -53,10 +53,10 @@
 
 ## Subpaths
 
-### `buicl/testing`
+### `@buicl/full/testing`
 
 ```ts
-import { captureIO } from "buicl/testing";
+import { captureIO } from "@buicl/full/testing";
 
 const capture = captureIO();
 // capture.io / capture.stdout() / capture.stderr() / capture.reset()
@@ -64,18 +64,18 @@ const capture = captureIO();
 
 Types: `CapturedIO`
 
-### `buicl/config`
+### `@buicl/full/config`
 
 ```ts
-import { ConfigError, configPath, findUp, loadConfig } from "buicl/config";
+import { ConfigError, configPath, findUp, loadConfig } from "@buicl/full/config";
 ```
 
 Types: `LoadConfigOptions<T>`, `ConfigSource<T>`
 
-### `buicl/prompt`
+### `@buicl/full/prompt`
 
 ```ts
-import { confirm, number, password, PromptCancelledError, select, text } from "buicl/prompt";
+import { confirm, number, password, PromptCancelledError, select, text } from "@buicl/full/prompt";
 ```
 
 Types: `PromptOptions`, `TextPromptOptions`, `NumberPromptOptions`, `PasswordPromptOptions`

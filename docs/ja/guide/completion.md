@@ -9,7 +9,7 @@ const script = cli.completion("bash");
 対応シェルは `SUPPORTED_SHELLS` と `Shell` 型で公開されています。
 
 ```ts
-import { SUPPORTED_SHELLS } from "buicl";
+import { SUPPORTED_SHELLS } from "@buicl/full";
 // ["bash", "zsh", "fish"]
 ```
 

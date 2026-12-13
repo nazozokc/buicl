@@ -1,7 +1,12 @@
+import type { Args, Cli, CliConfig } from "@buicl/core";
+import { arg, command, createCli } from "@buicl/core";
 import { describe, expect, it } from "vitest";
-import { arg } from "../src/arg.ts";
-import { defineCli } from "../src/cli.ts";
-import { command } from "../src/command.ts";
+import { renderManpage } from "../src/manpage.ts";
+
+const defineCli = <const G extends Args = Args>(
+  config: CliConfig<G>,
+): Cli & Required<Pick<Cli, "manpage">> =>
+  createCli(config, { manpage: renderManpage }) as Cli & Required<Pick<Cli, "manpage">>;
 
 const cli = defineCli({
   name: "demo",
@@ -158,5 +163,13 @@ describe("manpage", () => {
   it("rejects an invalid section", () => {
     expect(() => cli.manpage({ section: 0 })).toThrow(RangeError);
     expect(() => cli.manpage({ section: 1.5 })).toThrow(RangeError);
+  });
+
+  it("omits the version when there is none", () => {
+    const versionless = defineCli({
+      name: "nv",
+      commands: { hello: command({ run: () => {} }) },
+    });
+    expect(versionless.manpage()).not.toContain("version");
   });
 });

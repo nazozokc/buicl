@@ -1,6 +1,6 @@
 # 公開 API
 
-## メインエントリ `buicl`
+## メインエントリ `@buicl/full`
 
 ### 関数
 
@@ -53,10 +53,10 @@
 
 ## サブパス
 
-### `buicl/testing`
+### `@buicl/full/testing`
 
 ```ts
-import { captureIO } from "buicl/testing";
+import { captureIO } from "@buicl/full/testing";
 
 const capture = captureIO();
 // capture.io / capture.stdout() / capture.stderr() / capture.reset()
@@ -64,18 +64,18 @@ const capture = captureIO();
 
 型: `CapturedIO`
 
-### `buicl/config`
+### `@buicl/full/config`
 
 ```ts
-import { ConfigError, configPath, findUp, loadConfig } from "buicl/config";
+import { ConfigError, configPath, findUp, loadConfig } from "@buicl/full/config";
 ```
 
 型: `LoadConfigOptions<T>`、`ConfigSource<T>`
 
-### `buicl/prompt`
+### `@buicl/full/prompt`
 
 ```ts
-import { confirm, number, password, PromptCancelledError, select, text } from "buicl/prompt";
+import { confirm, number, password, PromptCancelledError, select, text } from "@buicl/full/prompt";
 ```
 
 型: `PromptOptions`、`TextPromptOptions`、`NumberPromptOptions`、`PasswordPromptOptions`

@@ -1,12 +1,14 @@
 import { spawnSync } from "node:child_process";
+import type { Args, Cli, CliConfig, Shell } from "@buicl/core";
+import { arg, command, createCli, UsageError } from "@buicl/core";
+import { captureIO } from "@buicl/testing";
 import { describe, expect, it } from "vitest";
-import { arg } from "../src/arg.ts";
-import { defineCli } from "../src/cli.ts";
-import { command } from "../src/command.ts";
-import { SUPPORTED_SHELLS } from "../src/completion.ts";
-import { UsageError } from "../src/errors.ts";
-import { captureIO } from "../src/testing.ts";
-import type { Shell } from "../src/types.ts";
+import { renderCompletion, SUPPORTED_SHELLS } from "../src/completion.ts";
+
+const defineCli = <const G extends Args = Args>(
+  config: CliConfig<G>,
+): Cli & Required<Pick<Cli, "completion">> =>
+  createCli(config, { completion: renderCompletion }) as Cli & Required<Pick<Cli, "completion">>;
 
 const cli = defineCli({
   name: "demo",
@@ -166,7 +168,10 @@ describe("api", () => {
       commands: {
         completion: command({
           args: { shell: arg.oneOf(["bash", "zsh", "fish"], { required: true }) },
-          run: ({ values, io, completion }) => io.stdout(completion(values.shell)),
+          run: ({ values, io, completion }) => {
+            if (completion === undefined) throw new Error("completion is not wired");
+            io.stdout(completion(values.shell));
+          },
         }),
       },
     });
@@ -175,5 +180,24 @@ describe("api", () => {
     const code = await script.run(["completion", "--shell", "fish"], { io: capture.io });
     expect(code).toBe(0);
     expect(capture.stdout()).toContain("complete -c demo");
+  });
+
+  it("includes global options", () => {
+    const withGlobals = defineCli({
+      name: "demo",
+      args: { json: arg.boolean({ description: "json" }) },
+      commands: { hello: command({ run: () => {} }) },
+    });
+    for (const shell of SUPPORTED_SHELLS) {
+      expect(withGlobals.completion(shell)).toContain("json");
+    }
+  });
+
+  it("does not advertise --version when there is none", () => {
+    const versionless = defineCli({
+      name: "nv",
+      commands: { hello: command({ run: () => {} }) },
+    });
+    expect(versionless.completion("bash")).not.toContain("--version");
   });
 });

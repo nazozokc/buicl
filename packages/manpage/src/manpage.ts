@@ -5,16 +5,16 @@
  * the root; each command section shows only the options that command declares.
  */
 
-import type { CompiledCli, CompiledNode, PositionalEntry } from "./compile.ts";
+import type { ManpageOptions, OptionArg } from "@buicl/core";
+import type { CompiledCli, CompiledNode, PositionalEntry } from "@buicl/core/internal";
 import {
   HELP_COMMAND_DESCRIPTION,
   hasImplicitHelp,
   isOptionalPositional,
+  kebab,
   optionEntries,
   visibleChildren,
-} from "./describe.ts";
-import type { ManpageOptions, OptionArg } from "./types.ts";
-import { kebab } from "./util.ts";
+} from "@buicl/core/internal";
 
 /** Manual section used when the caller does not choose one. */
 const DEFAULT_SECTION = 1;

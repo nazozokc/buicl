@@ -1,9 +1,9 @@
 # Prompts
 
-`buicl/prompt` provides `text` / `confirm` / `select` / `number` / `password` built on Node.js `readline`. A TTY is not required: you can swap the streams for stdin/stdout, for example in tests.
+`@buicl/full/prompt` provides `text` / `confirm` / `select` / `number` / `password` built on Node.js `readline`. A TTY is not required: you can swap the streams for stdin/stdout, for example in tests.
 
 ```ts
-import { confirm, number, password, select, text } from "buicl/prompt";
+import { confirm, number, password, select, text } from "@buicl/full/prompt";
 
 const name = await text("名前", { default: "Ada" });
 const proceed = await confirm("続けますか？"); // 既定は No
@@ -70,7 +70,7 @@ On a TTY the input is hidden: each character echoes `mask`, Backspace works, and
 End of input or Ctrl-C raises `PromptCancelledError`.
 
 ```ts
-import { PromptCancelledError, text } from "buicl/prompt";
+import { PromptCancelledError, text } from "@buicl/full/prompt";
 
 try {
   const name = await text("名前");

@@ -10,15 +10,17 @@ buicl はゼロ依存・型安全な CLI ツールキットです。コマンド
 ## インストール
 
 ```sh
-pnpm add buicl
+pnpm add @buicl/full
 ```
 
 npm / yarn / bun でも同じパッケージ名で入ります。
 
+`@buicl/mini` はコアだけのビルドです。宣言・パース・ルーティング・ヘルプ・終了コードを提供し、プロンプト・設定・補完・manpage は含みません。
+
 ## 最小の CLI
 
 ```ts
-import { arg, command, defineCli, main } from "buicl";
+import { arg, command, defineCli, main } from "@buicl/full";
 
 const cli = defineCli({
   name: "greet",

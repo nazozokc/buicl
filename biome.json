@@ -2,10 +2,10 @@
   "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "files": {
     "includes": [
-      "packages/buicl/src/**/*.ts",
-      "packages/buicl/test/**/*.ts",
-      "packages/buicl/examples/**/*.ts",
-      "packages/buicl/*.ts"
+      "packages/*/src/**/*.ts",
+      "packages/*/test/**/*.ts",
+      "packages/*/examples/**/*.ts",
+      "packages/*/*.ts"
     ]
   },
   "formatter": {
@@ -19,7 +19,7 @@
   },
   "overrides": [
     {
-      "includes": ["packages/buicl/test/types.test.ts"],
+      "includes": ["packages/core/test/types.test.ts"],
       "linter": {
         "rules": {
           "suspicious": {
@@ -29,7 +29,7 @@
       }
     },
     {
-      "includes": ["packages/buicl/src/completion.ts"],
+      "includes": ["packages/completion/src/completion.ts"],
       "linter": {
         "rules": {
           "suspicious": {

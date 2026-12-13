@@ -7,5 +7,6 @@ export default defineConfig({
   platform: "node",
   dts: true,
   clean: true,
+  deps: { alwaysBundle: [/^@buicl\//] },
   outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
 });

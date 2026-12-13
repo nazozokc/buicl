@@ -1,0 +1,45 @@
+{
+  "name": "@buicl/full",
+  "version": "0.5.4",
+  "description": "Zero-dependency, type-safe CLI toolkit: parse, route, validate and render help from one declaration",
+  "type": "module",
+  "license": "MIT",
+  "author": {
+    "name": "nazozokc",
+    "url": "https://github.com/nazozokc"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nazozokc/buicl.git"
+  },
+  "homepage": "https://github.com/nazozokc/buicl",
+  "bugs": "https://github.com/nazozokc/buicl/issues",
+  "engines": { "node": ">=22" },
+  "publishConfig": { "access": "public", "provenance": true },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./testing": { "types": "./dist/testing.d.ts", "import": "./dist/testing.js" },
+    "./config": { "types": "./dist/config.d.ts", "import": "./dist/config.js" },
+    "./prompt": { "types": "./dist/prompt.d.ts", "import": "./dist/prompt.js" }
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "example": "node examples/otenki.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "tsdown": "^0.23.0",
+    "typescript": "^5.9.3",
+    "@buicl/core": "workspace:*",
+    "@buicl/completion": "workspace:*",
+    "@buicl/manpage": "workspace:*",
+    "@buicl/prompt": "workspace:*",
+    "@buicl/config": "workspace:*",
+    "@buicl/testing": "workspace:*"
+  }
+}
