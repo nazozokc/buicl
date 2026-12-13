@@ -11,7 +11,7 @@ export default defineConfig({
   lastUpdated: true,
   head: [["link", { rel: "icon", href: `${base}logo.svg`, type: "image/svg+xml" }]],
   themeConfig: {
-    logo: `${base}logo.svg`,
+    logo: "/logo.svg",
     nav: [
       { text: "ガイド", link: "/guide/getting-started" },
       { text: "API", link: "/api/reference" },
