@@ -37,12 +37,17 @@ export const assertNoPositionalGlobals = (args: Args): void => {
 };
 
 /**
- * Remove control characters from text that came from outside (argv, a config
- * file, an API response) before it reaches a terminal.
+ * Flatten and strip text that came from outside (argv, a config file, an API
+ * response) before it reaches a terminal.
+ *
+ * Newlines become spaces so a crafted value cannot forge extra log lines, and a
+ * bare carriage return cannot overwrite the line that is already there.
  */
 export const sanitize = (text: string): string =>
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: stripping them is the point
-  text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
+  text
+    .replace(/[\r\n]+/g, " ")
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: stripping them is the point
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
 
 /**
  * True when a token can be consumed as an option value: anything that does not

@@ -50,6 +50,21 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /**
+ * Fill in defaults the file did not set, recursing into nested objects.
+ *
+ * `{ ui: { color: "auto", width: 80 } }` under `{ ui: { color: "always" } }`
+ * keeps `width`; arrays and scalars from the file replace defaults wholesale.
+ */
+const mergeDefaults = (defaults: unknown, value: unknown): unknown => {
+  if (!isPlainObject(defaults) || !isPlainObject(value)) return value;
+  const merged: Record<string, unknown> = { ...defaults };
+  for (const [key, nested] of Object.entries(value)) {
+    merged[key] = key in defaults ? mergeDefaults(defaults[key], nested) : nested;
+  }
+  return merged;
+};
+
+/**
  * The XDG path for an app's config file.
  *
  * @param app - Directory name under the config root.
@@ -60,7 +75,7 @@ export const configPath = (
   options: { env?: Readonly<Record<string, string | undefined>>; home?: string } = {},
 ): string => {
   const env = options.env ?? process.env;
-  const home = options.home ?? env.HOME ?? homedir();
+  const home = options.home ?? (env.HOME !== undefined && env.HOME !== "" ? env.HOME : homedir());
   const root =
     env.XDG_CONFIG_HOME !== undefined && env.XDG_CONFIG_HOME !== ""
       ? env.XDG_CONFIG_HOME
@@ -136,7 +151,7 @@ export const loadConfig = <T = Record<string, unknown>>(
 
   let data: unknown = parsed;
   if (options.defaults !== undefined && isPlainObject(options.defaults) && isPlainObject(parsed)) {
-    data = { ...options.defaults, ...parsed };
+    data = mergeDefaults(options.defaults, parsed);
   }
 
   if (options.validate === undefined) return { path, data: data as T };

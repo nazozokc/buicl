@@ -8,6 +8,7 @@
 import type { CompiledCli, CompiledNode, PositionalEntry } from "./compile.ts";
 import {
   HELP_COMMAND_DESCRIPTION,
+  hasImplicitHelp,
   isOptionalPositional,
   optionEntries,
   visibleChildren,
@@ -121,6 +122,10 @@ const appendCommand = (
 
   const children = visibleChildren(node, includeHidden);
   lines.push(...commandList("SUBCOMMANDS", children, false));
+  if (hasImplicitHelp(node)) {
+    if (children.length === 0) lines.push(".PP", bold("SUBCOMMANDS"));
+    lines.push(".TP", bold("help"), HELP_COMMAND_DESCRIPTION);
+  }
 
   if (node.positionals.length > 0) {
     lines.push(".PP", bold("ARGUMENTS"));

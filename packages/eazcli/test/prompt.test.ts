@@ -36,6 +36,15 @@ describe("text prompt", () => {
     await new Promise<void>((resolve) => setImmediate(resolve));
     expect(io.written()).toContain("enter 42");
   });
+
+  it("keeps buffered lines for the next prompt on the same stream", async () => {
+    const io = promptIO();
+    io.input.end("Ada\nLondon\n");
+
+    await expect(text("Name", io)).resolves.toBe("Ada");
+    await expect(text("City", io)).resolves.toBe("London");
+    await expect(text("Extra", io)).rejects.toBeInstanceOf(PromptCancelledError);
+  });
 });
 
 describe("confirm prompt", () => {

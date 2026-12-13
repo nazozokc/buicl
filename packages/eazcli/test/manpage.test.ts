@@ -79,6 +79,15 @@ describe("manpage", () => {
     expect(page).toContain("show help for a command");
   });
 
+  it("documents the help shortcut under nested groups too", () => {
+    const nestedSection = page.slice(
+      page.indexOf('.SS "nested"'),
+      page.indexOf('.SS "nested deep"'),
+    );
+    expect(nestedSection).toContain("\\fBhelp\\fP");
+    expect(nestedSection).toContain("show help for a command");
+  });
+
   it("can include hidden commands", () => {
     const full = cli.manpage({ includeHidden: true });
     expect(full).toContain('.SS "secret"');

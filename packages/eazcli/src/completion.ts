@@ -32,6 +32,8 @@ interface CompletionCommand {
 /** One level of the tree, flattened for rendering. */
 interface CompletionLevel {
   readonly path: readonly string[];
+  /** Canonical name followed by aliases, for shells that match any of them. */
+  readonly names: readonly string[];
   readonly commands: readonly CompletionCommand[];
   readonly options: readonly CompletionOption[];
 }
@@ -85,9 +87,19 @@ const walk = (
 
   levels.push({
     path,
-    commands: node.childList.flatMap((child) =>
-      child.names.map((token) => ({ token, description: child.description ?? "" })),
-    ),
+    names: node.names,
+    commands: [
+      // Hidden commands stay runnable (their level is still built below) but
+      // are not offered, matching help and the manpage.
+      ...node.childList
+        .filter((child) => !child.hidden)
+        .flatMap((child) =>
+          child.names.map((token) => ({ token, description: child.description ?? "" })),
+        ),
+      // `help <command>` is a routing shortcut rather than a tree node, so it is
+      // added by hand; the walk accepts it at every group.
+      ...(hasImplicitHelp(node) ? [{ token: "help", description: HELP_COMMAND_DESCRIPTION }] : []),
+    ],
     options: completionOptions(node),
   });
 
@@ -104,16 +116,6 @@ const buildTree = (cli: CompiledCli): CompletionTree => {
   const levels: CompletionLevel[] = [];
   const edges: CompletionEdge[] = [];
   const hasPositionals = walk(cli, [], levels, edges);
-
-  // `help <command>` is a routing shortcut rather than a tree node, so it has to
-  // be added by hand for completion to match what `run` actually accepts.
-  const root = levels[0];
-  if (root !== undefined && hasImplicitHelp(cli)) {
-    levels[0] = {
-      ...root,
-      commands: [...root.commands, { token: "help", description: HELP_COMMAND_DESCRIPTION }],
-    };
-  }
 
   return { levels, edges, hasPositionals };
 };
@@ -218,7 +220,7 @@ const renderFish = (name: string, tree: CompletionTree): string => {
     const condition =
       level.path.length === 0
         ? "__fish_use_subcommand"
-        : `__fish_seen_subcommand_from ${level.path[level.path.length - 1]}`;
+        : `__fish_seen_subcommand_from ${level.names.join(" ")}`;
 
     for (const command of level.commands) {
       lines.push(
