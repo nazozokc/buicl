@@ -1,0 +1,209 @@
+/**
+ * Walking tokens against the compiled tree.
+ *
+ * The walk resolves the command path and collects raw option occurrences in one
+ * pass, because both depend on each other: whether `--verbose` consumes the next
+ * token depends on the command that is in scope at that point, and the command
+ * can only be known once its name is seen. Descending as soon as a name matches
+ * keeps the scope exact and avoids a second guess.
+ *
+ * Nothing here coerces values or applies defaults; the walk only says what was
+ * typed and where it landed.
+ */
+
+import type { CompiledNode } from "../compile.ts";
+import { UnknownCommandError, UnknownOptionError, UsageError } from "../errors.ts";
+import { didYouMean } from "../suggest.ts";
+import type { OptionArg } from "../types.ts";
+import { isValueLike, kebab } from "../util.ts";
+import type { Token } from "./tokenize.ts";
+
+/** One option as typed, before it becomes a typed value. */
+export interface Occurrence {
+  readonly key: string;
+  readonly spec: OptionArg;
+  readonly value: string | boolean;
+}
+
+/** What the token walk found, before values are resolved. */
+export interface WalkResult {
+  /** The node the invocation ended on. */
+  readonly node: CompiledNode;
+  readonly path: readonly string[];
+  /** Positional tokens no declared argument has claimed yet. */
+  readonly positionals: readonly string[];
+  /** Everything after `--`. */
+  readonly rest: readonly string[];
+  readonly occurrences: readonly Occurrence[];
+}
+
+const unknownLong = (node: CompiledNode, typed: string): UnknownOptionError => {
+  const candidates = [...node.longs.keys()].map((name) => `--${name}`);
+  for (const [key, spec] of Object.entries(node.args)) {
+    if (spec.kind === "boolean" && spec.negatable !== false) candidates.push(`--no-${kebab(key)}`);
+  }
+  return new UnknownOptionError(typed, didYouMean(typed, candidates));
+};
+
+const unknownShort = (node: CompiledNode, typed: string): UnknownOptionError =>
+  new UnknownOptionError(
+    typed,
+    didYouMean(
+      typed,
+      [...node.shorts.keys()].map((character) => `-${character}`),
+    ),
+  );
+
+const consumeValue = (
+  tokens: readonly Token[],
+  index: number,
+): { value: string | undefined; nextIndex: number } => {
+  const next = tokens[index + 1];
+  if (next !== undefined && next.kind === "positional" && isValueLike(next.raw)) {
+    return { value: next.raw, nextIndex: index + 1 };
+  }
+  return { value: undefined, nextIndex: index };
+};
+
+/**
+ * Walk `tokens`, descending through the command tree as names appear.
+ *
+ * @param root - The compiled root node.
+ * @param tokens - Lexical tokens from `tokenize`.
+ */
+export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkResult => {
+  const path: string[] = [];
+  const positionals: string[] = [];
+  const rest: string[] = [];
+  const occurrences: Occurrence[] = [];
+
+  let node = root;
+  let literal = false;
+  let index = 0;
+
+  while (index < tokens.length) {
+    const token = tokens[index];
+    if (token === undefined) break;
+
+    if (token.kind === "terminator") {
+      literal = true;
+      index++;
+      continue;
+    }
+
+    if (token.kind === "positional") {
+      if (literal) {
+        rest.push(token.raw);
+        index++;
+        continue;
+      }
+
+      const child = node.children.get(token.raw);
+      if (child !== undefined) {
+        node = child;
+        path.push(child.key);
+        index++;
+        continue;
+      }
+
+      // A level that has subcommands accepts no positionals of its own, so an
+      // unmatched token is a mistyped command rather than an extra argument.
+      if (node.children.size > 0) {
+        throw new UnknownCommandError(token.raw, didYouMean(token.raw, [...node.children.keys()]));
+      }
+
+      positionals.push(token.raw);
+      index++;
+      continue;
+    }
+
+    if (token.kind === "long") {
+      let entry = node.longs.get(token.name);
+      let negated = false;
+
+      if (entry === undefined && token.name.startsWith("no-")) {
+        const base = node.longs.get(token.name.slice(3));
+        if (base !== undefined && base.spec.kind === "boolean" && base.spec.negatable !== false) {
+          entry = base;
+          negated = true;
+        }
+      }
+
+      if (entry === undefined) throw unknownLong(node, `--${token.name}`);
+
+      if (negated) {
+        if (token.value !== undefined) {
+          throw new UsageError(`'--${token.name}' does not take a value`);
+        }
+        occurrences.push({ key: entry.key, spec: entry.spec, value: false });
+        index++;
+        continue;
+      }
+
+      if (entry.spec.kind === "boolean") {
+        if (token.value !== undefined) {
+          throw new UsageError(`'--${token.name}' does not take a value`);
+        }
+        occurrences.push({ key: entry.key, spec: entry.spec, value: true });
+        index++;
+        continue;
+      }
+
+      let value = token.value;
+      if (value === undefined) {
+        const consumed = consumeValue(tokens, index);
+        value = consumed.value;
+        index = consumed.nextIndex;
+      }
+      if (value === undefined) throw new UsageError(`option '--${token.name}' needs a value`);
+
+      occurrences.push({ key: entry.key, spec: entry.spec, value });
+      index++;
+      continue;
+    }
+
+    // Short options arrive as a character bundle; unpack it against the schema.
+    const first = token.chars.charAt(0);
+    if (node.shorts.get(first) === undefined) {
+      if (token.value !== undefined) throw unknownShort(node, `-${first}`);
+      // Not a known flag: `-33.86` is a latitude, not an option.
+      if (literal) rest.push(token.raw);
+      else positionals.push(token.raw);
+      index++;
+      continue;
+    }
+
+    for (let offset = 0; offset < token.chars.length; offset++) {
+      const character = token.chars.charAt(offset);
+      const entry = node.shorts.get(character);
+      if (entry === undefined) throw unknownShort(node, `-${character}`);
+
+      if (entry.spec.kind === "boolean") {
+        if (token.value !== undefined) {
+          throw new UsageError(`option '-${character}' does not take a value`);
+        }
+        occurrences.push({ key: entry.key, spec: entry.spec, value: true });
+        continue;
+      }
+
+      const remainder = token.chars.slice(offset + 1);
+      let value = token.value;
+      if (value === undefined) {
+        if (remainder !== "") {
+          value = remainder;
+        } else {
+          const consumed = consumeValue(tokens, index);
+          value = consumed.value;
+          index = consumed.nextIndex;
+        }
+      }
+      if (value === undefined) throw new UsageError(`option '-${character}' needs a value`);
+
+      occurrences.push({ key: entry.key, spec: entry.spec, value });
+      break;
+    }
+    index++;
+  }
+
+  return { node, path, positionals, rest, occurrences };
+};

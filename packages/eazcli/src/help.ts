@@ -6,6 +6,13 @@
  */
 
 import type { CompiledCli, CompiledNode, PositionalEntry } from "./compile.ts";
+import {
+  HELP_COMMAND_DESCRIPTION,
+  hasImplicitHelp,
+  isOptionalPositional,
+  optionEntries,
+  visibleChildren,
+} from "./describe.ts";
 import { UnknownCommandError } from "./errors.ts";
 import type { Painter } from "./style.ts";
 import { didYouMean } from "./suggest.ts";
@@ -31,8 +38,8 @@ const resolveNode = (root: CompiledNode, path: readonly string[]): CompiledNode 
 
 const positionalSymbol = (entry: PositionalEntry): string => {
   const { key, spec } = entry;
-  if (spec.multiple === true) return spec.required === true ? `<${key}>...` : `[<${key}>...]`;
-  return spec.required === false || spec.default !== undefined ? `[<${key}>]` : `<${key}>`;
+  const symbol = spec.multiple === true ? `<${key}>...` : `<${key}>`;
+  return isOptionalPositional(spec) ? `[${symbol}]` : symbol;
 };
 
 const renderSection = (
@@ -54,8 +61,8 @@ const renderSection = (
 const optionRows = (node: CompiledNode): (readonly [string, string])[] => {
   const rows: (readonly [string, string])[] = [];
 
-  for (const [key, spec] of Object.entries(node.args)) {
-    if (spec.kind === "positional" || BUILTIN_KEYS.has(key)) continue;
+  for (const [key, spec] of optionEntries(node.args)) {
+    if (BUILTIN_KEYS.has(key)) continue;
     rows.push([flagLabel(key, spec), spec.description ?? ""]);
   }
 
@@ -78,7 +85,7 @@ const optionRows = (node: CompiledNode): (readonly [string, string])[] => {
 export const renderHelp = (cli: CompiledCli, path: readonly string[], painter: Painter): string => {
   const node = resolveNode(cli, path);
   const invocation = [cli.name, ...path].join(" ");
-  const visible = node.childList.filter((child) => !child.hidden);
+  const visible = visibleChildren(node);
   const hasChildren = visible.length > 0;
   const lines: string[] = [];
 
@@ -102,8 +109,8 @@ export const renderHelp = (cli: CompiledCli, path: readonly string[], painter: P
       "COMMANDS",
       [
         ...visible.map((child) => [child.names[0] ?? child.key, child.description ?? ""] as const),
-        ...(hasChildren && !node.children.has("help")
-          ? [["help", "show help for a command"] as const]
+        ...(hasChildren && hasImplicitHelp(node)
+          ? [["help", HELP_COMMAND_DESCRIPTION] as const]
           : []),
       ],
       painter,

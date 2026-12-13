@@ -6,7 +6,13 @@
  */
 
 import type { CompiledCli, CompiledNode, PositionalEntry } from "./compile.ts";
-import type { Args, ManpageOptions, OptionArg } from "./types.ts";
+import {
+  HELP_COMMAND_DESCRIPTION,
+  isOptionalPositional,
+  optionEntries,
+  visibleChildren,
+} from "./describe.ts";
+import type { ManpageOptions, OptionArg } from "./types.ts";
 import { kebab } from "./util.ts";
 
 /** Manual section used when the caller does not choose one. */
@@ -49,10 +55,7 @@ const positionalLabel = (entry: PositionalEntry): string => {
   return italic(`<${entry.key}>${suffix}`);
 };
 
-const positionalOptional = (entry: PositionalEntry): boolean =>
-  entry.spec.multiple === true
-    ? entry.spec.required !== true
-    : entry.spec.required === false || entry.spec.default !== undefined;
+const positionalOptional = (entry: PositionalEntry): boolean => isOptionalPositional(entry.spec);
 
 const synopsis = (
   cli: CompiledCli,
@@ -71,17 +74,6 @@ const synopsis = (
 
   parts.push(`[${italic("options")}]`);
   return parts.join(" ");
-};
-
-const visibleChildren = (node: CompiledNode, includeHidden: boolean): CompiledNode[] =>
-  node.childList.filter((child) => includeHidden || !child.hidden);
-
-const optionEntries = (args: Args): (readonly [string, OptionArg])[] => {
-  const entries: (readonly [string, OptionArg])[] = [];
-  for (const [key, spec] of Object.entries(args)) {
-    if (spec.kind !== "positional") entries.push([key, spec]);
-  }
-  return entries;
 };
 
 const renderOptions = (entries: readonly (readonly [string, OptionArg])[]): string[] => {
@@ -197,7 +189,7 @@ export const renderManpage = (cli: CompiledCli, options: ManpageOptions = {}): s
   const children = visibleChildren(cli, includeHidden);
   const commands = commandList("COMMANDS", children, true);
   if (commands.length > 0 && !cli.children.has("help")) {
-    commands.push(".TP", bold("help"), "show help for a command");
+    commands.push(".TP", bold("help"), HELP_COMMAND_DESCRIPTION);
   }
   lines.push(...commands);
 
