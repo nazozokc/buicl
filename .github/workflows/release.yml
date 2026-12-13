@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: ["*.*.*"]
+    tags: ["v*"]
 
 permissions:
   contents: write # commit the version bump back to main
@@ -24,11 +24,12 @@ jobs:
       - name: Derive version from tag
         run: |
           tag="$GITHUB_REF_NAME"
-          if [[ ! "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::tag '$tag' is not X.Y.Z"
+          version="${tag#v}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::tag '$tag' is not vX.Y.Z"
             exit 1
           fi
-          echo "VERSION=$tag" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Require tag on main HEAD
         run: |
