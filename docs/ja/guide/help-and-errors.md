@@ -93,3 +93,21 @@ const io = createIO({ color: true });
 ```
 
 `cli.run(argv, { io })` に渡せば、出力先をテストやパイプに差し替えられます。
+
+## メッセージの i18n
+
+ツールキットが出すユーザー向けの文字列はすべてメッセージカタログ由来です。`messages` に部分カタログを渡すと、英語の既定値にマージされます。
+
+```ts
+import { defineCli, jaMessages } from "@buicl/full";
+
+const cli = defineCli({
+  name: "app",
+  messages: jaMessages, // 1 項目だけなら { commands: "サブコマンド" }
+  commands: { /* ... */ },
+});
+```
+
+カタログ（`Messages`）はヘルプの見出し、暗黙の `help` の説明、ヒント、未知のオプション/コマンド、値の不足、不正値、環境変数エラー、非推奨警告を網羅します。`defaultMessages` が英語、`jaMessages` が日本語のカタログです。
+
+定義時バリデーションのエラー（short の重複、不正な default など）は開発者向けなので英語のままです。

@@ -81,6 +81,23 @@ findUp(".git");                  // 祖先ディレクトリを探す
 
 `findUp(name, from?)` is a standalone utility and is not used for `loadConfig`'s automatic lookup.
 
+## Saving
+
+```ts
+import { configExists, saveConfig } from "@buicl/full/config";
+
+saveConfig({ app: "my-cli", data: { ui: { color: "always" } } });
+// → ~/.config/my-cli/config.json (directory created, written atomically)
+
+configExists({ app: "my-cli" }); // true
+```
+
+- Writes to the same path `loadConfig` reads: an explicit `file`, else the XDG location
+- `env` / `home` / `cwd` overrides work exactly like loading
+- The write goes to a temporary file and is renamed into place, so a crash never leaves half a config
+- `pretty: false` writes compact JSON; the default is 2-space indentation plus a trailing newline
+- A cyclic value or an invalid app name throws `ConfigError`
+
 ## Why JSON only
 
 YAML / TOML parsers are incompatible with "zero dependencies". If you need them, add the dependency on the application side and load the file through the `file` option.

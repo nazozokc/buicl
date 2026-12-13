@@ -81,6 +81,23 @@ findUp(".git");                  // 祖先ディレクトリを探す
 
 `findUp(name, from?)` は独立したユーティリティで、`loadConfig` の自動検索には使われません。
 
+## 保存
+
+```ts
+import { configExists, saveConfig } from "@buicl/full/config";
+
+saveConfig({ app: "my-cli", data: { ui: { color: "always" } } });
+// → ~/.config/my-cli/config.json（ディレクトリ作成・原子的に書き込み）
+
+configExists({ app: "my-cli" }); // true
+```
+
+- `loadConfig` が読むのと同じパスに書く（明示 `file`、なければ XDG の場所）
+- `env` / `home` / `cwd` の上書きは読み込みとまったく同じ
+- 一時ファイルに書いて rename するので、途中で落ちても半端な設定は残らない
+- `pretty: false` で詰めた JSON。既定は 2 スペース字下げ + 末尾改行
+- 循環参照や不正な app 名は `ConfigError`
+
 ## なぜ JSON だけか
 
 YAML / TOML のパーサは「ゼロ依存」と両立しません。必要ならアプリ側で依存を足し、`file` オプションで読み込ませてください。

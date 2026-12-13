@@ -32,3 +32,19 @@ process.stdout.write(cli.manpage());
 - Options specific to each command appear only in that command's `.SS` section
 - Hidden commands are excluded by default
 - Omitting `date` makes it empty, so the same declarations always produce the same output
+
+## Built-in command and subpath
+
+`@buicl/full`'s `defineCli` adds a hidden `manpage` command, so the CLI can print its own page:
+
+```sh
+my-cli manpage > my-cli.1
+```
+
+The renderer is also available directly:
+
+```ts
+import { renderManpage } from "@buicl/full/manpage";
+```
+
+`RunContext.manpage(options?)` exposes it to your own commands with the same options as `cli.manpage`.

@@ -44,3 +44,5 @@ const cli = defineCli({
   },
 });
 ```
+
+A global applies to **every** command. For options shared by one subtree only, use a parent command's `commands` builder instead: see [Inheriting a parent's options](/guide/commands#inheriting-a-parent-s-options).

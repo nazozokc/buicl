@@ -25,3 +25,11 @@ Duplicate shorts, reserved names, contradictions between `required` and `default
 ## Zero dependencies
 
 It doesn't use `node:util`'s `parseArgs` either, because that can't handle subcommands, bundled short options, or `--no-x`. The parser is implemented in-house, and tests guard that part.
+
+## Specs are data, with one deliberate exception
+
+Argument specs are plain objects, so a declaration can be built, inspected or serialised. `arg.custom` is the one exception: it carries a `parse` function. It exists because a closed set of built-in types would either grow forever or force users into `as` casts; the rest of the toolkit still treats the spec uniformly.
+
+## Inheritance is scoped, not global
+
+`globals` are shared by every command; a parent command's arguments are inherited only by its own descendants. That keeps `--verbose` on `remote` from leaking into an unrelated subtree, while giving each subtree the ergonomics of globals.

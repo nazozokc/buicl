@@ -1,9 +1,19 @@
 # プロンプト
 
-`@buicl/full/prompt` は Node.js の `readline` を使った `text` / `confirm` / `select` / `checkbox` / `number` / `password` を提供します。TTY は必須ではありません。標準入力・標準出力のほか、テスト用のストリームにも差し替えられます。
+`@buicl/full/prompt` は Node.js の `readline` を使った `text` / `confirm` / `select` / `checkbox` / `number` / `password` に加えて `autocomplete` / `multiline` / `date` を提供します。TTY は必須ではありません。標準入力・標準出力のほか、テスト用のストリームにも差し替えられます。
 
 ```ts
-import { checkbox, confirm, number, password, select, text } from "@buicl/full/prompt";
+import {
+  autocomplete,
+  checkbox,
+  confirm,
+  date,
+  multiline,
+  number,
+  password,
+  select,
+  text,
+} from "@buicl/full/prompt";
 
 const name = await text("名前", { default: "Ada" });
 const proceed = await confirm("続けますか？"); // 既定は No
@@ -33,7 +43,7 @@ interface TextPromptOptions {
 
 ## `select(message, choices, options?)`
 
-番号付きの選択肢を出し、選ばれた値を返します。範囲外や数字以外は再入力を促します。`choices` が空だと `RangeError` です。
+選ばれた値を返します。TTY では ↑/↓ と Enter で選べ、パイプでは番号入力にフォールバックします（範囲外や数字以外は再入力）。`choices` が空だと `RangeError` です。
 
 ## `checkbox(message, choices, options?)`
 
@@ -48,7 +58,7 @@ interface CheckboxOptions<T extends string = string> {
 }
 ```
 
-番号付きの選択肢をチェックボックスとして出し、選ばれた値をすべて返します。入力は空白かカンマ区切りの番号（`1 3`）で、空入力は `defaults` を使います。結果は入力順ではなく選択肢の順です。`min` / `max` や `validate` に反すると再入力を促し、`choices` が空、または `defaults` が範囲外なら `RangeError` です。
+選ばれた値をすべて返します。TTY では ↑/↓ で移動、Space で切替、`a` で全切替、Enter で確定。パイプでは空白かカンマ区切りの番号（`1 3`）で、空入力は `defaults` を使います。結果は入力順ではなく選択肢の順です。`min` / `max` や `validate` に反すると再入力を促し、`choices` が空、または `defaults` が範囲外なら `RangeError` です。
 
 ## `number(message, options?)`
 
@@ -98,3 +108,51 @@ try {
 ```
 
 連続したプロンプトは入力ストリームごとに状態を共有するので、パイプ経由でも 2 問目以降の入力を取りこぼしません。
+
+## `autocomplete(message, choices, options?)`
+
+```ts
+interface AutocompleteOptions {
+  allowCustom?: boolean; // 一致しなくても自由入力を許す（既定 false）
+  caseSensitive?: boolean; // 既定 false
+  limit?: number; // 一度に出す候補数（既定 8）
+  input?: Readable;
+  output?: Writable;
+}
+
+const env = await autocomplete("環境", ["dev", "staging", "prod"] as const);
+```
+
+TTY では入力で候補を絞り、↑/↓ で移動、Tab で補完、Enter で確定します。パイプでは前方一致で照合し、`allowCustom` なら一致しない行をそのまま返します。
+
+## `multiline(message, options?)`
+
+```ts
+interface MultilineOptions {
+  end?: string; // 終端行（既定 "."）
+  default?: string;
+  input?: Readable;
+  output?: Writable;
+}
+
+const body = await multiline("本文");
+```
+
+終端行まで読みます。1 行以上入力後の EOF はキャンセルではなく確定なので、`printf 'a\nb\n' | prompt` も動きます。
+
+## `date(message, options?)`
+
+```ts
+interface DatePromptOptions {
+  default?: Date;
+  min?: Date;
+  max?: Date;
+  validate?: (value: Date) => string | undefined | Promise<string | undefined>;
+  input?: Readable;
+  output?: Writable;
+}
+
+const when = await date("日付", { min: new Date(2024, 0, 1) });
+```
+
+`YYYY-MM-DD` を受け付け、存在しない日付（`2024-02-30`）や範囲外は再入力を促します。

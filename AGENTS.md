@@ -36,10 +36,11 @@ A Nix devShell is available (`direnv`/`use flake`): `nix develop`.
 packages/
   core/        # @buicl/core        declaration, parser, help, errors, width, IO
   prompt/      # @buicl/prompt      interactive prompts
-  config/      # @buicl/config      config file loading and merging
-  completion/  # @buicl/completion  shell completion (bash, fish, zsh)
+  config/      # @buicl/config      config file loading, saving and merging
+  completion/  # @buicl/completion  shell completion (bash, fish, zsh, powershell)
   manpage/     # @buicl/manpage     man page rendering
-  testing/     # @buicl/testing     captureIO test helper
+  render/      # @buicl/render      tables, columns, logger, spinner
+  testing/     # @buicl/testing     captureIO and runCommand test helpers
   mini/        # @buicl/mini        published minimal build (core only)
   full/        # @buicl/full        published full build; bundles every feature package
 docs/          # VitePress docs (English at root, Japanese under docs/ja)

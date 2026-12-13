@@ -93,3 +93,21 @@ const io = createIO({ color: true });
 ```
 
 Pass it to `cli.run(argv, { io })` to swap the output destination for tests or pipes.
+
+## Localising messages
+
+Every user-facing string the toolkit prints comes from a message catalog. Pass a partial catalog as `messages`; it is merged over English.
+
+```ts
+import { defineCli, jaMessages } from "@buicl/full";
+
+const cli = defineCli({
+  name: "app",
+  messages: jaMessages, // or { commands: "SUBCOMMANDS" } for one string
+  commands: { /* ... */ },
+});
+```
+
+The catalog (`Messages`) covers help section titles, the implicit `help` description, hints, unknown option/command errors, missing values, invalid values, environment errors and deprecation warnings. `defaultMessages` is the English catalog and `jaMessages` the Japanese one.
+
+Definition-time validation errors (a duplicate short flag, a bad default) are aimed at the developer and stay in English.
