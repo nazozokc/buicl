@@ -18,7 +18,7 @@ These shortcuts are available at runtime:
 | --- | --- | --- |
 | `--help` / `-h` | Help for the current command (stdout) | 0 |
 | `help <command>` | Help for the given command (stdout) | 0 |
-| `--version` | Version (stdout) | 0 |
+| `--version` / `-V` | Version (stdout) | 0 |
 
 `help` is routed only when there is no command named `help` in the command tree. Lines laid out in `footer` appear at the end of the root help.
 

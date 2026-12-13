@@ -18,7 +18,7 @@ cli.help([], { color: true }); // ANSI 装飾あり
 | --- | --- | --- |
 | `--help` / `-h` | 現在のコマンドのヘルプ（stdout） | 0 |
 | `help <command>` | 指定コマンドのヘルプ（stdout） | 0 |
-| `--version` | バージョン（stdout） | 0 |
+| `--version` / `-V` | バージョン（stdout） | 0 |
 
 `help` は、コマンドツリーに `help` というコマンドがない場合にのみルーティングされます。`footer` に並べた行はルートヘルプの末尾に出ます。
 
