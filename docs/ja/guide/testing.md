@@ -1,9 +1,9 @@
 # テスト
 
-`run()` は `IO` を受け取れば `process` に触れません。`buicl/testing` の `captureIO()` を渡すだけで、モックなしに統合テストが書けます。
+`run()` は `IO` を受け取れば `process` に触れません。`@buicl/full/testing` の `captureIO()` を渡すだけで、モックなしに統合テストが書けます。
 
 ```ts
-import { captureIO } from "buicl/testing";
+import { captureIO } from "@buicl/full/testing";
 
 const capture = captureIO();
 const code = await cli.run(["hello", "world"], { io: capture.io });
@@ -34,7 +34,7 @@ const capture = captureIO({ color: true, env: { NO_COLOR: "1" } });
 終了コードをそのまま検証できます。
 
 ```ts
-import { UsageError } from "buicl";
+import { UsageError } from "@buicl/full";
 
 const capture = captureIO();
 const code = await cli.run(["cache"], { io: capture.io });

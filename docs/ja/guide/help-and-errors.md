@@ -35,7 +35,7 @@ cli.help([], { color: true }); // ANSI 装飾あり
 成功は 0 です。
 
 ```ts
-import { UsageError } from "buicl";
+import { UsageError } from "@buicl/full";
 
 throw new UsageError("--clear を指定してください", {
   hint: "app cache --clear",
@@ -83,7 +83,7 @@ interface IO {
 `createIO(overrides?)` で一部だけ差し替えた `IO` を作れます。既定値は `process` の stdout / stderr / env と、TTY 判定による色の自動検出です。
 
 ```ts
-import { createIO } from "buicl";
+import { createIO } from "@buicl/full";
 
 const io = createIO({ color: true });
 ```

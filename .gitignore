@@ -159,6 +159,8 @@ vite.config.ts.timestamp-*
 # direnv
 .direnv/
 
-# Copied into packages/buicl by its prepublishOnly script
-packages/buicl/README.md
-packages/buicl/LICENSE
+# Copied into packages by the release workflow
+packages/full/README.md
+packages/full/LICENSE
+packages/mini/README.md
+packages/mini/LICENSE

@@ -1,0 +1,49 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2023"
+    ],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "exactOptionalPropertyTypes": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "types": [
+      "node"
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "@buicl/core": [
+        "./packages/core/src/index.ts"
+      ],
+      "@buicl/core/internal": [
+        "./packages/core/src/internal.ts"
+      ],
+      "@buicl/completion": [
+        "./packages/completion/src/index.ts"
+      ],
+      "@buicl/manpage": [
+        "./packages/manpage/src/index.ts"
+      ],
+      "@buicl/prompt": [
+        "./packages/prompt/src/index.ts"
+      ],
+      "@buicl/config": [
+        "./packages/config/src/index.ts"
+      ],
+      "@buicl/testing": [
+        "./packages/testing/src/index.ts"
+      ]
+    }
+  }
+}

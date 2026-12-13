@@ -6,11 +6,15 @@
  * fish use plain word lists; zsh gets descriptions through `_describe`.
  */
 
-import type { CompiledCli, CompiledNode } from "./compile.ts";
-import { HELP_COMMAND_DESCRIPTION, hasImplicitHelp, optionEntries } from "./describe.ts";
-import { UsageError } from "./errors.ts";
-import type { Shell } from "./types.ts";
-import { kebab } from "./util.ts";
+import type { Shell } from "@buicl/core";
+import { UsageError } from "@buicl/core";
+import type { CompiledCli, CompiledNode } from "@buicl/core/internal";
+import {
+  HELP_COMMAND_DESCRIPTION,
+  hasImplicitHelp,
+  kebab,
+  optionEntries,
+} from "@buicl/core/internal";
 
 /** Shells with a generator. */
 export const SUPPORTED_SHELLS = ["bash", "zsh", "fish"] as const satisfies readonly Shell[];

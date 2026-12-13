@@ -159,14 +159,6 @@ describe("global options in help and completion", () => {
     expect(help).toContain("-c, --config");
     expect(help).toContain("--json");
   });
-
-  it("generates them for every shell", () => {
-    for (const shell of ["bash", "zsh", "fish"] as const) {
-      const script = cli.completion(shell);
-      expect(script).toContain("json");
-      expect(script).toContain("config");
-    }
-  });
 });
 
 describe("definition-time validation", () => {

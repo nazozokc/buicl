@@ -29,37 +29,11 @@
     "node": ">=22"
   },
   "packageManager": "pnpm@12.29.0",
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
-  },
-  "sideEffects": false,
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    },
-    "./testing": {
-      "types": "./dist/testing.d.ts",
-      "import": "./dist/testing.js"
-    },
-    "./config": {
-      "types": "./dist/config.d.ts",
-      "import": "./dist/config.js"
-    }
-  },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
   "scripts": {
-    "typecheck": "pnpm --filter @buicl/full typecheck",
+    "typecheck": "pnpm -r --filter \"./packages/**\" typecheck",
     "lint": "biome check .",
-    "test": "pnpm --filter @buicl/full test",
-    "build": "pnpm --filter @buicl/full build",
+    "test": "pnpm -r --filter \"./packages/**\" test",
+    "build": "pnpm -r --filter \"./packages/**\" build",
     "docs:dev": "pnpm --filter docs dev",
     "docs:build": "pnpm --filter docs build",
     "docs:preview": "pnpm --filter docs preview"

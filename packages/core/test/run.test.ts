@@ -258,10 +258,8 @@ describe("versionless CLI", () => {
     commands: { hello: command({ run: () => {} }) },
   });
 
-  it("does not advertise --version anywhere", () => {
+  it("does not advertise --version in help", () => {
     expect(versionless.help()).not.toContain("--version");
-    expect(versionless.manpage()).not.toContain("version");
-    expect(versionless.completion("bash")).not.toContain("--version");
   });
 
   it("rejects --version instead of printing 'unknown'", async () => {

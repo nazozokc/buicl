@@ -6,14 +6,23 @@
  */
 
 import type { CompiledCli } from "./compile.ts";
-import { renderCompletion } from "./completion.ts";
 import { exitCodeOf, UsageError } from "./errors.ts";
 import { renderHelp } from "./help.ts";
 import { createIO } from "./io.ts";
 import { parseArgv } from "./parse/resolve.ts";
 import { createPainter } from "./style.ts";
-import type { Args, RunContext, RunOptions, Values } from "./types.ts";
+import type { Args, RunContext, RunOptions, Shell, Values } from "./types.ts";
 import { sanitize } from "./util.ts";
+
+/**
+ * Renderers `run` can hand to commands.
+ *
+ * `completion` is optional so the core stays free of the renderer: `@buicl/full`
+ * passes it, `@buicl/mini` does not.
+ */
+export interface RunExtensions {
+  readonly completion?: (cli: CompiledCli, shell: Shell) => string;
+}
 
 /**
  * Run `argv` against a compiled CLI.
@@ -21,11 +30,13 @@ import { sanitize } from "./util.ts";
  * @param cli - The compiled CLI.
  * @param argv - Arguments, without the runtime and script name.
  * @param options - IO overrides.
+ * @param extensions - Renderers to expose on the run context.
  */
 export const runCli = async (
   cli: CompiledCli,
   argv: readonly string[],
   options: RunOptions = {},
+  extensions: RunExtensions = {},
 ): Promise<number> => {
   const io = createIO(options.io ?? {});
   const painter = createPainter(io.color);
@@ -61,6 +72,7 @@ export const runCli = async (
       return 1;
     }
 
+    const renderCompletion = extensions.completion;
     const context: RunContext = {
       values: parsed.values as Values<Args>,
       positionals: parsed.positionals,
@@ -72,7 +84,9 @@ export const runCli = async (
         ...(cli.version === undefined ? {} : { version: cli.version }),
         ...(cli.description === undefined ? {} : { description: cli.description }),
       },
-      completion: (shell) => renderCompletion(cli, shell),
+      ...(renderCompletion === undefined
+        ? {}
+        : { completion: (shell: Shell) => renderCompletion(cli, shell) }),
     };
 
     await cli.hooks.beforeRun?.(context);

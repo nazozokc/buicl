@@ -50,8 +50,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Set version
-        working-directory: packages/buicl
-        run: pnpm pkg set version="$VERSION"
+        run: |
+          for pkg in packages/full packages/mini; do
+            pnpm --dir "$pkg" pkg set version="$VERSION"
+          done
 
       - run: pnpm lint
       - run: pnpm typecheck
@@ -62,22 +64,27 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet -- packages/buicl/package.json; then
+          if git diff --quiet -- packages/full/package.json packages/mini/package.json; then
             echo "already at $VERSION"
             exit 0
           fi
-          git add packages/buicl/package.json
+          git add packages/full/package.json packages/mini/package.json
           git commit -m "chore(release): $VERSION [skip ci]"
           git pull --rebase origin main
           git push origin HEAD:main
 
       - name: Publish
-        working-directory: packages/buicl
         run: |
-          if npm view "buicl@$VERSION" version >/dev/null 2>&1; then
-            echo "buicl@$VERSION already published"
-            exit 0
-          fi
-          cp ../../README.md README.md
-          cp ../../LICENSE LICENSE
-          pnpm publish --no-git-checks --access public --ignore-scripts
+          for pkg in packages/full packages/mini; do
+            name=$(node -p "require('./$pkg/package.json').name")
+            if npm view "$name@$VERSION" version >/dev/null 2>&1; then
+              echo "$name@$VERSION already published"
+              continue
+            fi
+            cp README.md "$pkg/README.md"
+            cp LICENSE "$pkg/LICENSE"
+            # Internal workspace packages are bundled into dist, so they must
+            # not leak into the published manifest.
+            pnpm --dir "$pkg" pkg delete devDependencies
+            pnpm --dir "$pkg" publish --no-git-checks --access public --ignore-scripts
+          done

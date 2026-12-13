@@ -1,9 +1,9 @@
 # Testing
 
-`run()` never touches `process` if you pass it an `IO`. Just pass `captureIO()` from `buicl/testing` and you can write integration tests without mocks.
+`run()` never touches `process` if you pass it an `IO`. Just pass `captureIO()` from `@buicl/full/testing` and you can write integration tests without mocks.
 
 ```ts
-import { captureIO } from "buicl/testing";
+import { captureIO } from "@buicl/full/testing";
 
 const capture = captureIO();
 const code = await cli.run(["hello", "world"], { io: capture.io });
@@ -34,7 +34,7 @@ const capture = captureIO({ color: true, env: { NO_COLOR: "1" } });
 You can assert on exit codes directly.
 
 ```ts
-import { UsageError } from "buicl";
+import { UsageError } from "@buicl/full";
 
 const capture = captureIO();
 const code = await cli.run(["cache"], { io: capture.io });

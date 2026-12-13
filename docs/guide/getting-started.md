@@ -10,15 +10,17 @@ buicl is a zero-dependency, type-safe CLI toolkit. Declare your command tree onc
 ## Installation
 
 ```sh
-pnpm add buicl
+pnpm add @buicl/full
 ```
 
 The same package name works with npm / yarn / bun.
 
+`@buicl/mini` is the core-only build: declaration, parsing, routing, help and exit codes. Use it when you don't need prompts, configuration, completion or manpages.
+
 ## Minimal CLI
 
 ```ts
-import { arg, command, defineCli, main } from "buicl";
+import { arg, command, defineCli, main } from "@buicl/full";
 
 const cli = defineCli({
   name: "greet",

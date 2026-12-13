@@ -4,7 +4,7 @@
 
 ```ts
 #!/usr/bin/env node
-import { arg, command, defineCli, main, UsageError, withGlobals } from "buicl";
+import { arg, command, defineCli, main, UsageError, withGlobals } from "@buicl/full";
 
 const globals = { json: arg.boolean({ description: "print raw JSON" }) } as const;
 const cmd = withGlobals(globals);
@@ -131,4 +131,4 @@ $ node examples/otenki.ts config show
 $ node examples/otenki.ts --help
 ```
 
-ソースはリポジトリの [`examples/otenki.ts`](https://github.com/nazozokc/buicl/blob/main/packages/buicl/examples/otenki.ts) にあります。
+ソースはリポジトリの [`examples/otenki.ts`](https://github.com/nazozokc/buicl/blob/main/packages/full/examples/otenki.ts) にあります。

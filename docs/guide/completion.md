@@ -9,7 +9,7 @@ const script = cli.completion("bash");
 Supported shells are exposed as `SUPPORTED_SHELLS` and the `Shell` type.
 
 ```ts
-import { SUPPORTED_SHELLS } from "buicl";
+import { SUPPORTED_SHELLS } from "@buicl/full";
 // ["bash", "zsh", "fish"]
 ```
 

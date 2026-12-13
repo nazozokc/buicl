@@ -1,8 +1,9 @@
 /**
- * buicl — a zero-dependency, type-safe CLI toolkit.
+ * buicl core — a zero-dependency, type-safe CLI toolkit.
  *
  * Declare a command tree once; parsing, validation, help and exit codes all
- * come from that declaration.
+ * come from that declaration. This is the whole of `@buicl/mini`; `@buicl/full`
+ * adds prompts, configuration, completion and manpages on top.
  */
 
 export type {
@@ -14,9 +15,9 @@ export type {
   StringOptions,
 } from "./arg.ts";
 export { arg } from "./arg.ts";
-export { defineCli, main } from "./cli.ts";
+export type { CliExtensions } from "./cli.ts";
+export { createCli, defineCli, main } from "./cli.ts";
 export { command, withGlobals } from "./command.ts";
-export { SUPPORTED_SHELLS } from "./completion.ts";
 export {
   InvalidValueError,
   UnknownCommandError,
@@ -25,22 +26,9 @@ export {
 } from "./errors.ts";
 export { createIO } from "./io.ts";
 export type {
-  NumberPromptOptions,
-  PasswordPromptOptions,
-  PromptOptions,
-  TextPromptOptions,
-} from "./prompt.ts";
-export {
-  confirm,
-  number,
-  PromptCancelledError,
-  password,
-  select,
-  text,
-} from "./prompt.ts";
-export type {
   Arg,
   ArgKind,
+  Args,
   ArgValue,
   BooleanArg,
   Cli,

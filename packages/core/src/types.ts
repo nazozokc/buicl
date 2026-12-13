@@ -140,8 +140,13 @@ export interface RunContext<A extends Args = Args> {
   readonly path: readonly string[];
   readonly io: IO;
   readonly cli: CliInfo;
-  /** Render a completion script for this CLI. Pure; safe to call at runtime. */
-  readonly completion: (shell: Shell) => string;
+  /**
+   * Render a completion script for this CLI. Pure; safe to call at runtime.
+   *
+   * Present only when the completion renderer was wired in (it is in
+   * `@buicl/full`, absent from `@buicl/mini`).
+   */
+  readonly completion?: (shell: Shell) => string;
 }
 
 /** What a `run` function may return; a number becomes the exit code. */
@@ -220,10 +225,10 @@ export interface Cli {
   run(argv?: readonly string[], options?: RunOptions): Promise<number>;
   /** Render help for a command path as a plain string. */
   help(path?: readonly string[], options?: HelpOptions): string;
-  /** Render a completion script for the given shell. */
-  completion(shell: Shell): string;
-  /** Render one roff manpage covering the whole command tree. */
-  manpage(options?: ManpageOptions): string;
+  /** Render a completion script for the given shell, when wired in. */
+  completion?(shell: Shell): string;
+  /** Render one roff manpage covering the whole command tree, when wired in. */
+  manpage?(options?: ManpageOptions): string;
 }
 
 /** Options for `Cli.manpage`. */
