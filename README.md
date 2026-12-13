@@ -43,7 +43,7 @@ Run `greet help` for usage.
 - **The declaration is the single source of truth** — Type inference, parsing, validation, and help all come from the same declaration.
 - **`run()` only returns an exit code** — It never calls `process.exit`, so tests need no mocks.
 - **Help is a pure function** — `cli.help()` returns a string, reusable for tests, documentation generation, and manpages.
-- **Typed global options** — `withGlobals()` flows global values into `run`'s `values`.
+- **Typed global options** — declare `globals` once and build commands with `commands: (cmd) => ...`; `run`'s `values` sees them.
 - **Fails at definition time** — Duplicate short flags, reserved names, `required`/`default` conflicts, and variadic positional placement throw at import time.
 - **Measures CJK and emoji width** — East Asian Width and combining characters are implemented in-house, so `padEnd` never misaligns columns.
 

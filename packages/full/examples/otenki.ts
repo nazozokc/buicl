@@ -8,17 +8,16 @@
  * meant to absorb: same flags, same help, no parser of its own.
  */
 
-import { arg, command, defineCli, main, UsageError, withGlobals } from "../src/index.ts";
+import { arg, command, defineCli, main, UsageError } from "../src/index.ts";
 
 const globals = { json: arg.boolean({ description: "print raw JSON" }) } as const;
-const cmd = withGlobals(globals);
 
 const cli = defineCli({
   name: "otenki",
   version: "0.3.2",
   description: "view weather for any place on earth from the terminal",
-  args: globals,
-  commands: {
+  globals,
+  commands: (cmd) => ({
     today: cmd({
       description: "current weather",
       args: {
@@ -72,7 +71,7 @@ const cli = defineCli({
         }),
       },
     }),
-  },
+  }),
   footer: ["Set a default location in $XDG_CONFIG_HOME/otenki/config.json."],
 });
 

@@ -36,12 +36,7 @@ A Nix devShell is available (`direnv`/`use flake`): `nix develop`.
 packages/
   core/        # @buicl/core   declaration, parser, help, errors, width, IO
   mini/        # @buicl/mini   published minimal build (core only)
-  full/        # @buicl/full   published full build (core + prompt/config/completion/manpage)
-  prompt/      # @buicl/prompt
-  config/      # @buicl/config
-  completion/  # @buicl/completion
-  manpage/     # @buicl/manpage
-  testing/     # @buicl/testing
+  full/        # @buicl/full   published full build; features live in src/{prompt,config,completion,manpage,testing}
 docs/          # VitePress docs (English at root, Japanese under docs/ja)
 ```
 
@@ -69,6 +64,9 @@ Each package has `src/`, `test/`, `tsconfig.json`, and a `package.json`.
 - Validate at definition time: invalid declarations (duplicate shorts, reserved
   names, `required`/`default` conflicts, bad variadic placement) throw at
   `defineCli`/`command` time.
+- Globals are declared once as `defineCli`'s `globals`; `commands` may be a
+  builder `(cmd) => ...` so every `run` sees their types. Do not reintroduce the
+  old double declaration.
 - Stay zero-dependency. Do not add runtime dependencies or use `node:util`
   `parseArgs`; the parser is in-house.
 - No plugin system: hooks (`beforeRun`/`afterRun`/`onError`) are the extension
@@ -78,7 +76,7 @@ Each package has `src/`, `test/`, `tsconfig.json`, and a `package.json`.
 
 - Vitest. Tests live in `packages/*/test/*.test.ts`.
 - `run()` returns an exit code and takes an `IO`, so tests need no process mocks;
-  use `captureIO` from `@buicl/testing`/`@buicl/core`.
+  use `captureIO` from `@buicl/full/testing`/`@buicl/core`.
 - Add a focused test with each behavior change. Run `pnpm test` plus
   `pnpm typecheck` and `pnpm lint` before finishing.
 

@@ -1,6 +1,7 @@
 /** `defineCli`, `createCli` and the process-aware entry point. */
 
-import type { CompiledCli } from "./compile.ts";
+import { withGlobals } from "./command.ts";
+import type { CompiledCli, CompiledConfig } from "./compile.ts";
 import { compileCli } from "./compile.ts";
 import { renderHelp } from "./help.ts";
 import type { RunExtensions } from "./run.ts";
@@ -32,7 +33,14 @@ export const createCli = <const G extends Args = Args>(
   config: CliConfig<G>,
   extensions: CliExtensions = {},
 ): Cli => {
-  const compiled = compileCli(config);
+  const commands =
+    typeof config.commands === "function"
+      ? config.commands(withGlobals((config.globals ?? {}) as G))
+      : config.commands;
+  const compiled = compileCli({
+    ...config,
+    ...(commands === undefined ? {} : { commands }),
+  } as CompiledConfig<G>);
   const completion = extensions.completion;
   const manpage = extensions.manpage;
 
@@ -57,9 +65,12 @@ export const createCli = <const G extends Args = Args>(
  * This is the bare entry point: no completion or manpage rendering. Use
  * `@buicl/full` for those.
  *
+ * When `commands` is a builder, it receives `command` bound to `globals`, so
+ * each `run` sees the global values in its type without repeating the table.
+ *
  * @param config - The CLI declaration.
  */
-export const defineCli = <const G extends Args = Args>(config: CliConfig<G>): Cli =>
+export const defineCli = <const G extends Args = Record<never, never>>(config: CliConfig<G>): Cli =>
   createCli(config);
 
 /**

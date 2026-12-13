@@ -9,8 +9,8 @@ interface CliConfig<G extends Args = Args> {
   name: string;
   version?: string;
   description?: string;
-  args?: G; // 全コマンド共通のオプション
-  commands?: Record<string, Command>;
+  globals?: G; // 全コマンド共通のオプション
+  commands?: Record<string, Command> | ((cmd: CommandFactory<G>) => Record<string, Command>);
   hooks?: {
     beforeRun?: (ctx: RunContext<G>) => void | Promise<void>;
     afterRun?: (ctx: RunContext<G>) => void | Promise<void>;
@@ -19,6 +19,8 @@ interface CliConfig<G extends Args = Args> {
   footer?: readonly string[]; // ルートヘルプの末尾に出す行
 }
 ```
+
+When `commands` is a function, its argument is `command` bound to `globals`: declarations made through it see the global options in `run`'s `values`. See [Global options](/guide/globals).
 
 The returned `Cli` has the following methods.
 

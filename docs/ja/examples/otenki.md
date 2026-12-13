@@ -4,17 +4,16 @@
 
 ```ts
 #!/usr/bin/env node
-import { arg, command, defineCli, main, UsageError, withGlobals } from "@buicl/full";
+import { arg, command, defineCli, main, UsageError } from "@buicl/full";
 
 const globals = { json: arg.boolean({ description: "print raw JSON" }) } as const;
-const cmd = withGlobals(globals);
 
 const cli = defineCli({
   name: "otenki",
   version: "0.3.2",
   description: "view weather for any place on earth from the terminal",
-  args: globals,
-  commands: {
+  globals,
+  commands: (cmd) => ({
     today: cmd({
       description: "current weather",
       args: {
@@ -68,7 +67,7 @@ const cli = defineCli({
         }),
       },
     }),
-  },
+  }),
   footer: ["Set a default location in $XDG_CONFIG_HOME/otenki/config.json."],
 });
 
@@ -81,10 +80,9 @@ await main(cli);
 
 ```ts
 const globals = { json: arg.boolean({ description: "print raw JSON" }) } as const;
-const cmd = withGlobals(globals);
 ```
 
-`defineCli({ args: globals })` がパースとヘルプを担当し、`withGlobals(globals)` が `values.json` の型を `run` に流します。`today` と `weekly` では `cmd()`、グローバルを使わない `locate` などでは `command()` を使っています。
+`defineCli({ globals, commands })` がパースとヘルプを担当します。`commands` はビルダーで、引数の `cmd` は `globals` を束縛した `command` なので、`run` の `values.json` に型が付きます。`today` と `weekly` では `cmd()`、グローバルを使わない `locate` などでは `command()` を使っています。
 
 ### 可変長の位置引数
 

@@ -1,21 +1,17 @@
 # 共通オプション
 
-`defineCli` の `args` に置いたオプションは、ルートを含む全コマンドでパースされます。`withGlobals()` に同じ表を渡すと、`run` の `values` にグローバル値まで型付けされます。
+`defineCli` の `globals` に置いたオプションは、ルートを含む全コマンドでパースされます。`commands` をビルダーにすると、引数の `cmd` は `globals` を束縛した `command` になるので、`run` の `values` にもグローバル値が型付けされます。
 
 ```ts
-import { arg, defineCli, withGlobals } from "@buicl/full";
-
-const globals = {
-  json: arg.boolean({ description: "print raw JSON" }),
-  verbose: arg.boolean({ short: "v" }),
-} as const;
-
-const cmd = withGlobals(globals);
+import { arg, defineCli } from "@buicl/full";
 
 const cli = defineCli({
   name: "notes",
-  args: globals,
-  commands: {
+  globals: {
+    json: arg.boolean({ description: "print raw JSON" }),
+    verbose: arg.boolean({ short: "v" }),
+  },
+  commands: (cmd) => ({
     list: cmd({
       args: { limit: arg.number({ default: 20 }) },
       run: ({ values, io }) => {
@@ -25,28 +21,26 @@ const cli = defineCli({
         io.stdout(`${values.limit}${values.json === true ? " json" : ""}\n`);
       },
     }),
-  },
+  }),
 });
 ```
 
 ## 規則
 
-- グローバルに置けるのは**オプションだけ**。位置引数は `defineCli` / `withGlobals` の時点で例外
+- グローバルに置けるのは**オプションだけ**。位置引数は `defineCli` の時点で例外
 - コマンド固有の引数との key / short / long / `--no-` 衝突は `defineCli` 時に例外
 - ヘルプとシェル補完にも自動で現れる
-- パース自体は `defineCli` の `args` が行う。`withGlobals` は型を `run` に流すだけ
+- パース自体は `defineCli` の `globals` が行う。ビルダーは型を `run` に流すだけ
 
-`withGlobals` を通さず `command()` で宣言した場合もランタイムではグローバルが渡りますが、`values` の型には現れません。
+`commands` は普通のオブジェクトでも構いません。その場合もランタイムではグローバルが渡りますが、ビルダーを通さず宣言したコマンドの `values` には型として現れません。
 
 ```ts
 const cli = defineCli({
   name: "demo",
-  args: { json: arg.boolean() },
+  globals: { json: arg.boolean() },
   commands: {
     // values.json は型に出ない
     plain: command({ run: ({ values }) => {} }),
-    // values.json が型に出る
-    typed: cmd({ run: ({ values }) => {} }),
   },
 });
 ```

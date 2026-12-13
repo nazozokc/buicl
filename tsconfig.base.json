@@ -28,21 +28,6 @@
       ],
       "@buicl/core/internal": [
         "./packages/core/src/internal.ts"
-      ],
-      "@buicl/completion": [
-        "./packages/completion/src/index.ts"
-      ],
-      "@buicl/manpage": [
-        "./packages/manpage/src/index.ts"
-      ],
-      "@buicl/prompt": [
-        "./packages/prompt/src/index.ts"
-      ],
-      "@buicl/config": [
-        "./packages/config/src/index.ts"
-      ],
-      "@buicl/testing": [
-        "./packages/testing/src/index.ts"
       ]
     }
   }

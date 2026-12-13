@@ -9,14 +9,12 @@ const globals = {
   config: arg.string({ short: "c", default: "default.json", description: "config file" }),
 } as const;
 
-const cmd = withGlobals(globals);
-
 const cli = defineCli({
   name: "demo",
   version: "1.0.0",
   description: "demo cli",
-  args: globals,
-  commands: {
+  globals,
+  commands: (cmd) => ({
     hello: cmd({
       description: "say hello",
       args: { name: arg.positional(), loud: arg.boolean({ short: "l" }) },
@@ -34,7 +32,7 @@ const cli = defineCli({
         }),
       },
     }),
-  },
+  }),
 });
 
 const run = async (argv: readonly string[]) => {
@@ -82,17 +80,16 @@ describe("global options", () => {
       tag: arg.string({ multiple: true }),
       mode: arg.oneOf(["a", "b"], { default: "a" }),
     };
-    const richCmd = withGlobals(richGlobals);
     const rich = defineCli({
       name: "rich",
-      args: richGlobals,
-      commands: {
-        go: richCmd({
+      globals: richGlobals,
+      commands: (cmd) => ({
+        go: cmd({
           run: ({ values, io }) => {
             io.stdout(`${JSON.stringify(values)}\n`);
           },
         }),
-      },
+      }),
     });
 
     const capture = captureIO();
@@ -110,11 +107,10 @@ describe("global options", () => {
 
   it("validates global choices", async () => {
     const richGlobals = { mode: arg.oneOf(["a", "b"], { default: "a" }) };
-    const richCmd = withGlobals(richGlobals);
     const rich = defineCli({
       name: "rich",
-      args: richGlobals,
-      commands: { go: richCmd({ run: () => {} }) },
+      globals: richGlobals,
+      commands: (cmd) => ({ go: cmd({ run: () => {} }) }),
     });
 
     const capture = captureIO();
@@ -124,17 +120,16 @@ describe("global options", () => {
 
   it("enforces required globals on every command", async () => {
     const requiredGlobals = { token: arg.string({ required: true }) };
-    const requiredCmd = withGlobals(requiredGlobals);
     const required = defineCli({
       name: "required",
-      args: requiredGlobals,
-      commands: {
-        go: requiredCmd({
+      globals: requiredGlobals,
+      commands: (cmd) => ({
+        go: cmd({
           run: ({ values, io }) => {
             io.stdout(`${values.token}\n`);
           },
         }),
-      },
+      }),
     });
 
     const missing = captureIO();
@@ -166,7 +161,7 @@ describe("definition-time validation", () => {
     expect(() =>
       defineCli({
         name: "bad",
-        args: { file: arg.positional() },
+        globals: { file: arg.positional() },
         commands: {},
       }),
     ).toThrow("global argument 'file' cannot be positional");
@@ -182,7 +177,7 @@ describe("definition-time validation", () => {
     expect(() =>
       defineCli({
         name: "bad",
-        args: { json: arg.boolean() },
+        globals: { json: arg.boolean() },
         commands: { go: command({ args: { json: arg.boolean() }, run: () => {} }) },
       }),
     ).toThrow("'json' is declared as both a global option and a command option");
@@ -192,7 +187,7 @@ describe("definition-time validation", () => {
     expect(() =>
       defineCli({
         name: "bad",
-        args: { config: arg.string({ short: "c" }) },
+        globals: { config: arg.string({ short: "c" }) },
         commands: { go: command({ args: { color: arg.string({ short: "c" }) }, run: () => {} }) },
       }),
     ).toThrow("short option '-c' is used by both a global option and a command option");
@@ -202,7 +197,7 @@ describe("definition-time validation", () => {
     expect(() =>
       defineCli({
         name: "bad",
-        args: { foo: arg.boolean() },
+        globals: { foo: arg.boolean() },
         commands: { go: command({ args: { noFoo: arg.boolean() }, run: () => {} }) },
       }),
     ).toThrow("'foo' implies '--no-foo', which collides with a command option");

@@ -9,8 +9,8 @@ interface CliConfig<G extends Args = Args> {
   name: string;
   version?: string;
   description?: string;
-  args?: G; // 全コマンド共通のオプション
-  commands?: Record<string, Command>;
+  globals?: G; // 全コマンド共通のオプション
+  commands?: Record<string, Command> | ((cmd: CommandFactory<G>) => Record<string, Command>);
   hooks?: {
     beforeRun?: (ctx: RunContext<G>) => void | Promise<void>;
     afterRun?: (ctx: RunContext<G>) => void | Promise<void>;
@@ -19,6 +19,8 @@ interface CliConfig<G extends Args = Args> {
   footer?: readonly string[]; // ルートヘルプの末尾に出す行
 }
 ```
+
+`commands` が関数のとき、引数は `globals` を束縛した `command` です。これを通して宣言したコマンドは `run` の `values` にグローバルオプションが現れます。[共通オプション](/ja/guide/globals) を参照。
 
 返り値の `Cli` は次のメソッドを持ちます。
 

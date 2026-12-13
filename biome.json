@@ -29,7 +29,7 @@
       }
     },
     {
-      "includes": ["packages/completion/src/completion.ts"],
+      "includes": ["packages/full/src/completion/shell/*.ts"],
       "linter": {
         "rules": {
           "suspicious": {

@@ -1,6 +1,6 @@
 /** Declaring a command. */
 
-import type { Args, Command, CommandDeclaration } from "./types.ts";
+import type { Args, Command, CommandDeclaration, CommandFactory } from "./types.ts";
 import { assertNoPositionalGlobals } from "./util.ts";
 
 /**
@@ -28,7 +28,7 @@ export const command = <A extends Args = Record<never, never>>(
  *
  * @param globals - The same table passed to `defineCli` as `args`.
  */
-export const withGlobals = <const G extends Args>(globals: G) => {
+export const withGlobals = <const G extends Args>(globals: G): CommandFactory<G> => {
   assertNoPositionalGlobals(globals);
 
   return <const A extends Args = Record<never, never>>(

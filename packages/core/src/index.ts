@@ -15,9 +15,8 @@ export type {
   StringOptions,
 } from "./arg.ts";
 export { arg } from "./arg.ts";
-export type { CliExtensions } from "./cli.ts";
-export { createCli, defineCli, main } from "./cli.ts";
-export { command, withGlobals } from "./command.ts";
+export { defineCli, main } from "./cli.ts";
+export { command } from "./command.ts";
 export {
   InvalidValueError,
   UnknownCommandError,
@@ -36,6 +35,7 @@ export type {
   CliInfo,
   Command,
   CommandDeclaration,
+  CommandFactory,
   CommandMap,
   CommandResult,
   HelpOptions,

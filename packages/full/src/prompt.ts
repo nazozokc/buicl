@@ -1,1 +1,1 @@
-export * from "@buicl/prompt";
+export * from "./prompt/index.ts";

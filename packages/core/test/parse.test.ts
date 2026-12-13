@@ -153,7 +153,7 @@ describe("long options", () => {
   it("rejects a parent option typed before the subcommand", () => {
     const scoped = compileCli({
       name: "x",
-      args: { json: arg.boolean() },
+      globals: { json: arg.boolean() },
       commands: {
         tag: command({
           args: { mode: arg.string(), verbose: arg.boolean() },

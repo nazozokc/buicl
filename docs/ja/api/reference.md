@@ -9,7 +9,6 @@
 | `defineCli(config)` | 宣言を検証し、実行可能な `Cli` を返す |
 | `main(cli, argv?)` | `cli.run()` の終了コードを `process.exitCode` に代入する |
 | `command(declaration)` | コマンドを宣言する |
-| `withGlobals(globals)` | グローバルオプションの型を `run` に流すコマンドファクトリを返す |
 | `createIO(overrides?)` | `process` を既定値にした `IO` を作る |
 | `text` / `confirm` / `select` / `number` / `password` | 対話プロンプト（[プロンプト](/ja/guide/prompt)） |
 | `displayWidth(text)` | ANSI 除去後の表示幅を端末セル数で返す |

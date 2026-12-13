@@ -177,7 +177,7 @@ export interface Command {
  * A command declaration with typed arguments, as accepted by `command()`.
  *
  * `V` is the full argument table the run function sees. It is `A` for a plain
- * command and `G & A` when the declaration came from `withGlobals()`.
+ * command and `G & A` when the command was built by a `CommandFactory`.
  */
 export interface CommandDeclaration<A extends Args = Args, V extends Args = A>
   extends Omit<Command, "args" | "run"> {
@@ -187,6 +187,18 @@ export interface CommandDeclaration<A extends Args = Args, V extends Args = A>
 
 /** A name-to-command table. */
 export type CommandMap = Readonly<Record<string, Command>>;
+
+/**
+ * A command factory bound to a CLI's global options.
+ *
+ * The declaration it accepts is typed as `G & A`, so a `run` function sees the
+ * globals without the caller repeating the global table.
+ */
+export type CommandFactory<G extends Args = Record<never, never>> = <
+  const A extends Args = Record<never, never>,
+>(
+  declaration: CommandDeclaration<A, G & A>,
+) => Command;
 
 /** Lifecycle hooks around a single invocation. */
 export interface Hooks<G extends Args = Args> {
@@ -207,10 +219,15 @@ export interface CliConfig<G extends Args = Args> {
    *
    * Only options are allowed; a positional would have no meaningful place in
    * every command. Collisions with a command's own arguments fail at
-   * definition time.
+   * definition time. Passing `commands` as a function types them into every
+   * `run`.
    */
-  readonly args?: G;
-  readonly commands?: CommandMap;
+  readonly globals?: G;
+  /**
+   * The command tree, or a builder that receives the globals-bound command
+   * factory.
+   */
+  readonly commands?: CommandMap | ((cmd: CommandFactory<G>) => CommandMap);
   readonly hooks?: Hooks<G>;
   /** Extra lines printed at the bottom of the root help. */
   readonly footer?: readonly string[];

@@ -1,1 +1,1 @@
-export * from "@buicl/testing";
+export * from "./testing/index.ts";

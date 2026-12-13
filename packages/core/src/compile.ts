@@ -10,6 +10,7 @@ import type {
   Args,
   CliConfig,
   Command,
+  CommandMap,
   CommandResult,
   Hooks,
   OptionArg,
@@ -70,6 +71,11 @@ export interface CompiledCli extends CompiledNode {
   readonly hooks: Hooks;
   /** Options shared by every command. */
   readonly globalArgs: Args;
+}
+
+/** A declaration whose command builder has already been resolved. */
+export interface CompiledConfig<G extends Args = Args> extends Omit<CliConfig<G>, "commands"> {
+  readonly commands?: CommandMap;
 }
 
 /**
@@ -180,10 +186,10 @@ const compileNode = (
  *
  * @param config - The declaration handed to `defineCli`.
  */
-export const compileCli = <G extends Args>(config: CliConfig<G>): CompiledCli => {
+export const compileCli = <G extends Args>(config: CompiledConfig<G>): CompiledCli => {
   validateCliName(config.name);
 
-  const globals = (config.args ?? {}) as Args;
+  const globals = (config.globals ?? {}) as Args;
   validateGlobalArgs(globals);
 
   // `config.args` are the CLI-wide options, not the root command's own ones.

@@ -4,17 +4,16 @@
 
 ```ts
 #!/usr/bin/env node
-import { arg, command, defineCli, main, UsageError, withGlobals } from "@buicl/full";
+import { arg, command, defineCli, main, UsageError } from "@buicl/full";
 
 const globals = { json: arg.boolean({ description: "print raw JSON" }) } as const;
-const cmd = withGlobals(globals);
 
 const cli = defineCli({
   name: "otenki",
   version: "0.3.2",
   description: "view weather for any place on earth from the terminal",
-  args: globals,
-  commands: {
+  globals,
+  commands: (cmd) => ({
     today: cmd({
       description: "current weather",
       args: {
@@ -68,7 +67,7 @@ const cli = defineCli({
         }),
       },
     }),
-  },
+  }),
   footer: ["Set a default location in $XDG_CONFIG_HOME/otenki/config.json."],
 });
 
@@ -81,10 +80,9 @@ await main(cli);
 
 ```ts
 const globals = { json: arg.boolean({ description: "print raw JSON" }) } as const;
-const cmd = withGlobals(globals);
 ```
 
-`defineCli({ args: globals })` handles parsing and help, while `withGlobals(globals)` flows the type of `values.json` into `run`. `today` and `weekly` use `cmd()`, whereas commands that don't use the globals, such as `locate`, use `command()`.
+`defineCli({ globals, commands })` handles parsing and help. `commands` is a builder, and its `cmd` argument is `command` bound to `globals`, so `values.json` is typed in `run`. `today` and `weekly` use `cmd()`, whereas commands that don't use the globals, such as `locate`, use `command()`.
 
 ### Variadic positional arguments
 

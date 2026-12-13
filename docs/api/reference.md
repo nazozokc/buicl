@@ -9,7 +9,6 @@
 | `defineCli(config)` | Validates the declaration and returns a runnable `Cli` |
 | `main(cli, argv?)` | Assigns the exit code of `cli.run()` to `process.exitCode` |
 | `command(declaration)` | Declares a command |
-| `withGlobals(globals)` | Returns a command factory that flows the global options' types into `run` |
 | `createIO(overrides?)` | Creates an `IO` with `process` as the default |
 | `text` / `confirm` / `select` / `number` / `password` | Interactive prompts ([Prompt](/guide/prompt)) |
 | `displayWidth(text)` | Returns the display width in terminal cells after stripping ANSI |
