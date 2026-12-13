@@ -93,7 +93,10 @@ export const text = (message: string, options: TextPromptOptions = {}): Promise<
   });
 
 /** Ask a yes/no question. Empty input uses the default, which is false by default. */
-export const confirm = (message: string, options: PromptOptions & { readonly default?: boolean } = {}): Promise<boolean> =>
+export const confirm = (
+  message: string,
+  options: PromptOptions & { readonly default?: boolean } = {},
+): Promise<boolean> =>
   withInterface(options, async (question, output) => {
     const defaultValue = options.default ?? false;
     const hint = defaultValue ? "Y/n" : "y/N";
@@ -112,10 +115,13 @@ export const select = <const T extends string>(
   choices: readonly T[],
   options: PromptOptions = {},
 ): Promise<T> => {
-  if (choices.length === 0) return Promise.reject(new RangeError("select requires at least one choice"));
+  if (choices.length === 0)
+    return Promise.reject(new RangeError("select requires at least one choice"));
   return withInterface(options, async (question, output) => {
     for (;;) {
-      output.write(`${message}\n${choices.map((choice, index) => `  ${index + 1}) ${choice}`).join("\n")}\n`);
+      output.write(
+        `${message}\n${choices.map((choice, index) => `  ${index + 1}) ${choice}`).join("\n")}\n`,
+      );
       const answer = (await question("Choice: ")).trim();
       const index = Number(answer) - 1;
       if (/^\d+$/.test(answer) && index >= 0 && index < choices.length) return choices[index] as T;

@@ -56,6 +56,10 @@
     "LICENSE"
   ],
   "scripts": {
+    "typecheck": "pnpm --filter eazcli typecheck",
+    "lint": "biome check .",
+    "test": "pnpm --filter eazcli test",
+    "build": "pnpm --filter eazcli build",
     "docs:dev": "pnpm --filter docs dev",
     "docs:build": "pnpm --filter docs build",
     "docs:preview": "pnpm --filter docs preview"
