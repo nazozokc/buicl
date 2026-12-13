@@ -48,7 +48,10 @@ const runCompletion = (script: string, words: readonly string[]) => {
     "_demo",
     'printf "%s\\n" "${COMPREPLY[@]}"',
   ].join("\n");
-  return spawnSync("bash", ["--norc", "--noprofile", "-c", harness], {
+  // Feed the harness through stdin: passing it via `-c` mangles backslashes on
+  // Windows, where the argument crosses the MSYS command-line conversion.
+  return spawnSync("bash", ["--norc", "--noprofile"], {
+    input: harness,
     encoding: "utf8",
     env: { ...process.env, LC_ALL: "C", LANG: "C" },
   });
