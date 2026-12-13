@@ -1,7 +1,7 @@
+import { renderCompletion } from "@buicl/completion";
 import type { Args, Cli, CliConfig } from "@buicl/core";
 import { createCli } from "@buicl/core/internal";
-import { renderCompletion } from "./completion/completion.ts";
-import { renderManpage } from "./manpage/manpage.ts";
+import { renderManpage } from "@buicl/manpage";
 
 /** A CLI with completion and manpage rendering wired in. */
 export type FullCli = Cli & Required<Pick<Cli, "completion" | "manpage">>;

@@ -2,7 +2,7 @@ import type { Args, Cli, CliConfig } from "@buicl/core";
 import { arg, command } from "@buicl/core";
 import { createCli } from "@buicl/core/internal";
 import { describe, expect, it } from "vitest";
-import { renderManpage } from "../../src/manpage/manpage.ts";
+import { renderManpage } from "../src/manpage.ts";
 
 const defineCli = <const G extends Args = Args>(
   config: CliConfig<G>,
