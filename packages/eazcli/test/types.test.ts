@@ -4,7 +4,9 @@
 
 import { expect, it } from "vitest";
 import { arg } from "../src/arg.ts";
-import type { Values } from "../src/types.ts";
+import { defineCli } from "../src/cli.ts";
+import { withGlobals } from "../src/command.ts";
+import type { CliConfig, Values } from "../src/types.ts";
 
 type Expect<T extends true> = T;
 type Equal<A, B> =
@@ -45,6 +47,61 @@ type RequiredKeys = {
 export type _requiredKeys = Expect<
   Equal<RequiredKeys, "named" | "required" | "mode" | "flagDefault" | "positional" | "rest">
 >;
+
+const globals = {
+  json: arg.boolean(),
+  verbose: arg.boolean({ default: false }),
+};
+
+const cmd = withGlobals(globals);
+
+// The run function must see both the command's arguments and the globals.
+cmd({
+  args: { name: arg.positional(), count: arg.number({ default: 1 }) },
+  run: ({ values }) => {
+    const json: boolean | undefined = values.json;
+    const verbose: boolean = values.verbose;
+    const name: string = values.name;
+    const count: number = values.count;
+    return json === true && verbose ? name.length + count : 0;
+  },
+});
+
+// Hooks see the globals, too.
+export const typedConfig: CliConfig<typeof globals> = {
+  name: "typed",
+  args: globals,
+  hooks: {
+    beforeRun: (ctx) => {
+      const json: boolean | undefined = ctx.values.json;
+      void json;
+    },
+  },
+};
+
+// A CLI without globals keeps the permissive hook context it had before.
+export const legacyConfig: CliConfig = {
+  name: "legacy",
+  hooks: {
+    beforeRun: (ctx) => {
+      const value: unknown = ctx.values.anything;
+      void value;
+    },
+  },
+};
+
+// Inference through defineCli's own config argument works as well.
+defineCli({
+  name: "inline",
+  args: globals,
+  hooks: {
+    beforeRun: (ctx) => {
+      const json: boolean | undefined = ctx.values.json;
+      void json;
+    },
+  },
+  commands: {},
+});
 
 it("is checked at compile time", () => {
   expect(true).toBe(true);

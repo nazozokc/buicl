@@ -43,6 +43,8 @@ Run `greet help` for usage.
 - **宣言が唯一の真実** — 型推論・パース・検証・ヘルプが同じ宣言から出る
 - **`run()` は終了コードを返すだけ** — `process.exit` を呼ばない。テストにモックが要らない
 - **ヘルプは純関数** — `cli.help()` が文字列を返すので、テスト・ドキュメント生成・manpage 生成に使い回せる
+- **共通オプションを型付きで合成** — `withGlobals()` を挟むと、`run` の `values` にグローバル値まで現れる
+- **manpage を生成** — `cli.manpage()` が CLI 全体を1ページの roff として返す
 - **定義時に落ちる** — short 重複、予約名、`required` と `default` の矛盾、可変長位置引数の位置などは `import` 時点で例外
 - **日本語と絵文字の幅を測る** — East Asian Width と結合文字を自前実装。`padEnd` による列ズレがない
 
@@ -95,21 +97,22 @@ await main(cli);
 ### `defineCli(config)`
 
 ```ts
-interface CliConfig {
+interface CliConfig<G extends Args = Args> {
   name: string;
   version?: string;
   description?: string;
+  args?: G; // 全コマンド共通のオプション
   commands?: Record<string, Command>;
   hooks?: {
-    beforeRun?: (ctx: RunContext) => void | Promise<void>;
-    afterRun?: (ctx: RunContext) => void | Promise<void>;
+    beforeRun?: (ctx: RunContext<G>) => void | Promise<void>;
+    afterRun?: (ctx: RunContext<G>) => void | Promise<void>;
     onError?: (error: unknown, io: IO) => number | undefined | Promise<number | undefined>;
   };
   footer?: readonly string[]; // ルートヘルプの末尾に出す行
 }
 ```
 
-返り値の `Cli` は `run(argv?, { io? })`、`help(path?, { color? })`、`completion(shell)` を持つ。
+返り値の `Cli` は `run(argv?, { io? })`、`help(path?, { color? })`、`completion(shell)`、`manpage(options?)` を持つ。
 
 ### `command(declaration)`
 
@@ -126,6 +129,29 @@ interface CommandDeclaration<A> {
 ```
 
 `run` が数値を返すと、それがそのまま終了コードになる。
+
+### `withGlobals(globals)`
+
+共通オプションの型を `run` に流し込むファクトリを返す。実際の合成は `defineCli` の `args` が行うため、同じ表を両方に渡す。
+
+```ts
+const globals = { json: arg.boolean() } as const;
+const cmd = withGlobals(globals);
+
+const cli = defineCli({
+  name: "demo",
+  args: globals,
+  commands: {
+    list: cmd({
+      run: ({ values }) => {
+        // values.json: boolean | undefined
+      },
+    }),
+  },
+});
+```
+
+`withGlobals` を通さず `command()` で宣言した場合もランタイムではグローバルが渡るが、`values` の型には現れない。
 
 ### 引数ビルダー
 
@@ -157,11 +183,46 @@ const args = {
 
 `default` があれば出力型から `undefined` が消える。位置引数は `required: false` のときだけ任意になる。
 
+### 共通オプション
+
+`defineCli` の `args` に置いたオプションは、ルートを含む全コマンドでパースされる。`withGlobals()` に同じ表を渡すと、`run` の `values` にグローバル値まで型付けされる。
+
+```ts
+import { arg, defineCli, withGlobals } from "eazcli";
+
+const globals = {
+  json: arg.boolean({ description: "print raw JSON" }),
+  verbose: arg.boolean({ short: "v" }),
+} as const;
+
+const cmd = withGlobals(globals);
+
+const cli = defineCli({
+  name: "notes",
+  args: globals,
+  commands: {
+    list: cmd({
+      args: { limit: arg.number({ default: 20 }) },
+      run: ({ values, io }) => {
+        // values.limit: number
+        // values.json: boolean | undefined
+        // values.verbose: boolean | undefined
+        io.stdout(`${values.limit}${values.json === true ? " json" : ""}\n`);
+      },
+    }),
+  },
+});
+```
+
+- グローバルに置けるのはオプションだけ。positional は定義時に例外
+- コマンド固有の引数との key / short / long / `--no-` 衝突は `defineCli` 時に例外
+- ヘルプとシェル補完にも自動で現れる
+
 ### `RunContext`
 
 ```ts
 interface RunContext<A> {
-  values: Values<A>;        // 宣言から推論された値
+  values: Values<A>;        // コマンド固有 + 共通オプション（withGlobals 利用時）
   positionals: string[];    // 宣言していない残りの位置引数
   rest: string[];           // `--` 以降
   path: string[];           // 例: ["tag", "add"]
@@ -182,6 +243,29 @@ my-cli completion zsh > ~/.zsh/completions/_my-cli
 ```
 
 コマンド内からは `RunContext.completion(shell)` を利用できる。`fish` を含む対応シェル名は `SUPPORTED_SHELLS` と `Shell` 型で公開する。
+
+### manpage
+
+`cli.manpage()` は CLI 全体を1ページの roff として返す。`--help` と同じ宣言から生成され、現在時刻には依存しない。
+
+```ts
+const page = cli.manpage({
+  section: 1,
+  date: "2026-12-13",
+  source: "notes 1.0.0",
+});
+```
+
+生成結果はビルドスクリプトや専用サブコマンドから標準出力に出す。
+
+```ts
+process.stdout.write(cli.manpage());
+```
+
+- `section` / `date` / `source` / `manual` / `includeHidden` を指定できる
+- `date` を省略すると空になり、出力は決定論的
+- グローバルオプションはルートに1回、各コマンド固有のオプションはその `.SS` セクションにだけ出る
+- hidden コマンドは既定で除外
 
 ### JSON / XDG 設定
 
@@ -279,7 +363,8 @@ node examples/otenki.ts --help   # 同梱サンプル
 
 - v0.2 — ✅ シェル補完の生成（bash / zsh / fish）、JSON + XDG の設定ローダ
 - v0.3 — ✅ `node:readline` ベースのプロンプト（text / confirm / select）
-- それ以降 — 共通オプション（`cli.args`）の型付き合成、manpage 生成
+- v0.4 — ✅ 共通オプション（`cli.args`）の型付き合成、manpage 生成
+- それ以降 — 未定
 
 ## ライセンス
 

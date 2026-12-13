@@ -1,6 +1,6 @@
 /** Small helpers shared by the parser, the help renderer and the CLI builder. */
 
-import type { Arg, OptionArg, PositionalArg } from "./types.ts";
+import type { Arg, Args, OptionArg, PositionalArg } from "./types.ts";
 
 /** `dryRun` → `dry-run`: the flag spelling of a spec key. */
 export const kebab = (name: string): string =>
@@ -20,6 +20,20 @@ export const isRepeated = (spec: OptionArg): boolean =>
 export const flagLabel = (key: string, spec: OptionArg): string => {
   const long = `--${kebab(key)}`;
   return spec.short === undefined ? long : `-${spec.short}, ${long}`;
+};
+
+/**
+ * Reject positionals in a CLI-wide argument table.
+ *
+ * A positional would have to be filled by every command, which has no meaning
+ * once subcommands own their own argument lists.
+ */
+export const assertNoPositionalGlobals = (args: Args): void => {
+  for (const [key, spec] of Object.entries(args)) {
+    if (spec.kind === "positional") {
+      throw new Error(`eazcli: global argument '${key}' cannot be positional`);
+    }
+  }
 };
 
 /**
