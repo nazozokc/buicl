@@ -56,10 +56,10 @@
     "LICENSE"
   ],
   "scripts": {
-    "typecheck": "pnpm --filter buicl typecheck",
+    "typecheck": "pnpm --filter @buicl/full typecheck",
     "lint": "biome check .",
-    "test": "pnpm --filter buicl test",
-    "build": "pnpm --filter buicl build",
+    "test": "pnpm --filter @buicl/full test",
+    "build": "pnpm --filter @buicl/full build",
     "docs:dev": "pnpm --filter docs dev",
     "docs:build": "pnpm --filter docs build",
     "docs:preview": "pnpm --filter docs preview"
