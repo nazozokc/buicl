@@ -2,7 +2,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { applyEnvOverrides, ConfigError, configPath, findUp, loadConfig } from "../src/index.ts";
+import {
+  applyEnvOverrides,
+  ConfigError,
+  configPath,
+  findUp,
+  loadConfig,
+  mergeDefaults,
+} from "../src/index.ts";
 
 const roots: string[] = [];
 
@@ -188,6 +195,24 @@ describe("loadConfig", () => {
 
   it("rejects an app name with a path separator", () => {
     expect(() => loadConfig({ app: "../evil" })).toThrow(/invalid app name/);
+  });
+});
+
+describe("mergeDefaults", () => {
+  it("does not merge an inherited default", () => {
+    const defaults = Object.create({ ui: { color: "auto", width: 80 } }) as Record<string, unknown>;
+    expect(mergeDefaults(defaults, { ui: { color: "always" } })).toEqual({
+      ui: { color: "always" },
+    });
+  });
+
+  it("merges an own __proto__ default without changing the prototype", () => {
+    const defaults = JSON.parse('{"__proto__":{"color":"auto","width":80}}');
+    const value = JSON.parse('{"__proto__":{"color":"always"}}');
+    const merged = mergeDefaults(defaults, value) as Record<string, unknown>;
+    expect(Object.hasOwn(merged, "__proto__")).toBe(true);
+    expect(merged["__proto__"]).toEqual({ color: "always", width: 80 });
+    expect(Object.getPrototypeOf(merged)).toBe(Object.prototype);
   });
 });
 
