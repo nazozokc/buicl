@@ -1,0 +1,53 @@
+# テスト
+
+`run()` は `IO` を受け取れば `process` に触れません。`eazcli/testing` の `captureIO()` を渡すだけで、モックなしに統合テストが書けます。
+
+```ts
+import { captureIO } from "eazcli/testing";
+
+const capture = captureIO();
+const code = await cli.run(["hello", "world"], { io: capture.io });
+
+expect(code).toBe(0);
+expect(capture.stdout()).toBe("hello world\n");
+```
+
+## `captureIO(overrides?)`
+
+```ts
+interface CapturedIO {
+  io: IO;
+  stdout(): string; // これまでに stdout へ書かれた内容
+  stderr(): string;
+  reset(): void;    // 記録を消す。IO オブジェクトは同じ
+}
+```
+
+既定では `env` が空、色は無効、TTY でもない扱いなので、アサーションが実行環境に依存しません。必要なフィールドだけ `overrides` で差し替えられます。
+
+```ts
+const capture = captureIO({ color: true, env: { NO_COLOR: "1" } });
+```
+
+## エラーケース
+
+終了コードをそのまま検証できます。
+
+```ts
+import { UsageError } from "eazcli";
+
+const capture = captureIO();
+const code = await cli.run(["cache"], { io: capture.io });
+
+expect(code).toBe(2);
+expect(capture.stderr()).toContain("--clear");
+```
+
+## ヘルプもテストできる
+
+`cli.help()` は純関数なので、スナップショットを取るだけです。
+
+```ts
+expect(cli.help()).toMatchSnapshot();
+expect(cli.manpage()).toMatchSnapshot();
+```

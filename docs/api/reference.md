@@ -1,0 +1,83 @@
+# 公開 API
+
+## メインエントリ `eazcli`
+
+### 関数
+
+| エクスポート | 概要 |
+| --- | --- |
+| `defineCli(config)` | 宣言を検証し、実行可能な `Cli` を返す |
+| `main(cli, argv?)` | `cli.run()` の終了コードを `process.exitCode` に代入する |
+| `command(declaration)` | コマンドを宣言する |
+| `withGlobals(globals)` | グローバルオプションの型を `run` に流すコマンドファクトリを返す |
+| `createIO(overrides?)` | `process` を既定値にした `IO` を作る |
+| `text` / `confirm` / `select` | 対話プロンプト（[プロンプト](/guide/prompt)） |
+| `displayWidth(text)` | ANSI 除去後の表示幅を端末セル数で返す |
+| `padEnd(text, width)` | セル幅基準で右詰めする（切り詰めない） |
+| `stripAnsi(text)` | ANSI エスケープシーケンスを除去する |
+
+### `arg`
+
+| ビルダー | 生成する spec |
+| --- | --- |
+| `arg.string(options?)` | `StringArg` |
+| `arg.number(options?)` | `NumberArg` |
+| `arg.boolean(options?)` | `BooleanArg` |
+| `arg.positional(options?)` | `PositionalArg` |
+| `arg.oneOf(choices, options?)` | `StringArg` + `choices` |
+| `arg.enum` | `arg.oneOf` の別名 |
+
+### 定数
+
+| エクスポート | 値 |
+| --- | --- |
+| `SUPPORTED_SHELLS` | `["bash", "zsh", "fish"]` |
+
+### エラークラス
+
+| エクスポート | 基底 | 終了コード |
+| --- | --- | --- |
+| `UsageError` | `Error` | 2 |
+| `UnknownOptionError` | `UsageError` | 2 |
+| `UnknownCommandError` | `UsageError` | 2 |
+| `InvalidValueError` | `UsageError` | 2 |
+| `PromptCancelledError` | `Error` | 1（既定） |
+
+### 型
+
+`Arg`、`ArgKind`、`ArgValue`、`OptionArg`、`StringArg`、`NumberArg`、`BooleanArg`、`PositionalArg`、
+`StringOptions`、`NumberOptions`、`BooleanOptions`、`PositionalOptions`、`OneOfArg`、`OneOfOptions`、
+`Values`、`IsPresent`、`Cli`、`CliConfig`、`CliInfo`、`Command`、`CommandDeclaration`、`CommandMap`、
+`CommandResult`、`RunContext`、`RunOptions`、`HelpOptions`、`ManpageOptions`、`Hooks`、`IO`、`Shell`、
+`PromptOptions`、`TextPromptOptions`
+
+## サブパス
+
+### `eazcli/testing`
+
+```ts
+import { captureIO } from "eazcli/testing";
+
+const capture = captureIO();
+// capture.io / capture.stdout() / capture.stderr() / capture.reset()
+```
+
+型: `CapturedIO`
+
+### `eazcli/config`
+
+```ts
+import { ConfigError, configPath, findUp, loadConfig } from "eazcli/config";
+```
+
+型: `LoadConfigOptions<T>`、`ConfigSource<T>`
+
+### `eazcli/prompt`
+
+```ts
+import { confirm, PromptCancelledError, select, text } from "eazcli/prompt";
+```
+
+型: `PromptOptions`、`TextPromptOptions`
+
+`text` / `confirm` / `select` と `PromptCancelledError` はメインエントリからも取得できます。
