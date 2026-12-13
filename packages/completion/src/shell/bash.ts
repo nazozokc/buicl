@@ -3,11 +3,35 @@
 import type { CompletionLevel, CompletionOption, CompletionTree } from "../model.ts";
 import { caseLabel, functionName } from "./common.ts";
 
+/**
+ * Escape text that ends up inside a double-quoted bash string.
+ *
+ * Choice lists are arbitrary declaration data: a value containing `"`, `$` or
+ * a backtick would otherwise close the quote or run a command substitution
+ * when the user hits tab.
+ */
+const bashWord = (text: string): string => text.replace(/[\\"$`]/g, (character) => `\\${character}`);
+
+/**
+ * Escape text for `compgen -W`, which expands every word a second time.
+ *
+ * The outer string expansion is handled by `bashWord`; without this layer a
+ * value such as `$(cmd)` stays escaped for the outer string but is executed by
+ * `compgen` when the user hits tab.
+ */
+const compgenWord = (text: string): string =>
+  text.replace(/[\\ "'`$*?[\]{}~!&|;<>#()]/g, (character) => `\\${character}`);
+
+/** Escape a declaration value for both expansions. */
+const quoteWord = (text: string): string => bashWord(compgenWord(text));
+
 const words = (level: CompletionLevel): string =>
   [
     ...level.commands.map((command) => command.token),
     ...level.options.map((option) => option.name),
-  ].join(" ");
+  ]
+    .map(quoteWord)
+    .join(" ");
 
 /** Value completion for options with a fixed choice list. */
 const choiceCases = (
@@ -52,7 +76,7 @@ export const renderBash = (name: string, tree: CompletionTree): string => {
   const choices = choiceCases(
     tree,
     (option, key) =>
-      `    ${key}) COMPREPLY=( $(compgen -W "${option.choices.join(" ")}" -- "$cur") ); return ;;`,
+      `    ${key}) COMPREPLY=( $(compgen -W "${option.choices.map(quoteWord).join(" ")}" -- "$cur") ); return ;;`,
   );
   if (choices.length > 0) {
     lines.push('  case "$path:$prev" in', ...choices, "  esac");

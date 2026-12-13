@@ -36,6 +36,27 @@ const cli = defineCli({
 
 const bash = cli.completion("bash");
 
+const bashAvailable = spawnSync("bash", ["-c", "true"]).status === 0;
+
+/** Source a generated script and return what Bash completes for `words`. */
+const runCompletion = (script: string, words: readonly string[]) => {
+  const harness = [
+    script,
+    `COMP_WORDS=(${words.map((word) => `'${word.replace(/'/g, "'\\''")}'`).join(" ")})`,
+    `COMP_CWORD=${words.length - 1}`,
+    `COMP_WORDBREAKS=$' \\t\\n\\'\\"@><=;|&(:'`,
+    "_demo",
+    'printf "%s\\n" "${COMPREPLY[@]}"',
+  ].join("\n");
+  // Feed the harness through stdin: passing it via `-c` mangles backslashes on
+  // Windows, where the argument crosses the MSYS command-line conversion.
+  return spawnSync("bash", ["--norc", "--noprofile"], {
+    input: harness,
+    encoding: "utf8",
+    env: { ...process.env, LC_ALL: "C", LANG: "C" },
+  });
+};
+
 describe("bash", () => {
   it("registers a completion function", () => {
     expect(bash).toContain("_demo() {");
@@ -69,10 +90,40 @@ describe("bash", () => {
     );
   });
 
-  it("is valid bash syntax", () => {
+  it.skipIf(!bashAvailable)("is valid bash syntax", () => {
     const result = spawnSync("bash", ["-n"], { input: bash, encoding: "utf8" });
-    if (result.error !== undefined) return;
     expect(result.status).toBe(0);
+  });
+
+  it.skipIf(!bashAvailable)("keeps quotes and backslashes in completed choices", () => {
+    const tricky = defineCli({
+      name: "demo",
+      commands: {
+        pick: command({
+          args: { mode: arg.oneOf(['a"b', "back\\slash"]) },
+          run: () => {},
+        }),
+      },
+    });
+    const result = runCompletion(tricky.completion("bash"), ["demo", "pick", "--mode", ""]);
+    expect(result.stderr).toBe("");
+    expect(result.stdout).toContain('a"b');
+    expect(result.stdout).toContain("back\\slash");
+  });
+
+  it.skipIf(!bashAvailable)("does not execute command substitutions in completed choices", () => {
+    const tricky = defineCli({
+      name: "demo",
+      commands: {
+        pick: command({
+          args: { mode: arg.oneOf(["$(echo${IFS}MARK>&2)", "safe"]) },
+          run: () => {},
+        }),
+      },
+    });
+    const result = runCompletion(tricky.completion("bash"), ["demo", "pick", "--mode", ""]);
+    expect(result.stderr).toBe("");
+    expect(result.stdout).toContain("$(echo${IFS}MARK>&2)");
   });
 });
 
@@ -97,7 +148,22 @@ describe("zsh", () => {
   });
 
   it("completes an option's choices", () => {
-    expect(zsh).toContain('"hello:--mode") compadd -- dev prod; return ;;');
+    expect(zsh).toContain("compadd -- 'dev' 'prod'");
+  });
+
+  it("quotes choice values instead of expanding them", () => {
+    const tricky = defineCli({
+      name: "demo",
+      commands: {
+        pick: command({
+          args: { mode: arg.oneOf(["$(touch pwned)", "it's"]) },
+          run: () => {},
+        }),
+      },
+    });
+    const script = tricky.completion("zsh");
+    expect(script).toContain("'$(touch pwned)'");
+    expect(script).toContain("'it'\\''s'");
   });
 });
 
@@ -160,6 +226,19 @@ describe("fish", () => {
     expect(withHidden.completion("zsh")).not.toContain("'secret:");
     expect(withHidden.completion("fish")).not.toContain("-a 'secret'");
   });
+
+  it("escapes backslashes and quotes in choices", () => {
+    const tricky = defineCli({
+      name: "demo",
+      commands: {
+        pick: command({
+          args: { mode: arg.string({ choices: ["it's", "back\\"] }) },
+          run: () => {},
+        }),
+      },
+    });
+    expect(tricky.completion("fish")).toContain("-a 'it\\'s back\\\\'");
+  });
 });
 
 describe("dynamic completion", () => {
@@ -181,12 +260,11 @@ describe("dynamic completion", () => {
     }
   });
 
-  it("generates valid bash syntax", () => {
+  it.skipIf(!bashAvailable)("generates valid bash syntax", () => {
     const result = spawnSync("bash", ["-n"], {
       input: dynamic.completion("bash"),
       encoding: "utf8",
     });
-    if (result.error !== undefined) return;
     expect(result.status).toBe(0);
   });
 });

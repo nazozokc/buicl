@@ -3,3 +3,8 @@ packages:
   - "docs"
 allowBuilds:
   esbuild: true
+# VitePress 1.6.4 is the latest release and still depends on vite 5, which has
+# open advisories with no 5.x patch (patched from 6.4.4 onwards). Pin the fixed
+# line so `pnpm audit` stays clean; the docs build is checked by CI.
+overrides:
+  vite: ^6.4.4
