@@ -1,0 +1,83 @@
+name: Package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+      - name: Smoke-test the built entry points
+        run: |
+          node --input-type=module -e "
+            const modules = [
+              ['full', await import('./packages/full/dist/index.js'), 'defineCli'],
+              ['testing', await import('./packages/full/dist/testing.js'), 'captureIO'],
+              ['config', await import('./packages/full/dist/config.js'), 'loadConfig'],
+              ['prompt', await import('./packages/full/dist/prompt.js'), 'text'],
+            ];
+            for (const [name, mod, key] of modules) {
+              if (typeof mod[key] !== 'function') {
+                console.error(name + ' does not export ' + key);
+                process.exit(1);
+              }
+            }
+          "
+
+      - name: Pack and install the published tarballs
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          for pkg in full mini; do
+            name="@buicl/$pkg"
+            tarball=$(pnpm --filter "$name" pack --pack-destination "$tmp" | tail -1)
+            app="$tmp/app-$pkg"
+            mkdir -p "$app"
+            (
+              cd "$app"
+              npm init -y >/dev/null
+              npm install --no-audit --no-fund "$tarball" >/dev/null
+              node --input-type=module -e "
+                const main = await import('$name');
+                if (typeof main.defineCli !== 'function') {
+                  console.error('$name does not export defineCli');
+                  process.exit(1);
+                }
+                if ('$pkg' === 'full') {
+                  for (const [sub, key] of [['testing', 'captureIO'], ['config', 'loadConfig'], ['prompt', 'text']]) {
+                    const mod = await import('$name/' + sub);
+                    if (typeof mod[key] !== 'function') {
+                      console.error('$name/' + sub + ' does not export ' + key);
+                      process.exit(1);
+                    }
+                  }
+                }
+              "
+            )
+          done

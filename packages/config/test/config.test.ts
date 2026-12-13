@@ -25,19 +25,19 @@ afterEach(() => {
 describe("configPath", () => {
   it("uses XDG_CONFIG_HOME when set", () => {
     expect(configPath("demo", { env: { XDG_CONFIG_HOME: "/xdg" }, home: "/home/me" })).toBe(
-      "/xdg/demo/config.json",
+      join("/xdg", "demo", "config.json"),
     );
   });
 
   it("falls back to ~/.config", () => {
     expect(configPath("demo", { env: { HOME: "/home/me" }, home: "/home/me" })).toBe(
-      "/home/me/.config/demo/config.json",
+      join("/home/me", ".config", "demo", "config.json"),
     );
   });
 
   it("ignores an empty XDG_CONFIG_HOME", () => {
     expect(configPath("demo", { env: { XDG_CONFIG_HOME: "" }, home: "/home/me" })).toBe(
-      "/home/me/.config/demo/config.json",
+      join("/home/me", ".config", "demo", "config.json"),
     );
   });
 
