@@ -1,13 +1,15 @@
 # プロンプト
 
-`eazcli/prompt` は Node.js の `readline` を使った `text` / `confirm` / `select` を提供します。TTY は必須ではありません。標準入力・標準出力のほか、テスト用のストリームにも差し替えられます。
+`eazcli/prompt` は Node.js の `readline` を使った `text` / `confirm` / `select` / `number` / `password` を提供します。TTY は必須ではありません。標準入力・標準出力のほか、テスト用のストリームにも差し替えられます。
 
 ```ts
-import { confirm, select, text } from "eazcli/prompt";
+import { confirm, number, password, select, text } from "eazcli/prompt";
 
 const name = await text("名前", { default: "Ada" });
 const proceed = await confirm("続けますか？"); // 既定は No
 const mode = await select("モード", ["fast", "safe"] as const); // "fast" | "safe"
+const port = await number("ポート", { min: 1, max: 65535, default: 8080 }); // number
+const token = await password("トークン"); // TTY ではマスクされる
 ```
 
 ## `text(message, options?)`
@@ -31,6 +33,37 @@ interface TextPromptOptions {
 ## `select(message, choices, options?)`
 
 番号付きの選択肢を出し、選ばれた値を返します。範囲外や数字以外は再入力を促します。`choices` が空だと `RangeError` です。
+
+## `number(message, options?)`
+
+```ts
+interface NumberPromptOptions {
+  default?: number;
+  min?: number;
+  max?: number;
+  integer?: boolean; // 既定 true
+  validate?: (value: number) => string | undefined | Promise<string | undefined>;
+  input?: Readable;
+  output?: Writable;
+}
+```
+
+- 空入力で `default` があればそれを返す
+- 数値以外、`integer` が true のときの小数、`min`/`max` の範囲外は再入力を促す
+- `validate` は数値化後の値を受け取り、エラーメッセージを返すと再入力を促す
+
+## `password(message, options?)`
+
+```ts
+interface PasswordPromptOptions {
+  mask?: string; // 既定 "*"
+  validate?: (value: string) => string | undefined | Promise<string | undefined>;
+  input?: Readable;
+  output?: Writable;
+}
+```
+
+TTY では入力を隠します。1 文字ごとに `mask` を表示し、Backspace も効き、終了後は raw mode を元に戻します。TTY でない場合（パイプ・テスト）はマスクなしの通常の行読みにフォールバックします。Ctrl-C・Ctrl-D・入力終了は `PromptCancelledError` になります。
 
 ## キャンセル
 

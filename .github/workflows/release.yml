@@ -1,0 +1,82 @@
+name: Release
+
+on:
+  push:
+    tags: ["*.*.*"]
+
+permissions:
+  contents: write # commit the version bump back to main
+  id-token: write # npm Trusted Publishing (OIDC)
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0 # fetch tags too, to compare the tag commit with main
+
+      - name: Derive version from tag
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if [[ ! "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::tag '$tag' is not X.Y.Z"
+            exit 1
+          fi
+          echo "VERSION=$tag" >> "$GITHUB_ENV"
+
+      - name: Require tag on main HEAD
+        run: |
+          tagged=$(git rev-parse "$GITHUB_REF_NAME^{commit}")
+          main=$(git rev-parse origin/main)
+          if [ "$tagged" != "$main" ]; then
+            echo "::error::tag $GITHUB_REF_NAME ($tagged) is not main HEAD ($main)"
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Set version
+        working-directory: packages/eazcli
+        run: pnpm pkg set version="$VERSION"
+
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+      - name: Commit version bump
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- packages/eazcli/package.json; then
+            echo "already at $VERSION"
+            exit 0
+          fi
+          git add packages/eazcli/package.json
+          git commit -m "chore(release): $VERSION [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Publish
+        working-directory: packages/eazcli
+        run: |
+          if npm view "eazcli@$VERSION" version >/dev/null 2>&1; then
+            echo "eazcli@$VERSION already published"
+            exit 0
+          fi
+          cp ../../README.md README.md
+          cp ../../LICENSE LICENSE
+          pnpm publish --no-git-checks --access public --ignore-scripts

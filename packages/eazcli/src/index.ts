@@ -24,8 +24,20 @@ export {
   UsageError,
 } from "./errors.ts";
 export { createIO } from "./io.ts";
-export type { PromptOptions, TextPromptOptions } from "./prompt.ts";
-export { confirm, PromptCancelledError, select, text } from "./prompt.ts";
+export type {
+  NumberPromptOptions,
+  PasswordPromptOptions,
+  PromptOptions,
+  TextPromptOptions,
+} from "./prompt.ts";
+export {
+  confirm,
+  number,
+  PromptCancelledError,
+  password,
+  select,
+  text,
+} from "./prompt.ts";
 export type {
   Arg,
   ArgKind,

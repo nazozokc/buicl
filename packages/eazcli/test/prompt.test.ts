@@ -1,6 +1,6 @@
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
-import { confirm, PromptCancelledError, select, text } from "../src/prompt.ts";
+import { confirm, number, PromptCancelledError, password, select, text } from "../src/prompt.ts";
 
 const promptIO = () => {
   const input = new PassThrough();
@@ -10,6 +10,26 @@ const promptIO = () => {
     written += chunk.toString();
   });
   return { input, output, written: () => written };
+};
+
+const ttyIO = () => {
+  const input = new PassThrough() as PassThrough & {
+    isTTY?: boolean;
+    isRaw?: boolean;
+    setRawMode?: (mode: boolean) => void;
+  };
+  const modes: boolean[] = [];
+  input.isTTY = true;
+  input.setRawMode = (mode) => {
+    modes.push(mode);
+    input.isRaw = mode;
+  };
+  const output = new PassThrough();
+  let written = "";
+  output.on("data", (chunk: Buffer) => {
+    written += chunk.toString();
+  });
+  return { input, output, modes, written: () => written };
 };
 
 describe("text prompt", () => {
@@ -82,6 +102,106 @@ describe("select prompt", () => {
 
   it("rejects an empty choice list", async () => {
     await expect(select("Mode", [], promptIO())).rejects.toThrow(RangeError);
+  });
+});
+
+describe("number prompt", () => {
+  it("returns a number and retries non-numeric input", async () => {
+    const io = promptIO();
+    const answer = number("Age", io);
+    io.input.end("x\n42\n");
+    await expect(answer).resolves.toBe(42);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(io.written()).toContain("Please enter a number.");
+  });
+
+  it("uses the default for empty input", async () => {
+    const io = promptIO();
+    const answer = number("Age", { ...io, default: 7 });
+    io.input.end("\n");
+    await expect(answer).resolves.toBe(7);
+  });
+
+  it("retries values outside min/max", async () => {
+    const io = promptIO();
+    const answer = number("Age", { ...io, min: 1, max: 10 });
+    io.input.end("0\n11\n5\n");
+    await expect(answer).resolves.toBe(5);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(io.written()).toContain("greater than or equal to 1");
+    expect(io.written()).toContain("less than or equal to 10");
+  });
+
+  it("rejects fractions unless integer is false", async () => {
+    const io = promptIO();
+    const answer = number("Ratio", { ...io, integer: false });
+    io.input.end("3.5\n");
+    await expect(answer).resolves.toBe(3.5);
+
+    const retry = promptIO();
+    const integer = number("Count", retry);
+    retry.input.end("3.5\n2\n");
+    await expect(integer).resolves.toBe(2);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(retry.written()).toContain("Please enter an integer.");
+  });
+
+  it("retries values rejected by the validator", async () => {
+    const io = promptIO();
+    const answer = number("Even", {
+      ...io,
+      validate: (value) => (value % 2 === 0 ? undefined : "enter an even number"),
+    });
+    io.input.end("3\n4\n");
+    await expect(answer).resolves.toBe(4);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(io.written()).toContain("enter an even number");
+  });
+});
+
+describe("password prompt", () => {
+  it("reads a plain line when the input is not a TTY", async () => {
+    const io = promptIO();
+    const answer = password("Secret", io);
+    io.input.end("hunter2\n");
+    await expect(answer).resolves.toBe("hunter2");
+  });
+
+  it("retries values rejected by the validator", async () => {
+    const io = promptIO();
+    const answer = password("Secret", {
+      ...io,
+      validate: (value) => (value.length >= 8 ? undefined : "too short"),
+    });
+    io.input.end("short\nlongenough\n");
+    await expect(answer).resolves.toBe("longenough");
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(io.written()).toContain("too short");
+  });
+
+  it("masks TTY input, handles backspace and restores raw mode", async () => {
+    const io = ttyIO();
+    const answer = password("Secret", io);
+    io.input.write("ab\x7fc\r");
+    await expect(answer).resolves.toBe("ac");
+    expect(io.written()).toBe("Secret**\b \b*\n");
+    expect(io.modes).toEqual([true, false]);
+  });
+
+  it("uses a custom mask", async () => {
+    const io = ttyIO();
+    const answer = password("Secret", { ...io, mask: "#" });
+    io.input.write("hi\r");
+    await expect(answer).resolves.toBe("hi");
+    expect(io.written()).toBe("Secret##\n");
+  });
+
+  it("cancels on Ctrl-C in a TTY", async () => {
+    const io = ttyIO();
+    const answer = password("Secret", io);
+    io.input.write("\x03");
+    await expect(answer).rejects.toBeInstanceOf(PromptCancelledError);
+    expect(io.modes).toEqual([true, false]);
   });
 });
 

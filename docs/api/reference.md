@@ -11,7 +11,7 @@
 | `command(declaration)` | Declares a command |
 | `withGlobals(globals)` | Returns a command factory that flows the global options' types into `run` |
 | `createIO(overrides?)` | Creates an `IO` with `process` as the default |
-| `text` / `confirm` / `select` | Interactive prompts ([Prompt](/guide/prompt)) |
+| `text` / `confirm` / `select` / `number` / `password` | Interactive prompts ([Prompt](/guide/prompt)) |
 | `displayWidth(text)` | Returns the display width in terminal cells after stripping ANSI |
 | `padEnd(text, width)` | Pads on the right by cell width (without truncating) |
 | `stripAnsi(text)` | Removes ANSI escape sequences |
@@ -49,7 +49,7 @@
 `StringOptions`, `NumberOptions`, `BooleanOptions`, `PositionalOptions`, `OneOfArg`, `OneOfOptions`,
 `Values`, `IsPresent`, `Cli`, `CliConfig`, `CliInfo`, `Command`, `CommandDeclaration`, `CommandMap`,
 `CommandResult`, `RunContext`, `RunOptions`, `HelpOptions`, `ManpageOptions`, `Hooks`, `IO`, `Shell`,
-`PromptOptions`, `TextPromptOptions`
+`PromptOptions`, `TextPromptOptions`, `NumberPromptOptions`, `PasswordPromptOptions`
 
 ## Subpaths
 
@@ -75,9 +75,9 @@ Types: `LoadConfigOptions<T>`, `ConfigSource<T>`
 ### `eazcli/prompt`
 
 ```ts
-import { confirm, PromptCancelledError, select, text } from "eazcli/prompt";
+import { confirm, number, password, PromptCancelledError, select, text } from "eazcli/prompt";
 ```
 
-Types: `PromptOptions`, `TextPromptOptions`
+Types: `PromptOptions`, `TextPromptOptions`, `NumberPromptOptions`, `PasswordPromptOptions`
 
-`text` / `confirm` / `select` and `PromptCancelledError` are also available from the main entry.
+`text` / `confirm` / `select` / `number` / `password` and `PromptCancelledError` are also available from the main entry.

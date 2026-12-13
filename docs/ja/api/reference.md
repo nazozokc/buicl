@@ -11,7 +11,7 @@
 | `command(declaration)` | コマンドを宣言する |
 | `withGlobals(globals)` | グローバルオプションの型を `run` に流すコマンドファクトリを返す |
 | `createIO(overrides?)` | `process` を既定値にした `IO` を作る |
-| `text` / `confirm` / `select` | 対話プロンプト（[プロンプト](/ja/guide/prompt)） |
+| `text` / `confirm` / `select` / `number` / `password` | 対話プロンプト（[プロンプト](/ja/guide/prompt)） |
 | `displayWidth(text)` | ANSI 除去後の表示幅を端末セル数で返す |
 | `padEnd(text, width)` | セル幅基準で右詰めする（切り詰めない） |
 | `stripAnsi(text)` | ANSI エスケープシーケンスを除去する |
@@ -49,7 +49,7 @@
 `StringOptions`、`NumberOptions`、`BooleanOptions`、`PositionalOptions`、`OneOfArg`、`OneOfOptions`、
 `Values`、`IsPresent`、`Cli`、`CliConfig`、`CliInfo`、`Command`、`CommandDeclaration`、`CommandMap`、
 `CommandResult`、`RunContext`、`RunOptions`、`HelpOptions`、`ManpageOptions`、`Hooks`、`IO`、`Shell`、
-`PromptOptions`、`TextPromptOptions`
+`PromptOptions`、`TextPromptOptions`、`NumberPromptOptions`、`PasswordPromptOptions`
 
 ## サブパス
 
@@ -75,9 +75,9 @@ import { ConfigError, configPath, findUp, loadConfig } from "eazcli/config";
 ### `eazcli/prompt`
 
 ```ts
-import { confirm, PromptCancelledError, select, text } from "eazcli/prompt";
+import { confirm, number, password, PromptCancelledError, select, text } from "eazcli/prompt";
 ```
 
-型: `PromptOptions`、`TextPromptOptions`
+型: `PromptOptions`、`TextPromptOptions`、`NumberPromptOptions`、`PasswordPromptOptions`
 
-`text` / `confirm` / `select` と `PromptCancelledError` はメインエントリからも取得できます。
+`text` / `confirm` / `select` / `number` / `password` と `PromptCancelledError` はメインエントリからも取得できます。
