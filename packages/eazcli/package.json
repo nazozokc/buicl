@@ -1,27 +1,63 @@
 {
   "name": "eazcli",
-  "version": "0.4.0",
+  "version": "0.1.0",
   "description": "Zero-dependency, type-safe CLI toolkit: parse, route, validate and render help from one declaration",
   "type": "module",
   "license": "MIT",
-  "author": { "name": "nazozokc", "url": "https://github.com/nazozokc" },
-  "repository": { "type": "git", "url": "git+https://github.com/nazozokc/eazcli.git" },
+  "author": {
+    "name": "nazozokc",
+    "url": "https://github.com/nazozokc"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nazozokc/eazcli.git"
+  },
   "homepage": "https://github.com/nazozokc/eazcli",
-  "bugs": { "url": "https://github.com/nazozokc/eazcli/issues" },
-  "keywords": ["cli", "command-line", "arguments", "parser", "typescript", "zero-dependency"],
-  "engines": { "node": ">=22" },
+  "bugs": {
+    "url": "https://github.com/nazozokc/eazcli/issues"
+  },
+  "keywords": [
+    "cli",
+    "command-line",
+    "arguments",
+    "parser",
+    "typescript",
+    "zero-dependency"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "packageManager": "pnpm@12.29.0",
-  "publishConfig": { "access": "public", "provenance": true },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
-    "./testing": { "types": "./dist/testing.d.ts", "import": "./dist/testing.js" },
-    "./config": { "types": "./dist/config.d.ts", "import": "./dist/config.js" },
-    "./prompt": { "types": "./dist/prompt.d.ts", "import": "./dist/prompt.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js"
+    },
+    "./config": {
+      "types": "./dist/config.d.ts",
+      "import": "./dist/config.js"
+    },
+    "./prompt": {
+      "types": "./dist/prompt.d.ts",
+      "import": "./dist/prompt.js"
+    }
   },
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
