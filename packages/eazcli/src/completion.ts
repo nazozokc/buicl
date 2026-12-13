@@ -7,6 +7,7 @@
  */
 
 import type { CompiledCli, CompiledNode } from "./compile.ts";
+import { HELP_COMMAND_DESCRIPTION, hasImplicitHelp, optionEntries } from "./describe.ts";
 import { UsageError } from "./errors.ts";
 import type { Shell } from "./types.ts";
 import { kebab } from "./util.ts";
@@ -48,12 +49,10 @@ interface CompletionTree {
   readonly hasPositionals: boolean;
 }
 
-const optionEntries = (node: CompiledNode): CompletionOption[] => {
+const completionOptions = (node: CompiledNode): CompletionOption[] => {
   const options: CompletionOption[] = [];
 
-  for (const [key, spec] of Object.entries(node.args)) {
-    if (spec.kind === "positional") continue;
-
+  for (const [key, spec] of optionEntries(node.args)) {
     options.push({
       name: `--${kebab(key)}`,
       short: spec.short,
@@ -89,7 +88,7 @@ const walk = (
     commands: node.childList.flatMap((child) =>
       child.names.map((token) => ({ token, description: child.description ?? "" })),
     ),
-    options: optionEntries(node),
+    options: completionOptions(node),
   });
 
   for (const child of node.childList) {
@@ -109,10 +108,10 @@ const buildTree = (cli: CompiledCli): CompletionTree => {
   // `help <command>` is a routing shortcut rather than a tree node, so it has to
   // be added by hand for completion to match what `run` actually accepts.
   const root = levels[0];
-  if (root !== undefined && cli.children.size > 0 && !cli.children.has("help")) {
+  if (root !== undefined && hasImplicitHelp(cli)) {
     levels[0] = {
       ...root,
-      commands: [...root.commands, { token: "help", description: "show help for a command" }],
+      commands: [...root.commands, { token: "help", description: HELP_COMMAND_DESCRIPTION }],
     };
   }
 
