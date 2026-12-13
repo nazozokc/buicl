@@ -14,7 +14,12 @@ export const mergeDefaults = (defaults: unknown, value: unknown): unknown => {
   if (!isPlainObject(defaults) || !isPlainObject(value)) return value;
   const merged: Record<string, unknown> = { ...defaults };
   for (const [key, nested] of Object.entries(value)) {
-    merged[key] = key in defaults ? mergeDefaults(defaults[key], nested) : nested;
+    // JSON.parse keeps `__proto__` as an own key, but `merged["__proto__"] = x`
+    // invokes the setter and swaps the prototype instead. The values would then
+    // be readable as inherited properties while `Object.keys`-based validation
+    // never sees them.
+    if (key === "__proto__") continue;
+    merged[key] = Object.hasOwn(defaults, key) ? mergeDefaults(defaults[key], nested) : nested;
   }
   return merged;
 };

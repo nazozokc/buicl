@@ -3,10 +3,13 @@
 import type { CompletionOption, CompletionTree } from "../model.ts";
 import { caseLabel, functionName } from "./common.ts";
 
+/** Single-quote text for zsh, escaping embedded quotes the `'\''` way. */
+const zshQuote = (text: string): string => `'${text.replace(/'/g, "'\\''")}'`;
+
 /** `name:description` entries cannot contain a raw colon or quote. */
 const zshEntry = (token: string, description: string): string => {
-  const clean = description.replace(/:/g, " -").replace(/\n/g, " ").replace(/'/g, "'\\''");
-  return `'${token}:${clean}'`;
+  const clean = description.replace(/:/g, " -").replace(/\n/g, " ");
+  return zshQuote(`${token}:${clean}`);
 };
 
 /** Value completion for options with a fixed choice list. */
@@ -52,7 +55,7 @@ export const renderZsh = (name: string, tree: CompletionTree): string => {
 
   const choices = choiceCases(
     tree,
-    (option, key) => `    ${key}) compadd -- ${option.choices.join(" ")}; return ;;`,
+    (option, key) => `    ${key}) compadd -- ${option.choices.map(zshQuote).join(" ")}; return ;;`,
   );
   if (choices.length > 0) {
     lines.push('  case "$path:$prev" in', ...choices, "  esac");

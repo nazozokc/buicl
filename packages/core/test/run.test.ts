@@ -247,7 +247,9 @@ describe("errors", () => {
       commands: {
         bad: command({
           run: () => {
-            throw new UsageError("bad\rEVIL\nforged", { hint: "hint\rEVIL\nforged" });
+            throw new UsageError("bad\r\u009bEVIL\nforged", {
+              hint: "hint\u009d\rEVIL\nforged",
+            });
           },
         }),
       },
@@ -260,6 +262,8 @@ describe("errors", () => {
     expect(capture.stderr().trim().split("\n")).toHaveLength(2);
     expect(capture.stderr()).toContain("bad EVIL forged");
     expect(capture.stderr()).toContain("hint EVIL forged");
+    expect(capture.stderr()).not.toContain("\u009b");
+    expect(capture.stderr()).not.toContain("\u009d");
   });
 
   it("exits 1 for a runtime error without a hint", async () => {

@@ -46,8 +46,10 @@ export const assertNoPositionalGlobals = (args: Args): void => {
 export const sanitize = (text: string): string =>
   text
     .replace(/[\r\n]+/g, " ")
+    // C0 and C1 controls, plus DEL. C1 covers the 8-bit forms of CSI (`\u009b`),
+    // OSC (`\u009d`) and friends, which some terminals still honour.
     // eslint-disable-next-line no-control-regex -- stripping them is the point
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, "");
 
 /**
  * True when a token can be consumed as an option value: anything that does not

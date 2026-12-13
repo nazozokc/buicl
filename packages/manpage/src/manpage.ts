@@ -122,7 +122,9 @@ const appendCommand = (
   if (node.examples.length > 0) {
     lines.push(".PP", bold("EXAMPLES"));
     for (const [invocation, description] of node.examples) {
-      lines.push(".TP", bold(flag(invocation)));
+      // An example is free-form text: escape it like a description so a
+      // backslash or a line starting with `.` cannot inject roff requests.
+      lines.push(".TP", bold(escapeText(invocation)));
       lines.push(description === "" ? "\\&" : escapeText(description));
     }
   }

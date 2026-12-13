@@ -2,7 +2,11 @@
 
 import type { CompletionTree } from "../model.ts";
 
-const fishQuote = (text: string): string => `'${text.replace(/'/g, "\\'").replace(/\n/g, " ")}'`;
+// Fish only honours `\'` and `\\` inside single quotes, so the backslash has to
+// be escaped first: a value ending in `\` would otherwise escape the closing
+// quote and let the rest of the value run as shell syntax.
+const fishQuote = (text: string): string =>
+  `'${text.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n/g, " ")}'`;
 
 /** Render a fish completion script. */
 export const renderFish = (name: string, tree: CompletionTree): string => {

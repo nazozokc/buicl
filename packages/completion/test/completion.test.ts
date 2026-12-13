@@ -74,6 +74,25 @@ describe("bash", () => {
     if (result.error !== undefined) return;
     expect(result.status).toBe(0);
   });
+
+  it("escapes choice values so they cannot break out of the script", () => {
+    const tricky = defineCli({
+      name: "demo",
+      commands: {
+        pick: command({
+          args: { mode: arg.oneOf(["a\"b", "$(touch pwned)", "back\\slash"]) },
+          run: () => {},
+        }),
+      },
+    });
+    const script = tricky.completion("bash");
+    expect(script).toContain('a\\"b');
+    expect(script).toContain("\\$(touch pwned)");
+    expect(script).toContain("back\\\\slash");
+    const result = spawnSync("bash", ["-n"], { input: script, encoding: "utf8" });
+    if (result.error !== undefined) return;
+    expect(result.status).toBe(0);
+  });
 });
 
 describe("zsh", () => {
@@ -97,7 +116,22 @@ describe("zsh", () => {
   });
 
   it("completes an option's choices", () => {
-    expect(zsh).toContain('"hello:--mode") compadd -- dev prod; return ;;');
+    expect(zsh).toContain("compadd -- 'dev' 'prod'");
+  });
+
+  it("quotes choice values instead of expanding them", () => {
+    const tricky = defineCli({
+      name: "demo",
+      commands: {
+        pick: command({
+          args: { mode: arg.oneOf(["$(touch pwned)", "it's"]) },
+          run: () => {},
+        }),
+      },
+    });
+    const script = tricky.completion("zsh");
+    expect(script).toContain("'$(touch pwned)'");
+    expect(script).toContain("'it'\\''s'");
   });
 });
 
@@ -159,6 +193,19 @@ describe("fish", () => {
     expect(withHidden.completion("bash")).not.toMatch(/compgen -W "[^"]*\bsecret\b/);
     expect(withHidden.completion("zsh")).not.toContain("'secret:");
     expect(withHidden.completion("fish")).not.toContain("-a 'secret'");
+  });
+
+  it("escapes backslashes and quotes in choices", () => {
+    const tricky = defineCli({
+      name: "demo",
+      commands: {
+        pick: command({
+          args: { mode: arg.string({ choices: ["it's", "back\\"] }) },
+          run: () => {},
+        }),
+      },
+    });
+    expect(tricky.completion("fish")).toContain("-a 'it\\'s back\\\\'");
   });
 });
 

@@ -100,6 +100,23 @@ describe("loadConfig", () => {
     expect(source.data).toEqual({ ui: { color: "always", width: 80 } });
   });
 
+  it("ignores a __proto__ key instead of replacing the prototype", () => {
+    const root = tempDir();
+    write(join(root, "demo", "config.json"), '{"__proto__":{"admin":true}}');
+
+    const source = loadConfig({
+      app: "demo",
+      env: { XDG_CONFIG_HOME: root },
+      defaults: { ui: { color: "auto" } },
+    });
+
+    const data = source.data as Record<string, unknown>;
+    expect(Object.hasOwn(data, "admin")).toBe(false);
+    expect(data.admin).toBeUndefined();
+    expect(Object.getPrototypeOf(data)).toBe(Object.prototype);
+    expect(data.ui).toEqual({ color: "auto" });
+  });
+
   it("reads an explicit file", () => {
     const root = tempDir();
     write(join(root, "custom.json"), '{"a":1}');
