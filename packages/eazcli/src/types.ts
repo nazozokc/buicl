@@ -168,30 +168,44 @@ export interface Command {
   readonly run?: (ctx: RunContext) => CommandResult;
 }
 
-/** A command declaration with typed arguments, as accepted by `command()`. */
-export interface CommandDeclaration<A extends Args = Args> extends Omit<Command, "args" | "run"> {
+/**
+ * A command declaration with typed arguments, as accepted by `command()`.
+ *
+ * `V` is the full argument table the run function sees. It is `A` for a plain
+ * command and `G & A` when the declaration came from `withGlobals()`.
+ */
+export interface CommandDeclaration<A extends Args = Args, V extends Args = A>
+  extends Omit<Command, "args" | "run"> {
   readonly args?: A;
-  readonly run?: (ctx: RunContext<A>) => CommandResult;
+  readonly run?: (ctx: RunContext<V>) => CommandResult;
 }
 
 /** A name-to-command table. */
 export type CommandMap = Readonly<Record<string, Command>>;
 
 /** Lifecycle hooks around a single invocation. */
-export interface Hooks {
-  readonly beforeRun?: (ctx: RunContext<Args>) => void | Promise<void>;
-  readonly afterRun?: (ctx: RunContext<Args>) => void | Promise<void>;
+export interface Hooks<G extends Args = Args> {
+  readonly beforeRun?: (ctx: RunContext<G>) => void | Promise<void>;
+  readonly afterRun?: (ctx: RunContext<G>) => void | Promise<void>;
   /** Return an exit code to replace the default error report. */
   readonly onError?: (error: unknown, io: IO) => number | undefined | Promise<number | undefined>;
 }
 
 /** The declaration handed to `defineCli`. */
-export interface CliConfig {
+export interface CliConfig<G extends Args = Args> {
   readonly name: string;
   readonly version?: string;
   readonly description?: string;
+  /**
+   * Options accepted by every command, including the root.
+   *
+   * Only options are allowed; a positional would have no meaningful place in
+   * every command. Collisions with a command's own arguments fail at
+   * definition time.
+   */
+  readonly args?: G;
   readonly commands?: CommandMap;
-  readonly hooks?: Hooks;
+  readonly hooks?: Hooks<G>;
   /** Extra lines printed at the bottom of the root help. */
   readonly footer?: readonly string[];
 }
@@ -207,6 +221,22 @@ export interface Cli {
   help(path?: readonly string[], options?: HelpOptions): string;
   /** Render a completion script for the given shell. */
   completion(shell: Shell): string;
+  /** Render one roff manpage covering the whole command tree. */
+  manpage(options?: ManpageOptions): string;
+}
+
+/** Options for `Cli.manpage`. */
+export interface ManpageOptions {
+  /** Manual section, e.g. `1`. Defaults to `1`. */
+  readonly section?: number;
+  /** Date shown in the header. Defaults to empty, keeping output deterministic. */
+  readonly date?: string;
+  /** Source shown in the header. Defaults to `name version`. */
+  readonly source?: string;
+  /** Manual name shown in the header. Defaults to the CLI name. */
+  readonly manual?: string;
+  /** Include commands marked `hidden`. Defaults to `false`. */
+  readonly includeHidden?: boolean;
 }
 
 /** Options for `Cli.run`. */

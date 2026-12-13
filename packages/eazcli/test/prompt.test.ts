@@ -39,15 +39,17 @@ describe("text prompt", () => {
 });
 
 describe("confirm prompt", () => {
-  it.each([["y\n", true], ["YES\n", true], ["n\n", false], ["\n", false]] as const)(
-    "parses %j as %s",
-    async (input, expected) => {
-      const io = promptIO();
-      const answer = confirm("Continue?", io);
-      io.input.end(input);
-      await expect(answer).resolves.toBe(expected);
-    },
-  );
+  it.each([
+    ["y\n", true],
+    ["YES\n", true],
+    ["n\n", false],
+    ["\n", false],
+  ] as const)("parses %j as %s", async (input, expected) => {
+    const io = promptIO();
+    const answer = confirm("Continue?", io);
+    io.input.end(input);
+    await expect(answer).resolves.toBe(expected);
+  });
 
   it("retries invalid answers and supports a true default", async () => {
     const io = promptIO();

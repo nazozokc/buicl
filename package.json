@@ -1,7 +1,7 @@
 {
   "name": "eazcli",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.4.0",
   "description": "Zero-dependency, type-safe CLI toolkit: parse, route, validate and render help from one declaration",
   "type": "module",
   "license": "MIT",
@@ -56,6 +56,10 @@
     "LICENSE"
   ],
   "scripts": {
+    "typecheck": "pnpm --filter eazcli typecheck",
+    "lint": "biome check .",
+    "test": "pnpm --filter eazcli test",
+    "build": "pnpm --filter eazcli build",
     "docs:dev": "pnpm --filter docs dev",
     "docs:build": "pnpm --filter docs build",
     "docs:preview": "pnpm --filter docs preview"

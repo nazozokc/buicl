@@ -1,0 +1,93 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`manpage > matches the golden output 1`] = `
+".TH "DEMO" "1" "2026-12-13" "demo 1.0.0" "demo"
+.SH NAME
+demo \\- demo cli
+.SH SYNOPSIS
+\\fBdemo\\fP [\\fIcommand\\fP] [\\fIoptions\\fP]
+.SH DESCRIPTION
+demo cli
+.PP
+Global options apply to every command.
+.SH COMMANDS
+.TP
+\\fBhello\\fP (aliases: hi)
+say hello
+.TP
+\\fBnested\\fP
+a group
+.TP
+\\fBescape\\fP
+\\&.keep\\ethis \\- and that
+.TP
+\\fBhelp\\fP
+show help for a command
+.SH OPTIONS
+.TP
+\\fB\\-h, \\-\\-help\\fP
+show help
+.TP
+\\fB\\-V, \\-\\-version\\fP
+print the version
+.TP
+\\fB\\-\\-json\\fP
+print raw JSON
+.SS "hello"
+\\fBdemo hello\\fP \\fI<name>\\fP [\\fIoptions\\fP]
+.PP
+say hello
+.PP
+\\fBARGUMENTS\\fP
+.TP
+\\fI<name>\\fP
+who to greet
+.PP
+\\fBOPTIONS\\fP
+.TP
+\\fB\\-\\-mode\\fP \\fI<value>\\fP
+runtime mode
+.TP
+\\fB\\-l, \\-\\-loud\\fP
+shout
+.PP
+\\fBEXAMPLES\\fP
+.TP
+\\fBdemo hello world\\fP
+greet the world
+.SS "nested"
+\\fBdemo nested\\fP [\\fIcommand\\fP] [\\fIoptions\\fP]
+.PP
+a group
+.PP
+\\fBSUBCOMMANDS\\fP
+.TP
+\\fBdeep\\fP
+go deep
+.SS "nested deep"
+\\fBdemo nested deep\\fP [\\fI<file>\\fP] [\\fIoptions\\fP]
+.PP
+go deep
+.PP
+\\fBARGUMENTS\\fP
+.TP
+\\fI<file>\\fP
+input file
+.SS "escape"
+\\fBdemo escape\\fP [\\fIoptions\\fP]
+.PP
+\\&.keep\\ethis \\- and that
+.SH EXIT STATUS
+.TP
+\\fB0\\fP
+Success.
+.TP
+\\fB1\\fP
+Runtime error, or an invocation that is missing a command.
+.TP
+\\fB2\\fP
+Usage error.
+.SH SEE ALSO
+Docs: https://example.com
+"
+`;

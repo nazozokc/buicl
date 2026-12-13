@@ -15,7 +15,7 @@ export type {
 } from "./arg.ts";
 export { arg } from "./arg.ts";
 export { defineCli, main } from "./cli.ts";
-export { command } from "./command.ts";
+export { command, withGlobals } from "./command.ts";
 export { SUPPORTED_SHELLS } from "./completion.ts";
 export {
   InvalidValueError,
@@ -24,8 +24,8 @@ export {
   UsageError,
 } from "./errors.ts";
 export { createIO } from "./io.ts";
-export { confirm, PromptCancelledError, select, text } from "./prompt.ts";
 export type { PromptOptions, TextPromptOptions } from "./prompt.ts";
+export { confirm, PromptCancelledError, select, text } from "./prompt.ts";
 export type {
   Arg,
   ArgKind,
@@ -42,6 +42,7 @@ export type {
   Hooks,
   IO,
   IsPresent,
+  ManpageOptions,
   NumberArg,
   OptionArg,
   PositionalArg,

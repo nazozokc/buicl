@@ -8,20 +8,21 @@
  * meant to absorb: same flags, same help, no parser of its own.
  */
 
-import { arg, command, defineCli, main, UsageError } from "../src/index.ts";
+import { arg, command, defineCli, main, UsageError, withGlobals } from "../src/index.ts";
 
-const json = arg.boolean({ description: "print raw JSON" });
+const globals = { json: arg.boolean({ description: "print raw JSON" }) } as const;
+const cmd = withGlobals(globals);
 
 const cli = defineCli({
   name: "otenki",
   version: "0.3.2",
   description: "view weather for any place on earth from the terminal",
+  args: globals,
   commands: {
-    today: command({
+    today: cmd({
       description: "current weather",
       args: {
         location: arg.positional({ multiple: true, description: "place name or lat lon pair" }),
-        json,
       },
       run: ({ values, io }) => {
         const place = values.location.join(" ");
@@ -32,11 +33,10 @@ const cli = defineCli({
         io.stdout(`${place}: sunny, 21°C\n`);
       },
     }),
-    weekly: command({
+    weekly: cmd({
       description: "7 day forecast",
       args: {
         location: arg.positional({ multiple: true, description: "place name or lat lon pair" }),
-        json,
       },
       run: ({ values, io }) => {
         const place = values.location.join(" ") || "(configured location)";

@@ -1,6 +1,7 @@
 /** Declaring a command. */
 
 import type { Args, Command, CommandDeclaration } from "./types.ts";
+import { assertNoPositionalGlobals } from "./util.ts";
 
 /**
  * Declare a command.
@@ -14,3 +15,23 @@ import type { Args, Command, CommandDeclaration } from "./types.ts";
 export const command = <A extends Args = Record<never, never>>(
   declaration: CommandDeclaration<A>,
 ): Command => declaration as unknown as Command;
+
+/**
+ * Bind a CLI's global options to a command factory.
+ *
+ * The globals themselves are still declared on `defineCli` so the parser and
+ * help renderer can see them; this factory only carries their types into the
+ * run function, where `values` contains both the global and the command's own
+ * arguments.
+ *
+ * Global options must be options: a positional cannot appear in every command.
+ *
+ * @param globals - The same table passed to `defineCli` as `args`.
+ */
+export const withGlobals = <const G extends Args>(globals: G) => {
+  assertNoPositionalGlobals(globals);
+
+  return <const A extends Args = Record<never, never>>(
+    declaration: CommandDeclaration<A, G & A>,
+  ): Command => command<A>(declaration as unknown as CommandDeclaration<A>);
+};

@@ -3,9 +3,10 @@
 import { compileCli } from "./compile.ts";
 import { renderCompletion } from "./completion.ts";
 import { renderHelp } from "./help.ts";
+import { renderManpage } from "./manpage.ts";
 import { runCli } from "./run.ts";
 import { createPainter } from "./style.ts";
-import type { Cli, CliConfig } from "./types.ts";
+import type { Args, Cli, CliConfig } from "./types.ts";
 
 /**
  * Validate a declaration and turn it into a runnable CLI.
@@ -15,7 +16,7 @@ import type { Cli, CliConfig } from "./types.ts";
  *
  * @param config - The CLI declaration.
  */
-export const defineCli = (config: CliConfig): Cli => {
+export const defineCli = <const G extends Args = Args>(config: CliConfig<G>): Cli => {
   const compiled = compileCli(config);
 
   return {
@@ -27,6 +28,7 @@ export const defineCli = (config: CliConfig): Cli => {
     help: (path: readonly string[] = [], options = {}) =>
       renderHelp(compiled, path, createPainter(options.color === true)),
     completion: (shell) => renderCompletion(compiled, shell),
+    manpage: (options = {}) => renderManpage(compiled, options),
   };
 };
 
