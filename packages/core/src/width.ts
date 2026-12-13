@@ -10,7 +10,15 @@
 const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]|\u001b\][^\u0007]*(?:\u0007|\u001b\\)|\u001b[@-_]/g;
 
 /** Remove ANSI escape sequences. */
-export const stripAnsi = (text: string): string => text.replace(ANSI, "");
+export const stripAnsi = (text: string): string =>
+  // `String#replace` is not free even when nothing matches; the escape check is.
+  text.includes("\u001b") ? text.replace(ANSI, "") : text;
+
+/**
+ * Printable ASCII: every character is one cell, so its width is its length and
+ * grapheme segmentation adds nothing.
+ */
+const ASCII_PRINTABLE = /^[\x20-\x7e]*$/;
 
 /**
  * Combining marks and zero-width formatting characters: they occupy no cell of
@@ -83,12 +91,34 @@ const WIDE: readonly (readonly [number, number])[] = [
   [0x20000, 0x3fffd],
 ];
 
-const SEGMENTER = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+let segmenterInstance: Intl.Segmenter | undefined;
+
+/**
+ * The grapheme segmenter, built on first use.
+ *
+ * Constructing it costs milliseconds, and pure parsing never needs it, so a
+ * CLI that only parses arguments must not pay for it at import time.
+ */
+const segmenter = (): Intl.Segmenter =>
+  (segmenterInstance ??= new Intl.Segmenter(undefined, { granularity: "grapheme" }));
+
+/** Grapheme clusters of `text`, for the non-ASCII paths. */
+function* segmentsOf(text: string): Generator<string> {
+  for (const { segment } of segmenter().segment(text)) yield segment;
+}
 
 const isWide = (codePoint: number): boolean => {
-  for (const [start, end] of WIDE) {
-    if (codePoint < start) return false;
-    if (codePoint <= end) return true;
+  // `WIDE` is sorted and disjoint, so binary search beats scanning it for every
+  // code point of every non-ASCII string.
+  let low = 0;
+  let high = WIDE.length - 1;
+  while (low <= high) {
+    const middle = (low + high) >> 1;
+    const range = WIDE[middle];
+    if (range === undefined) return false;
+    if (codePoint < range[0]) high = middle - 1;
+    else if (codePoint > range[1]) low = middle + 1;
+    else return true;
   }
   return false;
 };
@@ -136,8 +166,12 @@ const clusterWidth = (cluster: string): number => {
  * @param text - The text to measure.
  */
 export const displayWidth = (text: string): number => {
+  const plain = stripAnsi(text);
+  // ASCII is one cell per code unit, so segmentation would only add overhead.
+  if (ASCII_PRINTABLE.test(plain)) return plain.length;
+
   let width = 0;
-  for (const { segment } of SEGMENTER.segment(stripAnsi(text))) width += clusterWidth(segment);
+  for (const { segment } of segmenter().segment(plain)) width += clusterWidth(segment);
   return width;
 };
 
@@ -170,8 +204,10 @@ export const wrapText = (text: string, width: number): string[] => {
     let lineWidth = 0;
     let lastSpace = -1;
 
-    for (const { segment } of SEGMENTER.segment(paragraph)) {
-      const segmentWidth = clusterWidth(segment);
+    const plain = ASCII_PRINTABLE.test(paragraph);
+
+    for (const segment of plain ? paragraph : segmentsOf(paragraph)) {
+      const segmentWidth = plain ? 1 : clusterWidth(segment);
 
       if (line !== "" && lineWidth + segmentWidth > width) {
         if (lastSpace > 0) {
