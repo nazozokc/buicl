@@ -46,7 +46,7 @@ export const assertNoPositionalGlobals = (args: Args): void => {
 export const sanitize = (text: string): string =>
   text
     .replace(/[\r\n]+/g, " ")
-    // biome-ignore lint/suspicious/noControlCharactersInRegex: stripping them is the point
+    // eslint-disable-next-line no-control-regex -- stripping them is the point
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
 
 /**

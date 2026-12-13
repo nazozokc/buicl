@@ -6,7 +6,7 @@
  * the width has to be measured in cells instead.
  */
 
-/* biome-ignore lint/suspicious/noControlCharactersInRegex: matching escapes is the point */
+/* eslint-disable-next-line no-control-regex -- matching escapes is the point */
 const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]|\u001b\][^\u0007]*(?:\u0007|\u001b\\)|\u001b[@-_]/g;
 
 /** Remove ANSI escape sequences. */
