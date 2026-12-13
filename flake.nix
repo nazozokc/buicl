@@ -42,7 +42,7 @@
               # pnpm workspace, so only the runtime and package manager live here.
               pkgs.nodejs_24
               pkgs.pnpm
-              # <<< nix-flake-generate:packages
+              pkgs.just
             ];
             shellHook = ''
               echo "[devShell:buicl] node $(node --version) | pnpm $(pnpm --version)"
