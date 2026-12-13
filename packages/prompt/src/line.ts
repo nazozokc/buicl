@@ -149,7 +149,9 @@ const checkboxNumbered = <T extends string>(
 
       const answer = (await question("Selection: ")).trim();
       const indices =
-        answer === "" ? defaults.map((index) => index - 1) : parseSelection(answer, choices.length);
+        answer === ""
+          ? [...new Set(defaults)].map((index) => index - 1).sort((a, b) => a - b)
+          : parseSelection(answer, choices.length);
 
       if (indices === undefined) {
         output.write(
@@ -303,7 +305,12 @@ export const autocomplete = async <const T extends string>(
           ? undefined
           : `Choose one of: ${choices.join(", ")}`,
     });
-    return choices.find((choice) => normalize(choice).startsWith(normalize(value))) ?? value;
+    // An exact answer wins over a longer choice that merely starts with it.
+    return (
+      choices.find((choice) => normalize(choice) === normalize(value)) ??
+      choices.find((choice) => normalize(choice).startsWith(normalize(value))) ??
+      value
+    );
   }
 
   const output = options.output ?? process.stdout;
@@ -334,8 +341,17 @@ export const autocomplete = async <const T extends string>(
     if (key.type === "char") {
       query += key.value;
       index = 0;
+    } else if (key.type === "space") {
+      query += " ";
+      index = 0;
+    } else if (key.type === "tab") {
+      const match = matches[index] ?? matches[0];
+      if (match !== undefined) {
+        query = match;
+        index = 0;
+      }
     } else if (key.type === "backspace") {
-      query = query.slice(0, -1);
+      query = query.replace(/.$/u, "");
       index = 0;
     } else if (key.type === "up") {
       index = matches.length === 0 ? 0 : (index - 1 + matches.length) % matches.length;
@@ -410,7 +426,10 @@ const parseDate = (text: string): Date | undefined => {
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
-  const date = new Date(year, month - 1, day);
+  // `new Date(year, ...)` maps 0-99 to 1900-1999, so set the year explicitly.
+  const date = new Date(0);
+  date.setFullYear(year, month - 1, day);
+  date.setHours(0, 0, 0, 0);
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
     return undefined;
   }
@@ -460,9 +479,9 @@ export const number = (message: string, options: NumberPromptOptions = {}): Prom
     const suffix = options.default === undefined ? ": " : ` (${options.default}): `;
     for (;;) {
       const answer = (await question(`${message}${suffix}`)).trim();
-      if (answer === "" && options.default !== undefined) return options.default;
-      const value = Number(answer);
-      if (answer === "" || Number.isNaN(value)) {
+      const useDefault = answer === "" && options.default !== undefined;
+      const value = useDefault ? (options.default as number) : Number(answer);
+      if ((answer === "" && !useDefault) || Number.isNaN(value)) {
         output.write("Please enter a number.\n");
         continue;
       }

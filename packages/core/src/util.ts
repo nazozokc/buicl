@@ -71,4 +71,4 @@ export const sanitize = (text: string): string =>
  * look like a flag, plus negative numbers so `--lat -33.86` keeps working.
  */
 export const isValueLike = (token: string): boolean =>
-  token === "-" || !token.startsWith("-") || /^-\d/.test(token);
+  token === "-" || !token.startsWith("-") || /^-(?:\d|\.\d)/.test(token);

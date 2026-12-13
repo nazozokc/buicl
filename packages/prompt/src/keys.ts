@@ -16,6 +16,7 @@ export type Key =
   | { readonly type: "right" }
   | { readonly type: "enter" }
   | { readonly type: "space" }
+  | { readonly type: "tab" }
   | { readonly type: "backspace" }
   | { readonly type: "cancel" }
   | { readonly type: "char"; readonly value: string };
@@ -29,6 +30,7 @@ export interface KeyOptions {
 /** A readable that is a TTY and can switch to raw mode. */
 interface RawInput extends Readable {
   readonly isTTY?: boolean;
+  readonly isRaw?: boolean;
   setRawMode?(mode: boolean): void;
 }
 
@@ -54,9 +56,13 @@ const parseKeys = (buffer: string): { keys: Key[]; rest: string } => {
     const rest = buffer.slice(index);
 
     if (rest.startsWith("\u001b[")) {
-      if (rest.length < 3) break;
-      const code = rest.charAt(2);
-      index += 3;
+      // A CSI sequence is `ESC [ parameters final`; consume it whole so the
+      // parameter bytes of e.g. Ctrl-Up (`ESC [ 1 ; 5 A`) are not read as text.
+      // eslint-disable-next-line no-control-regex -- matching the ESC byte is the point
+      const csi = /^\u001b\[[0-9;:<=>?]*[A-Za-z~]/.exec(rest);
+      if (csi === null) break;
+      index += csi[0].length;
+      const code = csi[0].charAt(csi[0].length - 1);
       if (code === "A") keys.push({ type: "up" });
       else if (code === "B") keys.push({ type: "down" });
       else if (code === "C") keys.push({ type: "right" });
@@ -69,6 +75,7 @@ const parseKeys = (buffer: string): { keys: Key[]; rest: string } => {
     if (character === "\u0003") keys.push({ type: "cancel" });
     else if (character === "\r" || character === "\n") keys.push({ type: "enter" });
     else if (character === " ") keys.push({ type: "space" });
+    else if (character === "\t") keys.push({ type: "tab" });
     else if (character === "\u007f" || character === "\b") keys.push({ type: "backspace" });
     else if (character >= " ") keys.push({ type: "char", value: character });
   }
@@ -83,6 +90,7 @@ const parseKeys = (buffer: string): { keys: Key[]; rest: string } => {
  */
 export async function* keypresses(options: KeyOptions = {}): AsyncGenerator<Key> {
   const input = inputOf(options) as RawInput;
+  const wasRaw = input.isRaw ?? false;
   input.setRawMode?.(true);
   input.resume();
 
@@ -126,7 +134,7 @@ export async function* keypresses(options: KeyOptions = {}): AsyncGenerator<Key>
   } finally {
     input.off("data", onData);
     input.off("end", onEnd);
-    input.setRawMode?.(false);
+    input.setRawMode?.(wasRaw);
     input.pause();
   }
 }
