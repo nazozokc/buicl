@@ -9,7 +9,7 @@ const script = cli.completion("bash");
 Supported shells are exposed as `SUPPORTED_SHELLS` and the `Shell` type.
 
 ```ts
-import { SUPPORTED_SHELLS } from "eazcli";
+import { SUPPORTED_SHELLS } from "lebo";
 // ["bash", "zsh", "fish"]
 ```
 

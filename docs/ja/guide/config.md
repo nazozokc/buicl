@@ -1,9 +1,9 @@
 # 設定ファイル
 
-`eazcli/config` は JSON + XDG の設定ローダです。`node:fs` を使う唯一のモジュールなのでサブパスに分かれており、設定を使わない CLI はファイルシステム API をロードしません。
+`lebo/config` は JSON + XDG の設定ローダです。`node:fs` を使う唯一のモジュールなのでサブパスに分かれており、設定を使わない CLI はファイルシステム API をロードしません。
 
 ```ts
-import { loadConfig } from "eazcli/config";
+import { loadConfig } from "lebo/config";
 
 const { data, path } = loadConfig({
   app: "my-cli",
@@ -52,7 +52,7 @@ interface LoadConfigOptions<T> {
 ## ユーティリティ
 
 ```ts
-import { configPath, findUp } from "eazcli/config";
+import { configPath, findUp } from "lebo/config";
 
 configPath("my-cli");            // ~/.config/my-cli/config.json
 findUp(".git");                  // 祖先ディレクトリを探す

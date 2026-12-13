@@ -1,9 +1,9 @@
 # Testing
 
-`run()` never touches `process` if you pass it an `IO`. Just pass `captureIO()` from `eazcli/testing` and you can write integration tests without mocks.
+`run()` never touches `process` if you pass it an `IO`. Just pass `captureIO()` from `lebo/testing` and you can write integration tests without mocks.
 
 ```ts
-import { captureIO } from "eazcli/testing";
+import { captureIO } from "lebo/testing";
 
 const capture = captureIO();
 const code = await cli.run(["hello", "world"], { io: capture.io });
@@ -34,7 +34,7 @@ const capture = captureIO({ color: true, env: { NO_COLOR: "1" } });
 You can assert on exit codes directly.
 
 ```ts
-import { UsageError } from "eazcli";
+import { UsageError } from "lebo";
 
 const capture = captureIO();
 const code = await cli.run(["cache"], { io: capture.io });

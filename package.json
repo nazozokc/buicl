@@ -1,5 +1,5 @@
 {
-  "name": "eazcli",
+  "name": "lebo",
   "private": true,
   "version": "0.5.2",
   "description": "Zero-dependency, type-safe CLI toolkit: parse, route, validate and render help from one declaration",
@@ -11,11 +11,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nazozokc/eazcli.git"
+    "url": "git+https://github.com/nazozokc/lebo.git"
   },
-  "homepage": "https://github.com/nazozokc/eazcli",
+  "homepage": "https://github.com/nazozokc/lebo",
   "bugs": {
-    "url": "https://github.com/nazozokc/eazcli/issues"
+    "url": "https://github.com/nazozokc/lebo/issues"
   },
   "keywords": [
     "cli",
@@ -56,10 +56,10 @@
     "LICENSE"
   ],
   "scripts": {
-    "typecheck": "pnpm --filter eazcli typecheck",
+    "typecheck": "pnpm --filter lebo typecheck",
     "lint": "biome check .",
-    "test": "pnpm --filter eazcli test",
-    "build": "pnpm --filter eazcli build",
+    "test": "pnpm --filter lebo test",
+    "build": "pnpm --filter lebo build",
     "docs:dev": "pnpm --filter docs dev",
     "docs:build": "pnpm --filter docs build",
     "docs:preview": "pnpm --filter docs preview"

@@ -7,7 +7,7 @@ import { ConfigError, configPath, findUp, loadConfig } from "../src/config.ts";
 const roots: string[] = [];
 
 const tempDir = (): string => {
-  const directory = mkdtempSync(join(tmpdir(), "eazcli-config-"));
+  const directory = mkdtempSync(join(tmpdir(), "lebo-config-"));
   roots.push(directory);
   return directory;
 };

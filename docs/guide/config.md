@@ -1,9 +1,9 @@
 # Configuration file
 
-`eazcli/config` is a JSON + XDG configuration loader. It is the only module that uses `node:fs`, so it lives in its own subpath: a CLI that doesn't use configuration never loads the filesystem API.
+`lebo/config` is a JSON + XDG configuration loader. It is the only module that uses `node:fs`, so it lives in its own subpath: a CLI that doesn't use configuration never loads the filesystem API.
 
 ```ts
-import { loadConfig } from "eazcli/config";
+import { loadConfig } from "lebo/config";
 
 const { data, path } = loadConfig({
   app: "my-cli",
@@ -52,7 +52,7 @@ If both `defaults` and the file are plain objects, nested objects are merged rec
 ## Utilities
 
 ```ts
-import { configPath, findUp } from "eazcli/config";
+import { configPath, findUp } from "lebo/config";
 
 configPath("my-cli");            // ~/.config/my-cli/config.json
 findUp(".git");                  // 祖先ディレクトリを探す

@@ -31,7 +31,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm docs:build
         env:
-          DOCS_BASE: /eazcli/
+          DOCS_BASE: /lebo/
 
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'

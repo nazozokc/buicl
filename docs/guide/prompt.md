@@ -1,9 +1,9 @@
 # Prompts
 
-`eazcli/prompt` provides `text` / `confirm` / `select` / `number` / `password` built on Node.js `readline`. A TTY is not required: you can swap the streams for stdin/stdout, for example in tests.
+`lebo/prompt` provides `text` / `confirm` / `select` / `number` / `password` built on Node.js `readline`. A TTY is not required: you can swap the streams for stdin/stdout, for example in tests.
 
 ```ts
-import { confirm, number, password, select, text } from "eazcli/prompt";
+import { confirm, number, password, select, text } from "lebo/prompt";
 
 const name = await text("名前", { default: "Ada" });
 const proceed = await confirm("続けますか？"); // 既定は No
@@ -70,7 +70,7 @@ On a TTY the input is hidden: each character echoes `mask`, Backspace works, and
 End of input or Ctrl-C raises `PromptCancelledError`.
 
 ```ts
-import { PromptCancelledError, text } from "eazcli/prompt";
+import { PromptCancelledError, text } from "lebo/prompt";
 
 try {
   const name = await text("名前");

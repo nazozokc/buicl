@@ -1,6 +1,6 @@
 # 公開 API
 
-## メインエントリ `eazcli`
+## メインエントリ `lebo`
 
 ### 関数
 
@@ -53,10 +53,10 @@
 
 ## サブパス
 
-### `eazcli/testing`
+### `lebo/testing`
 
 ```ts
-import { captureIO } from "eazcli/testing";
+import { captureIO } from "lebo/testing";
 
 const capture = captureIO();
 // capture.io / capture.stdout() / capture.stderr() / capture.reset()
@@ -64,18 +64,18 @@ const capture = captureIO();
 
 型: `CapturedIO`
 
-### `eazcli/config`
+### `lebo/config`
 
 ```ts
-import { ConfigError, configPath, findUp, loadConfig } from "eazcli/config";
+import { ConfigError, configPath, findUp, loadConfig } from "lebo/config";
 ```
 
 型: `LoadConfigOptions<T>`、`ConfigSource<T>`
 
-### `eazcli/prompt`
+### `lebo/prompt`
 
 ```ts
-import { confirm, number, password, PromptCancelledError, select, text } from "eazcli/prompt";
+import { confirm, number, password, PromptCancelledError, select, text } from "lebo/prompt";
 ```
 
 型: `PromptOptions`、`TextPromptOptions`、`NumberPromptOptions`、`PasswordPromptOptions`

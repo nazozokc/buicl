@@ -41,7 +41,7 @@ const enThemeConfig = {
   sidebarMenuLabel: "Menu",
   returnToTopLabel: "Return to top",
   editLink: {
-    pattern: "https://github.com/nazozokc/eazcli/edit/main/docs/:path",
+    pattern: "https://github.com/nazozokc/lebo/edit/main/docs/:path",
     text: "Edit this page",
   },
   search: {
@@ -98,7 +98,7 @@ const jaThemeConfig = {
   sidebarMenuLabel: "メニュー",
   returnToTopLabel: "トップへ戻る",
   editLink: {
-    pattern: "https://github.com/nazozokc/eazcli/edit/main/docs/:path",
+    pattern: "https://github.com/nazozokc/lebo/edit/main/docs/:path",
     text: "このページを編集",
   },
   search: {
@@ -119,7 +119,7 @@ const jaThemeConfig = {
 export default defineConfig({
   base,
   lang: "en",
-  title: "eazcli",
+  title: "lebo",
   description: "Zero-dependency, type-safe CLI toolkit",
   cleanUrls: true,
   lastUpdated: true,
@@ -129,7 +129,7 @@ export default defineConfig({
     ja: {
       label: "日本語",
       lang: "ja",
-      title: "eazcli",
+      title: "lebo",
       description: "ゼロ依存・型安全な CLI ツールキット",
       themeConfig: jaThemeConfig,
     },
@@ -137,7 +137,7 @@ export default defineConfig({
   themeConfig: {
     ...enThemeConfig,
     logo: "/logo.svg",
-    socialLinks: [{ icon: "github", link: "https://github.com/nazozokc/eazcli" }],
+    socialLinks: [{ icon: "github", link: "https://github.com/nazozokc/lebo" }],
     footer: { message: "MIT License", copyright: "© nazozokc" },
   },
 });

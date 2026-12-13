@@ -1,6 +1,6 @@
 # はじめに
 
-eazcli はゼロ依存・型安全な CLI ツールキットです。コマンドツリーを一度宣言すれば、パース・検証・ヘルプ・終了コードはすべてその宣言から導出されます。
+lebo はゼロ依存・型安全な CLI ツールキットです。コマンドツリーを一度宣言すれば、パース・検証・ヘルプ・終了コードはすべてその宣言から導出されます。
 
 ## 要件
 
@@ -10,7 +10,7 @@ eazcli はゼロ依存・型安全な CLI ツールキットです。コマン�
 ## インストール
 
 ```sh
-pnpm add eazcli
+pnpm add lebo
 ```
 
 npm / yarn / bun でも同じパッケージ名で入ります。
@@ -18,7 +18,7 @@ npm / yarn / bun でも同じパッケージ名で入ります。
 ## 最小の CLI
 
 ```ts
-import { arg, command, defineCli, main } from "eazcli";
+import { arg, command, defineCli, main } from "lebo";
 
 const cli = defineCli({
   name: "greet",

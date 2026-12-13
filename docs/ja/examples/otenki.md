@@ -1,10 +1,10 @@
 # otenki
 
-`examples/otenki.ts` は eazcli だけで書かれた小さな CLI です。位置引数、可変長位置引数、数値オプション、既定値付きの列挙、否定形、ネストしたグループを一通り使っています。
+`examples/otenki.ts` は lebo だけで書かれた小さな CLI です。位置引数、可変長位置引数、数値オプション、既定値付きの列挙、否定形、ネストしたグループを一通り使っています。
 
 ```ts
 #!/usr/bin/env node
-import { arg, command, defineCli, main, UsageError, withGlobals } from "eazcli";
+import { arg, command, defineCli, main, UsageError, withGlobals } from "lebo";
 
 const globals = { json: arg.boolean({ description: "print raw JSON" }) } as const;
 const cmd = withGlobals(globals);
@@ -131,4 +131,4 @@ $ node examples/otenki.ts config show
 $ node examples/otenki.ts --help
 ```
 
-ソースはリポジトリの [`examples/otenki.ts`](https://github.com/nazozokc/eazcli/blob/main/packages/eazcli/examples/otenki.ts) にあります。
+ソースはリポジトリの [`examples/otenki.ts`](https://github.com/nazozokc/lebo/blob/main/packages/lebo/examples/otenki.ts) にあります。

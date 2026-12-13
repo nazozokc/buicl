@@ -207,7 +207,7 @@ importers:
         specifier: ^1.6.4
         version: 1.6.4(@algolia/client-search@5.66.0)(@types/node@26.6.12)(lightningcss@1.33.0)(postcss@8.5.34)(search-insights@2.17.3)(typescript@5.9.3)
 
-  packages/eazcli:
+  packages/lebo:
     devDependencies:
       '@biomejs/biome':
         specifier: ^2.4.6

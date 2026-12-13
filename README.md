@@ -1,9 +1,9 @@
-# eazcli
+# lebo
 
 Zero-dependency, type-safe CLI toolkit. Declare your command tree once, and parsing, validation, help, and exit codes all derive from that declaration.
 
 ```ts
-import { arg, command, defineCli, main } from "eazcli";
+import { arg, command, defineCli, main } from "lebo";
 
 const cli = defineCli({
   name: "greet",
@@ -50,18 +50,18 @@ Run `greet help` for usage.
 ## Install
 
 ```sh
-pnpm add eazcli
+pnpm add lebo
 ```
 
 Requires Node.js 22 or later. ESM only.
 
 ## Documentation
 
-Full guides and API reference: **https://nazozokc.github.io/eazcli/**
+Full guides and API reference: **https://nazozokc.github.io/lebo/**
 
-- [Getting started](https://nazozokc.github.io/eazcli/guide/getting-started)
-- [Guide](https://nazozokc.github.io/eazcli/guide/commands)
-- [API reference](https://nazozokc.github.io/eazcli/api/reference)
+- [Getting started](https://nazozokc.github.io/lebo/guide/getting-started)
+- [Guide](https://nazozokc.github.io/lebo/guide/commands)
+- [API reference](https://nazozokc.github.io/lebo/api/reference)
 
 ## Development
 

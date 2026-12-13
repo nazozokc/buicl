@@ -2,19 +2,19 @@
 layout: home
 
 hero:
-  name: eazcli
+  name: lebo
   text: Build a CLI from a single declaration
   tagline: A zero-dependency, type-safe CLI toolkit. Declare your command tree once, and parsing, validation, help, and exit codes all derive from that declaration.
   image:
     src: /logo.svg
-    alt: eazcli
+    alt: lebo
   actions:
     - theme: brand
       text: Get started
       link: /guide/getting-started
     - theme: alt
       text: GitHub
-      link: https://github.com/nazozokc/eazcli
+      link: https://github.com/nazozokc/lebo
 
 features:
   - title: Zero runtime dependencies

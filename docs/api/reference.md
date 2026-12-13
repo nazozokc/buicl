@@ -1,6 +1,6 @@
 # Public API
 
-## Main entry `eazcli`
+## Main entry `lebo`
 
 ### Functions
 
@@ -53,10 +53,10 @@
 
 ## Subpaths
 
-### `eazcli/testing`
+### `lebo/testing`
 
 ```ts
-import { captureIO } from "eazcli/testing";
+import { captureIO } from "lebo/testing";
 
 const capture = captureIO();
 // capture.io / capture.stdout() / capture.stderr() / capture.reset()
@@ -64,18 +64,18 @@ const capture = captureIO();
 
 Types: `CapturedIO`
 
-### `eazcli/config`
+### `lebo/config`
 
 ```ts
-import { ConfigError, configPath, findUp, loadConfig } from "eazcli/config";
+import { ConfigError, configPath, findUp, loadConfig } from "lebo/config";
 ```
 
 Types: `LoadConfigOptions<T>`, `ConfigSource<T>`
 
-### `eazcli/prompt`
+### `lebo/prompt`
 
 ```ts
-import { confirm, number, password, PromptCancelledError, select, text } from "eazcli/prompt";
+import { confirm, number, password, PromptCancelledError, select, text } from "lebo/prompt";
 ```
 
 Types: `PromptOptions`, `TextPromptOptions`, `NumberPromptOptions`, `PasswordPromptOptions`

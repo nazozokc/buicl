@@ -50,7 +50,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Set version
-        working-directory: packages/eazcli
+        working-directory: packages/lebo
         run: pnpm pkg set version="$VERSION"
 
       - run: pnpm lint
@@ -62,20 +62,20 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet -- packages/eazcli/package.json; then
+          if git diff --quiet -- packages/lebo/package.json; then
             echo "already at $VERSION"
             exit 0
           fi
-          git add packages/eazcli/package.json
+          git add packages/lebo/package.json
           git commit -m "chore(release): $VERSION [skip ci]"
           git pull --rebase origin main
           git push origin HEAD:main
 
       - name: Publish
-        working-directory: packages/eazcli
+        working-directory: packages/lebo
         run: |
-          if npm view "eazcli@$VERSION" version >/dev/null 2>&1; then
-            echo "eazcli@$VERSION already published"
+          if npm view "lebo@$VERSION" version >/dev/null 2>&1; then
+            echo "lebo@$VERSION already published"
             exit 0
           fi
           cp ../../README.md README.md

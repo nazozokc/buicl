@@ -2,7 +2,7 @@
 # Detected: Node.js (pnpm-lock.yaml, package.json)
 
 {
-  description = "eazcli development environment";
+  description = "lebo development environment";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -35,7 +35,7 @@
         in
         {
           devShells.default = pkgs.mkShell {
-            name = "eazcli";
+            name = "lebo";
             packages = [
               # >>> nix-flake-generate:packages
               # TypeScript tooling (tsc, tsdown, biome, vitest) comes from the
@@ -45,7 +45,7 @@
               # <<< nix-flake-generate:packages
             ];
             shellHook = ''
-              echo "[devShell:eazcli] node $(node --version) | pnpm $(pnpm --version)"
+              echo "[devShell:lebo] node $(node --version) | pnpm $(pnpm --version)"
             '';
           };
         };

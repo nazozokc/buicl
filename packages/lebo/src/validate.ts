@@ -14,7 +14,7 @@ const RESERVED_KEYS: ReadonlySet<string> = new Set(["help", "version"]);
 const RESERVED_SHORTS: ReadonlySet<string> = new Set(["h", "V"]);
 
 const fail = (message: string): never => {
-  throw new Error(`eazcli: ${message}`);
+  throw new Error(`lebo: ${message}`);
 };
 
 /** True when a spec is a positional one. */

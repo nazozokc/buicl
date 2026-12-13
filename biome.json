@@ -2,10 +2,10 @@
   "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "files": {
     "includes": [
-      "packages/eazcli/src/**/*.ts",
-      "packages/eazcli/test/**/*.ts",
-      "packages/eazcli/examples/**/*.ts",
-      "packages/eazcli/*.ts"
+      "packages/lebo/src/**/*.ts",
+      "packages/lebo/test/**/*.ts",
+      "packages/lebo/examples/**/*.ts",
+      "packages/lebo/*.ts"
     ]
   },
   "formatter": {
@@ -19,7 +19,7 @@
   },
   "overrides": [
     {
-      "includes": ["packages/eazcli/test/types.test.ts"],
+      "includes": ["packages/lebo/test/types.test.ts"],
       "linter": {
         "rules": {
           "suspicious": {
@@ -29,7 +29,7 @@
       }
     },
     {
-      "includes": ["packages/eazcli/src/completion.ts"],
+      "includes": ["packages/lebo/src/completion.ts"],
       "linter": {
         "rules": {
           "suspicious": {

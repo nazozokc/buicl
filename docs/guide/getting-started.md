@@ -1,6 +1,6 @@
 # Getting Started
 
-eazcli is a zero-dependency, type-safe CLI toolkit. Declare your command tree once, and parsing, validation, help, and exit codes all derive from that declaration.
+lebo is a zero-dependency, type-safe CLI toolkit. Declare your command tree once, and parsing, validation, help, and exit codes all derive from that declaration.
 
 ## Requirements
 
@@ -10,7 +10,7 @@ eazcli is a zero-dependency, type-safe CLI toolkit. Declare your command tree on
 ## Installation
 
 ```sh
-pnpm add eazcli
+pnpm add lebo
 ```
 
 The same package name works with npm / yarn / bun.
@@ -18,7 +18,7 @@ The same package name works with npm / yarn / bun.
 ## Minimal CLI
 
 ```ts
-import { arg, command, defineCli, main } from "eazcli";
+import { arg, command, defineCli, main } from "lebo";
 
 const cli = defineCli({
   name: "greet",

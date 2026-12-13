@@ -1,5 +1,5 @@
 /**
- * eazcli — a zero-dependency, type-safe CLI toolkit.
+ * lebo — a zero-dependency, type-safe CLI toolkit.
  *
  * Declare a command tree once; parsing, validation, help and exit codes all
  * come from that declaration.

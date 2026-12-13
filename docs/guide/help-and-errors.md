@@ -35,7 +35,7 @@ These shortcuts are available at runtime:
 Success is 0.
 
 ```ts
-import { UsageError } from "eazcli";
+import { UsageError } from "lebo";
 
 throw new UsageError("--clear を指定してください", {
   hint: "app cache --clear",
@@ -83,7 +83,7 @@ interface IO {
 `createIO(overrides?)` creates an `IO` with only some parts replaced. The defaults are `process`'s stdout / stderr / env, plus automatic color detection based on TTY.
 
 ```ts
-import { createIO } from "eazcli";
+import { createIO } from "lebo";
 
 const io = createIO({ color: true });
 ```
