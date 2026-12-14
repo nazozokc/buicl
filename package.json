@@ -1,7 +1,7 @@
 {
   "name": "buicl",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Zero-dependency, type-safe CLI toolkit: parse, route, validate and render help from one declaration",
   "type": "module",
   "license": "MIT",
