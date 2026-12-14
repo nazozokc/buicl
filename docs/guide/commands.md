@@ -153,6 +153,7 @@ defineCli({
 ```
 
 - `defaultCommand` must name a direct child; an unknown one throws at definition time
+- The default command's options are accepted at the root too: `app --port 3000` is parsed as `app serve --port 3000` (short options and bundles included)
 - `run` and `defaultCommand` cannot be combined (also a definition-time error)
 - `--help` / `--version` still win: they show the root help/version, not the default command's
 - The root `run` sees the global values only; the root owns no positionals

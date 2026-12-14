@@ -10,7 +10,7 @@
 | `main(cli, argv?)` | `cli.run()` の終了コードを `process.exitCode` に代入する |
 | `command(declaration)` | コマンドを宣言する |
 | `createIO(overrides?)` | `process` を既定値にした `IO` を作る |
-| `text` / `confirm` / `select` / `checkbox` / `number` / `password` / `autocomplete` / `multiline` / `date` | 対話プロンプト（[プロンプト](/ja/guide/prompt)） |
+| `text` / `confirm` / `select` / `checkbox` / `number` / `password` / `autocomplete` / `search` / `multiline` / `editor` / `date` | 対話プロンプト（[プロンプト](/ja/guide/prompt)） |
 | `displayWidth(text)` | ANSI 除去後の表示幅を端末セル数で返す |
 | `padEnd(text, width)` | セル幅基準で右詰めする（切り詰めない） |
 | `wrapText(text, width)` | セル幅で折り返す（grapheme を壊さない） |
@@ -24,7 +24,7 @@
 | `arg.number(options?)` | `NumberArg` |
 | `arg.boolean(options?)` | `BooleanArg` |
 | `arg.count(options?)` | `CountArg` |
-| `arg.custom(options)` | `CustomArg<T>` (`parse` decides `T`) |
+| `arg.custom(options)` | `CustomArg<T>`（`parse` が `T` を決める） |
 | `arg.positional(options?)` | `PositionalArg` |
 | `arg.oneOf(choices, options?)` | `StringArg` + `choices` |
 | `arg.enum` | `arg.oneOf` の別名 |
@@ -47,12 +47,12 @@
 
 ### 型
 
-`Arg`、`ArgKind`、`ArgValue`、`OptionArg`、`StringArg`、`NumberArg`、`BooleanArg`、`PositionalArg`、
-`StringOptions`、`NumberOptions`、`BooleanOptions`、`PositionalOptions`、`OneOfArg`、`OneOfOptions`、
+`Arg`、`ArgKind`、`Args`、`ArgValue`、`OptionArg`、`StringArg`、`NumberArg`、`BooleanArg`、`CountArg`、`CustomArg`、`EnvNames`、`PositionalArg`、`CommandBuilder`、`CommandFactory`、`Messages`、
+`StringOptions`、`NumberOptions`、`BooleanOptions`、`CountOptions`、`CustomOptions`、`PositionalOptions`、`OneOfArg`、`OneOfOptions`、
 `Values`、`IsPresent`、`Cli`、`CliConfig`、`CliInfo`、`Command`、`CommandDeclaration`、`CommandMap`、
-`CommandResult`、`CompletionContext`、`CompletionProvider`、`RunContext`、`RunOptions`、`HelpOptions`、
-`ManpageOptions`、`Hooks`、`IO`、`Shell`、`PromptOptions`、`TextPromptOptions`、`CheckboxOptions`、
-`NumberPromptOptions`、`PasswordPromptOptions`
+`CommandResult`、`CompletionContext`、`CompletionProvider`、`RunContext`、`RunOptions`、`HelpOptions`、`Painter`、
+`ManpageOptions`、`Hooks`、`IO`、`Shell`、`PromptOptions`、`TextPromptOptions`、`CheckboxOptions`、`SelectOptions`、
+`NumberPromptOptions`、`PasswordPromptOptions`、`AutocompleteOptions`、`SearchOptions`、`MultilineOptions`、`EditorOptions`、`DatePromptOptions`
 
 ## サブパス
 
@@ -65,7 +65,11 @@ const capture = captureIO();
 // capture.io / capture.stdout() / capture.stderr() / capture.reset()
 ```
 
-型: `CapturedIO`
+型: `CapturedIO`、`RunResult`、`RunCommandOptions`
+
+```ts
+import { helpSnapshot, runCommand } from "@buicl/full/testing";
+```
 
 ### `@buicl/full/config`
 
@@ -82,7 +86,7 @@ import {
 } from "@buicl/full/config";
 ```
 
-型: `LoadConfigOptions<T>`、`ConfigSource<T>`
+型: `LoadConfigOptions<T>`、`ConfigSource<T>`、`ConfigLocation`、`SaveConfigOptions<T>`
 
 ### `@buicl/full/prompt`
 
@@ -92,18 +96,20 @@ import {
   checkbox,
   confirm,
   date,
+  editor,
   multiline,
   number,
   password,
   PromptCancelledError,
+  search,
   select,
   text,
 } from "@buicl/full/prompt";
 ```
 
-型: `PromptOptions`、`TextPromptOptions`、`CheckboxOptions`、`NumberPromptOptions`、`PasswordPromptOptions`
+型: `PromptOptions`、`TextPromptOptions`、`CheckboxOptions`、`SelectOptions`、`NumberPromptOptions`、`PasswordPromptOptions`、`AutocompleteOptions`、`SearchOptions`、`MultilineOptions`、`EditorOptions`、`DatePromptOptions`
 
-`text` / `confirm` / `select` / `checkbox` / `number` / `password` と `PromptCancelledError` はメインエントリからも取得できます。
+`text` / `confirm` / `select` / `checkbox` / `number` / `password` / `autocomplete` / `search` / `multiline` / `editor` / `date` と `PromptCancelledError` はメインエントリからも取得できます。
 
 ### `@buicl/full/render`
 
@@ -111,7 +117,7 @@ import {
 import { columns, createPainter, logger, spinner, table } from "@buicl/full/render";
 ```
 
-Types: `TableOptions`, `ColumnsOptions`, `LoggerOptions`, `Logger`, `SpinnerOptions`, `Spinner`, `LogLevel`, `Align`, `Painter`
+型: `TableOptions`、`ColumnsOptions`、`LoggerOptions`、`Logger`、`SpinnerOptions`、`Spinner`、`LogLevel`、`Align`、`Painter`
 
 ### `@buicl/full/completion` / `@buicl/full/manpage`
 
@@ -126,4 +132,4 @@ import { renderManpage } from "@buicl/full/manpage";
 import { defaultMessages, jaMessages } from "@buicl/full";
 ```
 
-Type: `Messages`
+型: `Messages`

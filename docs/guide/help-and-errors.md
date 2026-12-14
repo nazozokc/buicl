@@ -23,7 +23,7 @@ These shortcuts are available at runtime:
 | `help <command>` | Help for the given command (stdout) | 0 |
 | `--version` / `-V` | Version (stdout) | 0 |
 
-`help` is routed only when there is no command named `help` in the command tree. Lines laid out in `footer` appear at the end of the root help.
+`help` is routed only when there is no command named `help` in the command tree. Only the words before the first option form the path, so `help tag --limit 5` shows `tag`'s help. Lines laid out in `footer` appear at the end of the root help.
 
 ## Error classes
 

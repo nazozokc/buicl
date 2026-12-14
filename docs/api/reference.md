@@ -10,7 +10,7 @@
 | `main(cli, argv?)` | Assigns the exit code of `cli.run()` to `process.exitCode` |
 | `command(declaration)` | Declares a command |
 | `createIO(overrides?)` | Creates an `IO` with `process` as the default |
-| `text` / `confirm` / `select` / `checkbox` / `number` / `password` / `autocomplete` / `multiline` / `date` | Interactive prompts ([Prompt](/guide/prompt)) |
+| `text` / `confirm` / `select` / `checkbox` / `number` / `password` / `autocomplete` / `search` / `multiline` / `editor` / `date` | Interactive prompts ([Prompt](/guide/prompt)) |
 | `displayWidth(text)` | Returns the display width in terminal cells after stripping ANSI |
 | `padEnd(text, width)` | Pads on the right by cell width (without truncating) |
 | `wrapText(text, width)` | Wraps text to a cell width, preserving graphemes |
@@ -47,12 +47,12 @@
 
 ### Types
 
-`Arg`, `ArgKind`, `ArgValue`, `OptionArg`, `StringArg`, `NumberArg`, `BooleanArg`, `CountArg`, `CustomArg`, `EnvNames`, `PositionalArg`, `CommandBuilder`, `Messages`,
-`StringOptions`, `NumberOptions`, `BooleanOptions`, `PositionalOptions`, `OneOfArg`, `OneOfOptions`,
+`Arg`, `ArgKind`, `Args`, `ArgValue`, `OptionArg`, `StringArg`, `NumberArg`, `BooleanArg`, `CountArg`, `CustomArg`, `EnvNames`, `PositionalArg`, `CommandBuilder`, `CommandFactory`, `Messages`,
+`StringOptions`, `NumberOptions`, `BooleanOptions`, `CountOptions`, `CustomOptions`, `PositionalOptions`, `OneOfArg`, `OneOfOptions`,
 `Values`, `IsPresent`, `Cli`, `CliConfig`, `CliInfo`, `Command`, `CommandDeclaration`, `CommandMap`,
 `CommandResult`, `CompletionContext`, `CompletionProvider`, `RunContext`, `RunOptions`, `HelpOptions`, `Painter`,
-`ManpageOptions`, `Hooks`, `IO`, `Shell`, `PromptOptions`, `TextPromptOptions`, `CheckboxOptions`,
-`NumberPromptOptions`, `PasswordPromptOptions`, `AutocompleteOptions`, `MultilineOptions`, `DatePromptOptions`
+`ManpageOptions`, `Hooks`, `IO`, `Shell`, `PromptOptions`, `TextPromptOptions`, `CheckboxOptions`, `SelectOptions`,
+`NumberPromptOptions`, `PasswordPromptOptions`, `AutocompleteOptions`, `SearchOptions`, `MultilineOptions`, `EditorOptions`, `DatePromptOptions`
 
 ## Subpaths
 
@@ -96,18 +96,20 @@ import {
   checkbox,
   confirm,
   date,
+  editor,
   multiline,
   number,
   password,
   PromptCancelledError,
+  search,
   select,
   text,
 } from "@buicl/full/prompt";
 ```
 
-Types: `PromptOptions`, `TextPromptOptions`, `CheckboxOptions`, `NumberPromptOptions`, `PasswordPromptOptions`, `AutocompleteOptions`, `MultilineOptions`, `DatePromptOptions`
+Types: `PromptOptions`, `TextPromptOptions`, `CheckboxOptions`, `SelectOptions`, `NumberPromptOptions`, `PasswordPromptOptions`, `AutocompleteOptions`, `SearchOptions`, `MultilineOptions`, `EditorOptions`, `DatePromptOptions`
 
-`text` / `confirm` / `select` / `checkbox` / `number` / `password` / `autocomplete` / `multiline` / `date` and `PromptCancelledError` are also available from the main entry.
+`text` / `confirm` / `select` / `checkbox` / `number` / `password` / `autocomplete` / `search` / `multiline` / `editor` / `date` and `PromptCancelledError` are also available from the main entry.
 
 ### `@buicl/full/render`
 
