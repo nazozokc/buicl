@@ -1,6 +1,6 @@
 # Prompts
 
-`@buicl/full/prompt` provides `text` / `confirm` / `select` / `checkbox` / `number` / `password` plus `autocomplete` / `multiline` / `date`, built on Node.js `readline`. A TTY is not required: you can swap the streams for stdin/stdout, for example in tests.
+`@buicl/full/prompt` provides `text` / `confirm` / `select` / `checkbox` / `number` / `password` plus `autocomplete` / `multiline` / `date` / `search` / `editor`, built on Node.js `readline`. A TTY is not required: you can swap the streams for stdin/stdout, for example in tests.
 
 ```ts
 import {
@@ -8,9 +8,11 @@ import {
   checkbox,
   confirm,
   date,
+  editor,
   multiline,
   number,
   password,
+  search,
   select,
   text,
 } from "@buicl/full/prompt";
@@ -125,6 +127,21 @@ const env = await autocomplete("環境", ["dev", "staging", "prod"] as const);
 
 On a TTY, typing filters the list, ↑/↓ move, Tab completes and Enter accepts. Over a pipe, the line is matched by prefix; with `allowCustom` an unmatched line is returned as-is.
 
+## `search(message, choices, options?)`
+
+```ts
+interface SearchOptions {
+  caseSensitive?: boolean; // 既定 false
+  limit?: number; // 一度に描画する一致数（既定 8）
+  input?: Readable;
+  output?: Writable;
+}
+
+const env = await search("環境", ["development", "staging", "production"] as const);
+```
+
+部分一致で候補を絞り込んで 1 つ選びます。TTY では入力で絞り込み、↑/↓ で移動、Enter で確定し、選択行が見えるようにスクロールします。パイプでは番号付き一覧に対して番号か、一意に決まる部分一致文字列を受け付けます。`choices` が空だと `RangeError` です。
+
 ## `multiline(message, options?)`
 
 ```ts
@@ -139,6 +156,24 @@ const body = await multiline("本文");
 ```
 
 Reads lines until the terminator. End of input after at least one line finishes the value instead of cancelling, so `printf 'a\nb\n' | prompt` works.
+
+## `editor(message, options?)`
+
+```ts
+interface EditorOptions {
+  command?: string; // 既定: $VISUAL ?? $EDITOR
+  default?: string;
+  extension?: string; // 一時ファイルの拡張子（既定 ".txt"）
+  end?: string; // エディタが無いときの multiline 終端（既定 "."）
+  validate?: (value: string) => string | undefined | Promise<string | undefined>;
+  input?: Readable;
+  output?: Writable;
+}
+
+const body = await editor("本文", { default: "# タイトル\n" });
+```
+
+`$VISUAL` / `$EDITOR`（または `command`）で一時ファイルを編集し、内容を返します。コマンドは空白で分割され、シェルは介しません。エディタが無い環境では `multiline` にフォールバックします。末尾の改行は 1 つだけ取り除かれ、`validate` が問題を返すとその内容でエディタを開き直します。
 
 ## `date(message, options?)`
 
