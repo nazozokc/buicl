@@ -3,6 +3,7 @@
 import { PromptCancelledError } from "./errors.ts";
 import { isInteractive, keypresses } from "./keys.ts";
 import { type PromptOptions, withInterface } from "./reader.ts";
+import { clearLines } from "./screen.ts";
 
 export interface TextPromptOptions extends PromptOptions {
   readonly default?: string;
@@ -39,12 +40,6 @@ export const confirm = (
       output.write("Please answer yes or no.\n");
     }
   });
-
-/** Clear a block of `lines` drawn above the cursor. */
-const clearLines = (output: PromptOptions["output"], lines: number): void => {
-  if (lines <= 0) return;
-  (output ?? process.stdout).write(`\u001b[${lines}A\r\u001b[J`);
-};
 
 /** Numbered fallback used when the streams are not interactive. */
 const selectNumbered = <T extends string>(

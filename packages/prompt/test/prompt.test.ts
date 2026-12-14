@@ -1,4 +1,3 @@
-import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
 import {
   autocomplete,
@@ -12,36 +11,7 @@ import {
   select,
   text,
 } from "../src/index.ts";
-
-const promptIO = () => {
-  const input = new PassThrough();
-  const output = new PassThrough();
-  let written = "";
-  output.on("data", (chunk: Buffer) => {
-    written += chunk.toString();
-  });
-  return { input, output, written: () => written };
-};
-
-const ttyIO = () => {
-  const input = new PassThrough() as PassThrough & {
-    isTTY?: boolean;
-    isRaw?: boolean;
-    setRawMode?: (mode: boolean) => void;
-  };
-  const modes: boolean[] = [];
-  input.isTTY = true;
-  input.setRawMode = (mode) => {
-    modes.push(mode);
-    input.isRaw = mode;
-  };
-  const output = new PassThrough();
-  let written = "";
-  output.on("data", (chunk: Buffer) => {
-    written += chunk.toString();
-  });
-  return { input, output, modes, written: () => written };
-};
+import { interactiveIO, promptIO, ttyIO } from "./io.ts";
 
 describe("text prompt", () => {
   it("returns input and applies a default to empty input", async () => {
@@ -284,11 +254,6 @@ describe("cancellation", () => {
 
 
 describe("interactive prompts", () => {
-  const interactiveIO = () => {
-    const io = ttyIO();
-    (io.output as PassThrough & { isTTY?: boolean }).isTTY = true;
-    return io;
-  };
 
   it("navigates select with the arrow keys", async () => {
     const io = interactiveIO();
