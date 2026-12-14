@@ -1,8 +1,8 @@
 /** Secret input: raw-mode masked reading on a TTY, plain line read otherwise. */
 
 import type { Readable, Writable } from "node:stream";
-import { StringDecoder } from "node:string_decoder";
 import { PromptCancelledError } from "./errors.ts";
+import { keypresses } from "./keys.ts";
 import { type PromptOptions, readerFor, withInterface } from "./reader.ts";
 
 export interface PasswordPromptOptions extends PromptOptions {
@@ -19,59 +19,49 @@ type RawStream = Readable & {
 };
 
 /** Read one line on a TTY with raw mode, echoing a mask instead of the input. */
-const readSecret = (
+const readSecret = async (
   input: RawStream,
   output: Writable,
   message: string,
   mask: string,
 ): Promise<string> => {
   output.write(message);
-  return new Promise<string>((resolve, reject) => {
-    const wasRaw = input.isRaw ?? false;
-    input.setRawMode?.(true);
-    input.resume();
-    const decoder = new StringDecoder("utf8");
-    let value = "";
-    let done = false;
-    const finish = (error?: Error): void => {
-      if (done) return;
-      done = true;
-      input.off("data", onData);
-      input.off("end", onEnd);
-      input.setRawMode?.(wasRaw);
-      input.pause();
-      if (error === undefined) resolve(value);
-      else reject(error);
-    };
-    const onEnd = (): void => finish(new PromptCancelledError());
-    const onData = (chunk: Buffer): void => {
-      for (const char of decoder.write(chunk)) {
-        if (char === "\r" || char === "\n") {
-          output.write("\n");
-          finish();
-          return;
-        }
-        if (char === "\x03" || char === "\x04") {
-          output.write("\n");
-          finish(new PromptCancelledError());
-          return;
-        }
-        if (char === "\x7f" || char === "\b") {
-          if (value !== "") {
-            // One mask was written per code point, so erase one code point,
-            // not one UTF-16 unit (which would split an emoji surrogate pair).
-            value = value.replace(/.$/u, "");
-            output.write("\b \b");
-          }
-          continue;
-        }
-        value += char;
-        output.write(mask);
+  let value = "";
+
+  for await (const key of keypresses({ input, output })) {
+    if (key.type === "enter") {
+      output.write("\n");
+      return value;
+    }
+    if (key.type === "cancel" || (key.type === "control" && key.key === "d")) {
+      output.write("\n");
+      throw new PromptCancelledError();
+    }
+    if (key.type === "backspace") {
+      if (value !== "") {
+        // One mask was written per code point, so erase one code point, not
+        // one UTF-16 unit (which would split an emoji surrogate pair).
+        value = value.replace(/.$/u, "");
+        output.write("\b \b");
       }
-    };
-    input.on("data", onData);
-    input.on("end", onEnd);
-  });
+      continue;
+    }
+    if (key.type === "control" && key.key === "u") {
+      output.write("\b \b".repeat([...value].length));
+      value = "";
+      continue;
+    }
+    if (key.type === "char") {
+      value += key.value;
+      output.write(mask);
+    } else if (key.type === "space") {
+      value += " ";
+      output.write(mask);
+    }
+    // Every other key (arrows, Home/End, Delete, ...) is ignored.
+  }
+
+  throw new PromptCancelledError();
 };
 
 /**

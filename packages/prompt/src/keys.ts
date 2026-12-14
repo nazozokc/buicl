@@ -8,17 +8,27 @@
 
 import type { Readable, Writable } from "node:stream";
 
+/** A control key that editors and list prompts bind to an action. */
+export type ControlKey = "a" | "e" | "u" | "w" | "k" | "d";
+
 /** One keypress, with escape sequences already decoded. */
 export type Key =
   | { readonly type: "up" }
   | { readonly type: "down" }
   | { readonly type: "left" }
   | { readonly type: "right" }
+  | { readonly type: "home" }
+  | { readonly type: "end" }
+  | { readonly type: "pageup" }
+  | { readonly type: "pagedown" }
+  | { readonly type: "delete" }
+  | { readonly type: "escape" }
   | { readonly type: "enter" }
   | { readonly type: "space" }
   | { readonly type: "tab" }
   | { readonly type: "backspace" }
   | { readonly type: "cancel" }
+  | { readonly type: "control"; readonly key: ControlKey }
   | { readonly type: "char"; readonly value: string };
 
 /** Streams a prompt reads from and writes to. */
@@ -44,6 +54,42 @@ export const isInteractive = (options: KeyOptions = {}): boolean => {
   return Boolean(input.isTTY === true && output.isTTY === true && typeof input.setRawMode === "function");
 };
 
+/** A CSI sequence: `ESC [ parameters final`. */
+// eslint-disable-next-line no-control-regex -- matching the ESC byte is the point
+const CSI = /^\u001b\[[0-9;:<=>?]*[A-Za-z~]/;
+/** An SS3 sequence (application cursor mode): `ESC O final`. */
+// eslint-disable-next-line no-control-regex -- matching the ESC byte is the point
+const SS3 = /^\u001bO[A-Za-z]/;
+
+/** Control characters that carry an editing meaning. */
+const CONTROLS: Readonly<Record<string, ControlKey>> = {
+  "\u0001": "a",
+  "\u0004": "d",
+  "\u0005": "e",
+  "\u000b": "k",
+  "\u0015": "u",
+  "\u0017": "w",
+};
+
+/** Map a CSI/SS3 final byte (plus parameters) to a key. */
+const sequenceKey = (code: string, params: string): Key | undefined => {
+  if (code === "A") return { type: "up" };
+  if (code === "B") return { type: "down" };
+  if (code === "C") return { type: "right" };
+  if (code === "D") return { type: "left" };
+  if (code === "H") return { type: "home" };
+  if (code === "F") return { type: "end" };
+  if (code === "Z") return { type: "tab" };
+  if (code !== "~") return undefined;
+  const first = params.split(";")[0];
+  if (first === "1" || first === "7") return { type: "home" };
+  if (first === "4" || first === "8") return { type: "end" };
+  if (first === "3") return { type: "delete" };
+  if (first === "5") return { type: "pageup" };
+  if (first === "6") return { type: "pagedown" };
+  return undefined;
+};
+
 /**
  * Split complete keys off a buffer, keeping an incomplete escape sequence for
  * the next chunk.
@@ -58,21 +104,38 @@ const parseKeys = (buffer: string): { keys: Key[]; rest: string } => {
     if (rest.startsWith("\u001b[")) {
       // A CSI sequence is `ESC [ parameters final`; consume it whole so the
       // parameter bytes of e.g. Ctrl-Up (`ESC [ 1 ; 5 A`) are not read as text.
-      // eslint-disable-next-line no-control-regex -- matching the ESC byte is the point
-      const csi = /^\u001b\[[0-9;:<=>?]*[A-Za-z~]/.exec(rest);
+      const csi = CSI.exec(rest);
       if (csi === null) break;
       index += csi[0].length;
       const code = csi[0].charAt(csi[0].length - 1);
-      if (code === "A") keys.push({ type: "up" });
-      else if (code === "B") keys.push({ type: "down" });
-      else if (code === "C") keys.push({ type: "right" });
-      else if (code === "D") keys.push({ type: "left" });
+      const key = sequenceKey(code, csi[0].slice(2, -1));
+      if (key !== undefined) keys.push(key);
       continue;
     }
 
-    const character = rest.charAt(0);
-    index++;
+    if (rest.startsWith("\u001bO")) {
+      const ss3 = SS3.exec(rest);
+      if (ss3 === null) break;
+      index += ss3[0].length;
+      const key = sequenceKey(ss3[0].charAt(ss3[0].length - 1), "");
+      if (key !== undefined) keys.push(key);
+      continue;
+    }
+
+    const codePoint = rest.codePointAt(0);
+    if (codePoint === undefined) break;
+    const character = String.fromCodePoint(codePoint);
+    index += character.length;
+    if (character === "\u001b") {
+      // Esc on its own cancels; as an Alt prefix it is dropped and the next
+      // character is read normally.
+      if (rest.length === 1) keys.push({ type: "escape" });
+      continue;
+    }
+
+    const control = CONTROLS[character];
     if (character === "\u0003") keys.push({ type: "cancel" });
+    else if (control !== undefined) keys.push({ type: "control", key: control });
     else if (character === "\r" || character === "\n") keys.push({ type: "enter" });
     else if (character === " ") keys.push({ type: "space" });
     else if (character === "\t") keys.push({ type: "tab" });

@@ -69,3 +69,32 @@ describe("search prompt", () => {
     await expect(answer).rejects.toBeInstanceOf(PromptCancelledError);
   });
 });
+
+describe("search editing on a terminal", () => {
+  it("erases one grapheme at a time", async () => {
+    const io = interactiveIO();
+    const answer = search("Pick", ["😀x", "y"] as const, io);
+    io.input.write("😀");
+    io.input.write("\u007f");
+    io.input.write("x");
+    io.input.write("\r");
+    await expect(answer).resolves.toBe("😀x");
+  });
+
+  it("clears the query with Ctrl-U", async () => {
+    const io = interactiveIO();
+    const answer = search("Pick", ["alpha"] as const, io);
+    io.input.write("zzz");
+    io.input.write("\u0015");
+    io.input.write("alp");
+    io.input.write("\r");
+    await expect(answer).resolves.toBe("alpha");
+  });
+
+  it("cancels on Escape", async () => {
+    const io = interactiveIO();
+    const answer = search("Pick", ["a"] as const, io);
+    io.input.write("\u001b");
+    await expect(answer).rejects.toBeInstanceOf(PromptCancelledError);
+  });
+});
