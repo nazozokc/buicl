@@ -43,6 +43,9 @@
               pkgs.nodejs_24
               pkgs.pnpm
               pkgs.just
+              # The completion tests spawn bash and exercise compgen/complete,
+              # which the minimal `bash` build lacks.
+              pkgs.bashInteractive
             ];
             shellHook = ''
               echo "[devShell:buicl] node $(node --version) | pnpm $(pnpm --version)"
