@@ -19,16 +19,19 @@ Run from the repository root:
 ```sh
 pnpm install       # install workspace deps
 pnpm typecheck     # tsc --noEmit across packages
-pnpm lint          # biome check .
+pnpm lint          # eslint .
 pnpm test          # vitest run across packages
 pnpm build         # tsdown (ESM + d.ts) for publishable packages
 pnpm docs:dev      # VitePress docs dev server
 pnpm docs:build    # build docs
 ```
 
-Format/lint fixes: `pnpm exec biome check --write .`
+Format/lint fixes: `pnpm exec eslint . --fix`
 
 A Nix devShell is available (`direnv`/`use flake`): `nix develop`.
+
+Git hooks are managed by hk: run `hk install` once per clone; the steps live in
+`hk.pkl`.
 
 ## Layout
 
@@ -58,8 +61,8 @@ and `@buicl/mini` are published.
   `noUnusedParameters`, `verbatimModuleSyntax`, and `moduleResolution: bundler`.
 - Relative imports include the `.ts` extension (`allowImportingTsExtensions`).
   Use `import type` for type-only imports (`verbatimModuleSyntax`).
-- Formatting is Biome: 2-space indent, 100-column line width. Do not hand-format
-  against it.
+- Formatting is ESLint (@stylistic): 2-space indent, double quotes, semicolons,
+  100-column line width. Do not hand-format against it.
 - Prefer type inference and narrow public API surface; export types explicitly.
 - Keep comments purposeful and in English, matching the existing source.
 

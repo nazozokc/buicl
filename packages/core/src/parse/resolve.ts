@@ -127,4 +127,3 @@ export const parseArgv = (
     deprecations: help || version ? [] : deprecationWarnings(walked),
   };
 };
-

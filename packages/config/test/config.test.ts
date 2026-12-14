@@ -357,7 +357,6 @@ describe("findUp", () => {
   });
 });
 
-
 describe("saveConfig", () => {
   it("writes to the XDG path and creates the directory", () => {
     const home = tempDir();

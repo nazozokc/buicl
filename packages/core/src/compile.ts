@@ -102,13 +102,13 @@ const builtinArgs = (hasVersion: boolean): Args => ({
   help: { kind: "boolean", short: "h", description: "show help", negatable: false },
   ...(hasVersion
     ? {
-        version: {
-          kind: "boolean" as const,
-          short: "V",
-          description: "print the version",
-          negatable: false as const,
-        },
-      }
+      version: {
+        kind: "boolean" as const,
+        short: "V",
+        description: "print the version",
+        negatable: false as const,
+      },
+    }
     : {}),
 });
 

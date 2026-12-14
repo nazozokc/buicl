@@ -3,8 +3,8 @@
 /** Minimal SGR wrapper factory. */
 const sgr =
   (code: number) =>
-  (text: string): string =>
-    `\u001b[${code}m${text}\u001b[0m`;
+    (text: string): string =>
+      `\u001b[${code}m${text}\u001b[0m`;
 
 /** Styling functions bound to an on/off switch. */
 export interface Painter {

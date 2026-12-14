@@ -10,11 +10,11 @@
 export type Token =
   | { readonly kind: "long"; readonly raw: string; readonly name: string; readonly value?: string }
   | {
-      readonly kind: "short";
-      readonly raw: string;
-      readonly chars: string;
-      readonly value?: string;
-    }
+    readonly kind: "short";
+    readonly raw: string;
+    readonly chars: string;
+    readonly value?: string;
+  }
   | { readonly kind: "positional"; readonly raw: string }
   | { readonly kind: "terminator" };
 

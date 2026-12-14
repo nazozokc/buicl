@@ -19,9 +19,9 @@ install:
 install-frozen:
     pnpm install --frozen-lockfile
 
-# Format and apply every safe Biome fix.
+# Format and apply every safe ESLint fix.
 fmt:
-    pnpm exec biome check --write .
+    pnpm exec eslint . --fix
 
 # Check formatting and lint without writing.
 lint:
@@ -29,7 +29,7 @@ lint:
 
 # Lint one file or directory: just lint-file packages/core/src
 lint-file file:
-    pnpm exec biome check {{file}}
+    pnpm exec eslint {{file}}
 
 # Type-check every package.
 typecheck:

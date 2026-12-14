@@ -1,0 +1,55 @@
+/// Git hooks for this repository.
+///
+/// pre-commit lints staged files, pre-push type-checks and tests, and
+/// commit-msg enforces Conventional Commits.
+///
+/// The devShell ships hk 2.14, which predates the `hk:/` import shorthand, so
+/// the config and builtins are pinned to the matching release package.
+amends "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
+
+import "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Builtins.pkl"
+
+/// The workspace's tools live in node_modules, not on the global PATH.
+local pnpm = List("pnpm", "exec")
+
+/// Files that can change type-checking or test results.
+local sources = List(
+  "**/*.ts",
+  "**/tsconfig*.json",
+  "**/package.json",
+  "pnpm-lock.yaml",
+  "pnpm-workspace.yaml",
+)
+
+steps {
+  ["trailing_whitespace"] = Builtins.trailing_whitespace
+  ["newlines"] = Builtins.newlines
+  ["eslint"] = (Builtins.eslint) {
+    prefix = pnpm
+    exclude = List("docs/**", "**/dist/**")
+  }
+}
+
+hooks {
+  ["pre-push"] {
+    steps {
+      ["typecheck"] = new Step {
+        glob = sources
+        check = "pnpm typecheck"
+        exclusive = true
+      }
+      ["test"] = new Step {
+        glob = sources
+        check = "pnpm test"
+        depends = "typecheck"
+        exclusive = true
+      }
+    }
+  }
+
+  ["commit-msg"] {
+    steps {
+      ["conventional"] = Builtins.check_conventional_commit
+    }
+  }
+}

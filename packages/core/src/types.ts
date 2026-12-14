@@ -234,7 +234,7 @@ export type CompletionProvider = (
 ) => readonly string[] | Promise<readonly string[]>;
 
 /** What a `run` function may return; a number becomes the exit code. */
-// biome-ignore lint/suspicious/noConfusingVoidType: a command that returns nothing is allowed
+// A command that returns nothing is allowed.
 export type CommandResult = void | number | Promise<void | number>;
 
 /**

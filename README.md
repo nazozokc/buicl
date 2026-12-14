@@ -70,7 +70,7 @@ Full guides and API reference: **https://nazozokc.github.io/buicl/**
 ```sh
 pnpm typecheck   # tsc --noEmit
 pnpm test        # vitest
-pnpm lint        # biome
+pnpm lint        # eslint
 pnpm build       # tsdown (ESM + d.ts)
 pnpm docs:dev    # VitePress docs
 ```

@@ -14,10 +14,10 @@ export interface SearchOptions extends PromptOptions {
 /** Case folding used by the filter, honouring `caseSensitive`. */
 const matcher =
   (caseSensitive: boolean) =>
-  (choice: string, query: string): boolean => {
-    const normalize = (value: string): string => (caseSensitive ? value : value.toLowerCase());
-    return normalize(choice).includes(normalize(query));
-  };
+    (choice: string, query: string): boolean => {
+      const normalize = (value: string): string => (caseSensitive ? value : value.toLowerCase());
+      return normalize(choice).includes(normalize(query));
+    };
 
 /** Numbered fallback used when the streams are not interactive. */
 const searchNumbered = <T extends string>(

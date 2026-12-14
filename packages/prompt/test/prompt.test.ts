@@ -290,7 +290,6 @@ describe("cancellation", () => {
   });
 });
 
-
 describe("interactive prompts", () => {
 
   it("navigates select with the arrow keys", async () => {

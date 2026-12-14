@@ -38,11 +38,12 @@
             name = "buicl";
             packages = [
               # >>> nix-flake-generate:packages
-              # TypeScript tooling (tsc, tsdown, biome, vitest) comes from the
+              # TypeScript tooling (tsc, tsdown, eslint, vitest) comes from the
               # pnpm workspace, so only the runtime and package manager live here.
-              pkgs.nodejs_24
+              pkgs.nodejs_26
               pkgs.pnpm
               pkgs.just
+              pkgs.hk
               # The completion tests spawn bash and exercise compgen/complete,
               # which the minimal `bash` build lacks.
               pkgs.bashInteractive
