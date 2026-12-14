@@ -1,10 +1,8 @@
 /** Filterable list prompt: pick one choice by substring search. */
 
-import { applyEdit, type EditState, renderEdit, startEdit } from "./edit.ts";
-import { PromptCancelledError } from "./errors.ts";
-import { isInteractive, keypresses } from "./keys.ts";
+import { filterList } from "./filter.ts";
+import { isInteractive } from "./keys.ts";
 import { type PromptOptions, withInterface } from "./reader.ts";
-import { finishList, renderRows, windowStart } from "./screen.ts";
 
 export interface SearchOptions extends PromptOptions {
   /** Compare case-sensitively. Defaults to false. */
@@ -69,59 +67,18 @@ export const search = async <const T extends string>(
 
   if (!isInteractive(options)) return searchNumbered(message, choices, matches, options);
 
-  const output = options.output ?? process.stdout;
   const limit = options.limit ?? 8;
   if (!Number.isInteger(limit) || limit < 1) {
     throw new RangeError(`search limit must be a positive integer, received ${limit}`);
   }
-  let edit: EditState = startEdit();
-  let index = 0;
-  let drawn = 0;
 
-  const render = (): void => {
-    const found = matches(edit.value);
-    const start = windowStart(index, found.length, limit);
-    drawn = renderRows(output, [
-      `${message} ${renderEdit(edit)}`,
-      ...found
-        .slice(start, start + limit)
-        .map((choice, at) => `${start + at === index ? "❯" : " "} ${choice}`),
-      ...(found.length === 0 ? ["  no match"] : []),
-      ...(found.length > limit ? [`  … ${found.length - limit} more`] : []),
-    ]);
-  };
-
-  render();
-  for await (const key of keypresses(options)) {
-    if (
-      key.type === "cancel" ||
-      key.type === "escape" ||
-      (key.type === "control" && key.key === "d")
-    ) {
-      finishList(output, drawn, `${message} (cancelled)`);
-      throw new PromptCancelledError();
-    }
-    if (key.type === "enter") {
-      const match = matches(edit.value)[index];
-      if (match !== undefined) {
-        finishList(output, drawn, `${message} ${match}`);
-        return match;
-      }
-      continue;
-    }
-    const next = applyEdit(edit, key);
-    if (next !== edit) {
-      edit = next;
-      index = 0;
-    } else if (key.type === "up" || key.type === "down") {
-      const count = matches(edit.value).length;
-      if (count > 0) index = (index + (key.type === "up" ? -1 : 1) + count) % count;
-    } else {
-      continue;
-    }
-    render();
-  }
-
-  finishList(output, drawn, `${message} (cancelled)`);
-  throw new PromptCancelledError();
+  const answer = await filterList<T>({
+    message,
+    options,
+    limit,
+    matches,
+    emptyHint: () => "  no match",
+    accept: (_query, choice) => choice,
+  });
+  return answer as T;
 };
