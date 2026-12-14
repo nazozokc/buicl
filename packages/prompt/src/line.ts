@@ -1,9 +1,10 @@
 /** Line-based prompts: text, yes/no, choice, checkbox, number and friends. */
 
+import { applyEdit, type EditState, renderEdit, startEdit } from "./edit.ts";
 import { PromptCancelledError } from "./errors.ts";
-import { isInteractive, keypresses } from "./keys.ts";
+import { isInteractive, keypresses, type Key } from "./keys.ts";
 import { type PromptOptions, withInterface } from "./reader.ts";
-import { clearLines } from "./screen.ts";
+import { finishList, renderRows, windowStart } from "./screen.ts";
 
 export interface TextPromptOptions extends PromptOptions {
   readonly default?: string;
@@ -25,36 +26,148 @@ export const text = (message: string, options: TextPromptOptions = {}): Promise<
   });
 
 /** Ask a yes/no question. Empty input uses the default, which is false by default. */
-export const confirm = (
+export const confirm = async (
   message: string,
   options: PromptOptions & { readonly default?: boolean } = {},
-): Promise<boolean> =>
-  withInterface(options, async (question, output) => {
-    const defaultValue = options.default ?? false;
-    const hint = defaultValue ? "Y/n" : "y/N";
-    for (;;) {
-      const answer = (await question(`${message} [${hint}] `)).trim().toLowerCase();
-      if (answer === "") return defaultValue;
-      if (answer === "y" || answer === "yes") return true;
-      if (answer === "n" || answer === "no") return false;
-      output.write("Please answer yes or no.\n");
+): Promise<boolean> => {
+  const defaultValue = options.default ?? false;
+  const hint = defaultValue ? "Y/n" : "y/N";
+
+  if (!isInteractive(options)) {
+    return withInterface(options, async (question, output) => {
+      for (;;) {
+        const answer = (await question(`${message} [${hint}] `)).trim().toLowerCase();
+        if (answer === "") return defaultValue;
+        if (answer === "y" || answer === "yes") return true;
+        if (answer === "n" || answer === "no") return false;
+        output.write("Please answer yes or no.\n");
+      }
+    });
+  }
+
+  const output = options.output ?? process.stdout;
+  const drawn = renderRows(output, [`${message} [${hint}]`]);
+  for await (const key of keypresses(options)) {
+    if (isCancel(key)) {
+      finishList(output, drawn, `${message} (cancelled)`);
+      throw new PromptCancelledError();
     }
-  });
+    let answer: boolean | undefined;
+    if (key.type === "enter") answer = defaultValue;
+    else if (key.type === "char") {
+      const value = key.value.toLowerCase();
+      if (value === "y") answer = true;
+      else if (value === "n") answer = false;
+    }
+    if (answer === undefined) continue;
+    finishList(output, drawn, `${message} ${answer ? "yes" : "no"}`);
+    return answer;
+  }
+  finishList(output, drawn, `${message} (cancelled)`);
+  throw new PromptCancelledError();
+};
+
+/** A key that aborts the prompt. */
+const isCancel = (key: Key): boolean =>
+  key.type === "cancel" || key.type === "escape" || (key.type === "control" && key.key === "d");
+
+/** Move `index` by `delta`, skipping rows rejected by `enabled`. */
+const moveIndex = (
+  index: number,
+  delta: number,
+  count: number,
+  enabled: (at: number) => boolean,
+  loop: boolean,
+): number => {
+  let at = index;
+  for (let tries = 0; tries < count; tries++) {
+    at += delta;
+    if (at < 0) {
+      if (!loop) return index;
+      at = count - 1;
+    } else if (at >= count) {
+      if (!loop) return index;
+      at = 0;
+    }
+    if (enabled(at)) return at;
+  }
+  return index;
+};
+
+/** First (or last) enabled row. */
+const edgeIndex = (count: number, enabled: (at: number) => boolean, fromEnd: boolean): number => {
+  if (fromEnd) {
+    for (let at = count - 1; at >= 0; at--) if (enabled(at)) return at;
+  } else {
+    for (let at = 0; at < count; at++) if (enabled(at)) return at;
+  }
+  return 0;
+};
+
+/**
+ * Apply a navigation key to `index`.
+ *
+ * Returns the new index, or undefined when the key is not a navigation key.
+ */
+const navigateIndex = (
+  key: Key,
+  index: number,
+  count: number,
+  page: number,
+  enabled: (at: number) => boolean,
+  loop: boolean,
+): number | undefined => {
+  if (key.type === "up") return moveIndex(index, -1, count, enabled, loop);
+  if (key.type === "down") return moveIndex(index, 1, count, enabled, loop);
+  if (key.type === "pageup") return moveIndex(index, -page, count, enabled, loop);
+  if (key.type === "pagedown") return moveIndex(index, page, count, enabled, loop);
+  if (key.type === "home") return edgeIndex(count, enabled, false);
+  if (key.type === "end") return edgeIndex(count, enabled, true);
+  if (key.type === "char") {
+    if (key.value === "k") return moveIndex(index, -1, count, enabled, loop);
+    if (key.value === "j") return moveIndex(index, 1, count, enabled, loop);
+    if (key.value === "g") return edgeIndex(count, enabled, false);
+    if (key.value === "G") return edgeIndex(count, enabled, true);
+  }
+  return undefined;
+};
+
+export interface SelectOptions<T extends string = string> extends PromptOptions {
+  /** Choice selected before the first key. Defaults to the first enabled choice. */
+  readonly initial?: T;
+  /** Choices shown but skipped by navigation. */
+  readonly disabled?: readonly T[];
+  /** Maximum choices drawn at once. Defaults to all of them. */
+  readonly limit?: number;
+  /** Wrap around at the ends. Defaults to true. */
+  readonly loop?: boolean;
+}
 
 /** Numbered fallback used when the streams are not interactive. */
 const selectNumbered = <T extends string>(
   message: string,
   choices: readonly T[],
-  options: PromptOptions,
+  options: SelectOptions<T>,
+  disabled: ReadonlySet<string>,
 ): Promise<T> =>
   withInterface(options, async (question, output) => {
     for (;;) {
       output.write(
-        `${message}\n${choices.map((choice, index) => `  ${index + 1}) ${choice}`).join("\n")}\n`,
+        `${message}\n${choices
+          .map(
+            (choice, index) =>
+              `  ${index + 1}) ${choice}${disabled.has(choice) ? " (disabled)" : ""}`,
+          )
+          .join("\n")}\n`,
       );
       const answer = (await question("Choice: ")).trim();
       const index = Number(answer) - 1;
-      if (/^\d+$/.test(answer) && index >= 0 && index < choices.length) return choices[index] as T;
+      if (/^\d+$/.test(answer) && index >= 0 && index < choices.length) {
+        const choice = choices[index] as T;
+        if (!disabled.has(choice)) return choice;
+        output.write(`Choice ${answer} is disabled.\n`);
+        continue;
+      }
       output.write(`Choose a number from 1 to ${choices.length}.\n`);
     }
   });
@@ -62,42 +175,75 @@ const selectNumbered = <T extends string>(
 /**
  * Present choices and return the selected one.
  *
- * On a terminal the list is navigable with the arrow keys and Enter; over a
- * pipe it falls back to numbered input.
+ * On a terminal the list is navigable with the arrow keys (or `j`/`k`) and
+ * Enter; over a pipe it falls back to numbered input.
  */
 export const select = async <const T extends string>(
   message: string,
   choices: readonly T[],
-  options: PromptOptions = {},
+  options: SelectOptions<T> = {},
 ): Promise<T> => {
   if (choices.length === 0) {
     throw new RangeError("select requires at least one choice");
   }
-  if (!isInteractive(options)) return selectNumbered(message, choices, options);
+  const disabled = new Set<string>(options.disabled ?? []);
+  const enabled = (at: number): boolean => {
+    const choice = choices[at];
+    return choice !== undefined && !disabled.has(choice);
+  };
+  if (!choices.some((_, at) => enabled(at))) {
+    throw new RangeError("select requires at least one enabled choice");
+  }
+  const limit = options.limit ?? choices.length;
+  if (!Number.isInteger(limit) || limit < 1) {
+    throw new RangeError(`select limit must be a positive integer, received ${limit}`);
+  }
+  const loop = options.loop ?? true;
+  let index = edgeIndex(choices.length, enabled, false);
+  if (options.initial !== undefined) {
+    const at = choices.indexOf(options.initial);
+    if (at < 0) throw new RangeError(`select initial "${options.initial}" is not a choice`);
+    if (!enabled(at)) throw new RangeError(`select initial "${options.initial}" is disabled`);
+    index = at;
+  }
+
+  if (!isInteractive(options)) return selectNumbered(message, choices, options, disabled);
 
   const output = options.output ?? process.stdout;
-  let index = 0;
   let drawn = 0;
 
   const render = (): void => {
-    clearLines(output, drawn);
-    const rows = [message, ...choices.map((choice, at) => `${at === index ? "❯" : " "} ${choice}`)];
-    output.write(`${rows.join("\n")}\n`);
-    drawn = rows.length;
+    const start = windowStart(index, choices.length, limit);
+    drawn = renderRows(output, [
+      message,
+      ...choices.slice(start, start + limit).map((choice, at) => {
+        const absolute = start + at;
+        const marker = absolute === index ? "❯" : " ";
+        return `${marker} ${disabled.has(choice) ? `${choice} (disabled)` : choice}`;
+      }),
+      ...(choices.length > limit ? [`  … ${choices.length - limit} more`] : []),
+    ]);
   };
 
   render();
   for await (const key of keypresses(options)) {
-    if (key.type === "up") index = (index - 1 + choices.length) % choices.length;
-    else if (key.type === "down") index = (index + 1) % choices.length;
-    else if (key.type === "cancel") throw new PromptCancelledError();
-    else if (key.type === "enter") {
-      clearLines(output, drawn);
-      output.write(`${message} ${choices[index]}\n`);
-      return choices[index] as T;
-    } else continue;
+    if (isCancel(key) || (key.type === "char" && key.value === "q")) {
+      finishList(output, drawn, `${message} (cancelled)`);
+      throw new PromptCancelledError();
+    }
+    if (key.type === "enter") {
+      const choice = choices[index];
+      if (choice === undefined || disabled.has(choice)) continue;
+      finishList(output, drawn, `${message} ${choice}`);
+      return choice;
+    }
+    const moved = navigateIndex(key, index, choices.length, limit, enabled, loop);
+    if (moved === undefined) continue;
+    index = moved;
     render();
   }
+
+  finishList(output, drawn, `${message} (cancelled)`);
   throw new PromptCancelledError();
 };
 
@@ -110,6 +256,10 @@ export interface CheckboxOptions<T extends string = string> extends PromptOption
   readonly max?: number;
   /** Return an error message to reject the selection and ask again. */
   readonly validate?: (values: readonly T[]) => string | undefined | Promise<string | undefined>;
+  /** Choices shown but impossible to select. */
+  readonly disabled?: readonly T[];
+  /** Maximum choices drawn at once. Defaults to all of them. */
+  readonly limit?: number;
 }
 
 /** Parse `1 3` / `1,3` into sorted, de-duplicated 0-based indices. */
@@ -133,12 +283,13 @@ const checkboxNumbered = <T extends string>(
   choices: readonly T[],
   defaults: readonly number[],
   options: CheckboxOptions<T>,
+  disabled: ReadonlySet<string>,
 ): Promise<T[]> =>
   withInterface(options, async (question, output) => {
     for (;;) {
       const rows = choices.map(
         (choice, index) =>
-          `  ${defaults.includes(index + 1) ? "[x]" : "[ ]"} ${index + 1}) ${choice}`,
+          `  ${defaults.includes(index + 1) ? "[x]" : "[ ]"} ${index + 1}) ${choice}${disabled.has(choice) ? " (disabled)" : ""}`,
       );
       output.write(`${message}\n${rows.join("\n")}\n`);
 
@@ -152,6 +303,10 @@ const checkboxNumbered = <T extends string>(
         output.write(
           `Choose numbers from 1 to ${choices.length}, separated by spaces or commas.\n`,
         );
+        continue;
+      }
+      if (indices.some((index) => disabled.has(choices[index] as string))) {
+        output.write("Choose only enabled numbers.\n");
         continue;
       }
       if (options.min !== undefined && indices.length < options.min) {
@@ -178,9 +333,9 @@ const checkboxNumbered = <T extends string>(
 /**
  * Present choices as checkboxes and return every selected choice.
  *
- * On a terminal: arrows move, Space toggles, `a` toggles all, Enter confirms.
- * Over a pipe: numbers separated by spaces or commas (`1 3`); an empty answer
- * uses `defaults`. The result follows the choice order.
+ * On a terminal: arrows (or `j`/`k`) move, Space toggles, `a` toggles all,
+ * Enter confirms. Over a pipe: numbers separated by spaces or commas (`1 3`);
+ * an empty answer uses `defaults`. The result follows the choice order.
  */
 export const checkbox = async <const T extends string>(
   message: string,
@@ -198,13 +353,30 @@ export const checkbox = async <const T extends string>(
     }
   }
 
-  if (!isInteractive(options)) {
-    return checkboxNumbered(message, choices, defaults, options);
+  const disabled = new Set<string>(options.disabled ?? []);
+  for (const index of defaults) {
+    const choice = choices[index - 1];
+    if (choice !== undefined && disabled.has(choice)) {
+      throw new RangeError(`checkbox default ${index} is disabled`);
+    }
   }
 
+  const limit = options.limit ?? choices.length;
+  if (!Number.isInteger(limit) || limit < 1) {
+    throw new RangeError(`checkbox limit must be a positive integer, received ${limit}`);
+  }
+
+  if (!isInteractive(options)) {
+    return checkboxNumbered(message, choices, defaults, options, disabled);
+  }
+
+  const enabled = (at: number): boolean => {
+    const choice = choices[at];
+    return choice !== undefined && !disabled.has(choice);
+  };
   const output = options.output ?? process.stdout;
   const selected = new Set(defaults.map((index) => index - 1));
-  let index = 0;
+  let index = edgeIndex(choices.length, enabled, false);
   let drawn = 0;
   let problem: string | undefined;
 
@@ -218,33 +390,39 @@ export const checkbox = async <const T extends string>(
   };
 
   const render = (): void => {
-    clearLines(output, drawn);
-    const rows = [
+    const start = windowStart(index, choices.length, limit);
+    drawn = renderRows(output, [
       message,
-      ...choices.map(
-        (choice, at) =>
-          `${at === index ? "❯" : " "} ${selected.has(at) ? "[x]" : "[ ]"} ${choice}`,
-      ),
+      ...choices.slice(start, start + limit).map((choice, at) => {
+        const absolute = start + at;
+        const marker = absolute === index ? "❯" : " ";
+        const box = selected.has(absolute) ? "[x]" : "[ ]";
+        return `${marker} ${box} ${disabled.has(choice) ? `${choice} (disabled)` : choice}`;
+      }),
+      ...(choices.length > limit ? [`  … ${choices.length - limit} more`] : []),
       ...(problem === undefined ? [] : [problem]),
-    ];
-    output.write(`${rows.join("\n")}\n`);
-    drawn = rows.length;
+    ]);
   };
 
   render();
   for await (const key of keypresses(options)) {
-    if (key.type === "up") index = (index - 1 + choices.length) % choices.length;
-    else if (key.type === "down") index = (index + 1) % choices.length;
-    else if (key.type === "space") {
-      if (selected.has(index)) selected.delete(index);
-      else selected.add(index);
+    if (isCancel(key) || (key.type === "char" && key.value === "q")) {
+      finishList(output, drawn, `${message} (cancelled)`);
+      throw new PromptCancelledError();
+    }
+    if (key.type === "space") {
+      if (enabled(index)) {
+        if (selected.has(index)) selected.delete(index);
+        else selected.add(index);
+      }
       problem = undefined;
     } else if (key.type === "char" && key.value === "a") {
-      if (selected.size === choices.length) selected.clear();
-      else for (let at = 0; at < choices.length; at++) selected.add(at);
+      if (choices.every((_, at) => !enabled(at) || selected.has(at))) {
+        for (let at = 0; at < choices.length; at++) if (enabled(at)) selected.delete(at);
+      } else {
+        for (let at = 0; at < choices.length; at++) if (enabled(at)) selected.add(at);
+      }
       problem = undefined;
-    } else if (key.type === "cancel") {
-      throw new PromptCancelledError();
     } else if (key.type === "enter") {
       const values = collect();
       if (options.min !== undefined && values.length < options.min) {
@@ -254,16 +432,20 @@ export const checkbox = async <const T extends string>(
       } else {
         const rejected = await options.validate?.(values);
         if (rejected === undefined) {
-          clearLines(output, drawn);
-          output.write(`${message} ${values.join(", ")}\n`);
+          finishList(output, drawn, `${message} ${values.join(", ")}`.trimEnd());
           return values;
         }
         problem = rejected;
       }
-    } else continue;
+    } else {
+      const moved = navigateIndex(key, index, choices.length, limit, enabled, true);
+      if (moved === undefined) continue;
+      index = moved;
+    }
     render();
   }
 
+  finishList(output, drawn, `${message} (cancelled)`);
   throw new PromptCancelledError();
 };
 
@@ -274,13 +456,15 @@ export interface AutocompleteOptions extends PromptOptions {
   readonly caseSensitive?: boolean;
   /** Maximum suggestions drawn at once. Defaults to 8. */
   readonly limit?: number;
+  /** How typed text matches a choice. Defaults to "prefix". */
+  readonly match?: "prefix" | "substring";
 }
 
 /**
  * Ask for text with suggestions from `choices`.
  *
  * On a terminal, typing filters the list; arrows move, Tab completes and Enter
- * accepts. Over a pipe, the line is matched by prefix.
+ * accepts. Over a pipe, the line is matched by prefix (or substring).
  */
 export const autocomplete = async <const T extends string>(
   message: string,
@@ -289,85 +473,93 @@ export const autocomplete = async <const T extends string>(
 ): Promise<T | string> => {
   const allowCustom = options.allowCustom ?? false;
   const caseSensitive = options.caseSensitive ?? false;
+  const match = options.match ?? "prefix";
   const normalize = (value: string): string => (caseSensitive ? value : value.toLowerCase());
+  const matches = (choice: string, query: string): boolean => {
+    const target = normalize(choice);
+    const needle = normalize(query);
+    return match === "substring" ? target.includes(needle) : target.startsWith(needle);
+  };
 
   if (!isInteractive(options)) {
     const value = await text(`${message} (${choices.join(", ")})`, {
       ...options,
       validate: (answer) =>
-        allowCustom ||
-        choices.some((choice) => normalize(choice).startsWith(normalize(answer)))
+        allowCustom || choices.some((choice) => matches(choice, answer))
           ? undefined
           : `Choose one of: ${choices.join(", ")}`,
     });
-    // An exact answer wins over a longer choice that merely starts with it.
+    // An exact answer wins over a longer choice that merely matches it.
     return (
       choices.find((choice) => normalize(choice) === normalize(value)) ??
-      choices.find((choice) => normalize(choice).startsWith(normalize(value))) ??
+      choices.find((choice) => matches(choice, value)) ??
       value
     );
   }
 
   const output = options.output ?? process.stdout;
   const limit = options.limit ?? 8;
-  let query = "";
+  if (!Number.isInteger(limit) || limit < 1) {
+    throw new RangeError(`autocomplete limit must be a positive integer, received ${limit}`);
+  }
+  let edit: EditState = startEdit();
   let index = 0;
   let drawn = 0;
 
-  const filtered = (): readonly T[] =>
-    choices.filter((choice) => normalize(choice).startsWith(normalize(query)));
+  const filtered = (): readonly T[] => choices.filter((choice) => matches(choice, edit.value));
 
   const render = (): void => {
-    clearLines(output, drawn);
-    const matches = filtered();
-    const shown = matches.slice(0, limit);
-    const rows = [
-      `${message} ${query}`,
-      ...shown.map((choice, at) => `${at === index ? "❯" : " "} ${choice}`),
-      ...(matches.length > limit ? [`  … ${matches.length - limit} more`] : []),
-    ];
-    output.write(`${rows.join("\n")}\n`);
-    drawn = rows.length;
+    const found = filtered();
+    const start = windowStart(index, found.length, limit);
+    drawn = renderRows(output, [
+      `${message} ${renderEdit(edit)}`,
+      ...found
+        .slice(start, start + limit)
+        .map((choice, at) => `${start + at === index ? "❯" : " "} ${choice}`),
+      ...(found.length === 0 && edit.value !== "" ? ["  no match"] : []),
+      ...(found.length > limit ? [`  … ${found.length - limit} more`] : []),
+    ]);
   };
 
   render();
   for await (const key of keypresses(options)) {
-    const matches = filtered();
-    if (key.type === "char") {
-      query += key.value;
-      index = 0;
-    } else if (key.type === "space") {
-      query += " ";
-      index = 0;
-    } else if (key.type === "tab") {
-      const match = matches[index] ?? matches[0];
-      if (match !== undefined) {
-        query = match;
-        index = 0;
-      }
-    } else if (key.type === "backspace") {
-      query = query.replace(/.$/u, "");
-      index = 0;
-    } else if (key.type === "up") {
-      index = matches.length === 0 ? 0 : (index - 1 + matches.length) % matches.length;
-    } else if (key.type === "down") {
-      index = matches.length === 0 ? 0 : (index + 1) % matches.length;
-    } else if (key.type === "cancel") {
+    if (isCancel(key)) {
+      finishList(output, drawn, `${message} (cancelled)`);
       throw new PromptCancelledError();
-    } else if (key.type === "enter") {
-      const match = matches[index];
-      if (match !== undefined || allowCustom) {
-        const answer = match ?? query;
-        clearLines(output, drawn);
-        output.write(`${message} ${answer}\n`);
+    }
+    if (key.type === "enter") {
+      const found = filtered();
+      const choice = found[index];
+      if (choice !== undefined || allowCustom) {
+        const answer = choice ?? edit.value;
+        finishList(output, drawn, `${message} ${answer}`);
         return answer;
       }
-    } else {
       continue;
+    }
+    if (key.type === "tab") {
+      const found = filtered();
+      const completion = found[index] ?? found[0];
+      if (completion !== undefined) {
+        edit = startEdit(completion);
+        index = 0;
+      }
+    } else {
+      const next = applyEdit(edit, key);
+      if (next !== edit) {
+        edit = next;
+        index = 0;
+      } else if (key.type === "up" || key.type === "down") {
+        const count = filtered().length;
+        if (count > 0) index = (index + (key.type === "up" ? -1 : 1) + count) % count;
+      } else {
+        continue;
+      }
     }
     render();
   }
 
+  finishList(output, drawn, `${message} (cancelled)`);
   throw new PromptCancelledError();
 };
 
@@ -467,6 +659,9 @@ export interface NumberPromptOptions extends PromptOptions {
   readonly validate?: (value: number) => string | undefined | Promise<string | undefined>;
 }
 
+/** Plain decimal notation: no hex/binary literals and no `Infinity`. */
+const DECIMAL = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+
 /** Ask for a number, retrying non-numeric, out-of-range and rejected values. */
 export const number = (message: string, options: NumberPromptOptions = {}): Promise<number> =>
   withInterface(options, async (question, output) => {
@@ -475,8 +670,12 @@ export const number = (message: string, options: NumberPromptOptions = {}): Prom
     for (;;) {
       const answer = (await question(`${message}${suffix}`)).trim();
       const useDefault = answer === "" && options.default !== undefined;
+      if (!useDefault && !DECIMAL.test(answer)) {
+        output.write("Please enter a number.\n");
+        continue;
+      }
       const value = useDefault ? (options.default as number) : Number(answer);
-      if ((answer === "" && !useDefault) || Number.isNaN(value)) {
+      if (!Number.isFinite(value)) {
         output.write("Please enter a number.\n");
         continue;
       }

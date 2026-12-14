@@ -41,26 +41,39 @@ interface TextPromptOptions {
 
 ## `confirm(message, options?)`
 
-Accepts `y` / `yes` / `n` / `no`. Empty input uses `default` (which defaults to `false`).
+Accepts `y` / `yes` / `n` / `no`. Empty input uses `default` (which defaults to `false`). On a terminal one key is enough (`y` / `n`, Enter for the default, Ctrl-C / Escape / Ctrl-D to cancel); over a pipe the answer is read as a line.
 
 ## `select(message, choices, options?)`
 
-Returns the selected value. On a TTY the list is navigable with ↑/↓ and Enter; over a pipe it falls back to numbered input (out-of-range or non-numeric answers ask again). An empty `choices` array throws `RangeError`.
-
-## `checkbox(message, choices, options?)`
-
 ```ts
-interface CheckboxOptions<T extends string = string> {
-  defaults?: readonly number[]; // 空入力時にチェックする 1 始まりの番号
-  min?: number;
-  max?: number;
-  validate?: (values: readonly T[]) => string | undefined | Promise<string | undefined>;
+interface SelectOptions<T extends string = string> {
+  initial?: T; // choice selected first (default: first enabled)
+  disabled?: readonly T[]; // shown but skipped
+  limit?: number; // rows drawn at once (default: all)
+  loop?: boolean; // wrap at the ends (default: true)
   input?: Readable;
   output?: Writable;
 }
 ```
 
-Returns every selected value. On a TTY: ↑/↓ move, Space toggles, `a` toggles all, Enter confirms. Over a pipe, answers are numbers separated by spaces or commas (`1 3`); an empty answer uses `defaults`. The result follows the choice order, not the typed order. `min` / `max` and `validate` ask again when violated; an empty `choices` array or an out-of-range default throws `RangeError`.
+Returns the selected value. On a TTY navigate with ↑/↓ (or `j`/`k`), Home/End (or `g`/`G`), PageUp/PageDown and Enter; `q`, Escape or Ctrl-D cancels. Over a pipe it falls back to numbered input (out-of-range, non-numeric or disabled answers ask again). An empty `choices` array, a list with every choice disabled, an unknown or disabled `initial`, or a `limit` below 1 throws `RangeError`.
+
+## `checkbox(message, choices, options?)`
+
+```ts
+interface CheckboxOptions<T extends string = string> {
+  defaults?: readonly number[]; // 1-based indices checked when the answer is empty
+  min?: number;
+  max?: number;
+  validate?: (values: readonly T[]) => string | undefined | Promise<string | undefined>;
+  disabled?: readonly T[]; // shown but impossible to select
+  limit?: number; // rows drawn at once (default: all)
+  input?: Readable;
+  output?: Writable;
+}
+```
+
+Returns every selected value. On a TTY: ↑/↓ (or `j`/`k`) move, Space toggles, `a` toggles every enabled choice, Enter confirms. Over a pipe, answers are numbers separated by spaces or commas (`1 3`); an empty answer uses `defaults`. The result follows the choice order, not the typed order. `min` / `max` and `validate` ask again when violated; an empty `choices` array, an out-of-range default, a default pointing at a disabled choice, or a `limit` below 1 throws `RangeError`.
 
 ## `number(message, options?)`
 
@@ -77,7 +90,8 @@ interface NumberPromptOptions {
 ```
 
 - Empty input returns `default` when one is set
-- Non-numeric input, fractions when `integer` is true, and values outside `min`/`max` ask again
+- Only plain decimal notation is accepted (`-0.5`, `1e3`); hex literals (`0x10`), `Infinity` and other non-numbers ask again
+- Fractions when `integer` is true, and values outside `min`/`max`, ask again
 - `validate` receives the parsed number and asks again when it returns an error message
 
 ## `password(message, options?)`
@@ -91,11 +105,11 @@ interface PasswordPromptOptions {
 }
 ```
 
-On a TTY the input is hidden: each character echoes `mask`, Backspace works, and raw mode is restored afterwards. When the input is not a terminal (pipe, tests) it falls back to a plain line read without masking. Ctrl-C, Ctrl-D or end of input raises `PromptCancelledError`.
+On a TTY the input is hidden: each character echoes `mask`, Backspace erases one character, Ctrl-U clears the line, and raw mode is restored afterwards. Arrow keys and other escape sequences are ignored. When the input is not a terminal (pipe, tests) it falls back to a plain line read without masking. Ctrl-C, Ctrl-D or end of input raises `PromptCancelledError`.
 
 ## Cancellation
 
-End of input or Ctrl-C raises `PromptCancelledError`.
+End of input, Ctrl-C, Ctrl-D or Escape (list prompts) raises `PromptCancelledError`. Interactive lists are erased and print `(cancelled)` before the error is thrown, and rows wrap to the terminal width without leaving residue on redraw.
 
 ```ts
 import { PromptCancelledError, text } from "@buicl/full/prompt";
@@ -118,6 +132,7 @@ interface AutocompleteOptions {
   allowCustom?: boolean; // accept free text when nothing matches (default false)
   caseSensitive?: boolean; // default false
   limit?: number; // suggestions drawn at once (default 8)
+  match?: "prefix" | "substring"; // how typed text matches (default "prefix")
   input?: Readable;
   output?: Writable;
 }
@@ -125,7 +140,7 @@ interface AutocompleteOptions {
 const env = await autocomplete("環境", ["dev", "staging", "prod"] as const);
 ```
 
-On a TTY, typing filters the list, ↑/↓ move, Tab completes and Enter accepts. Over a pipe, the line is matched by prefix; with `allowCustom` an unmatched line is returned as-is.
+On a TTY, typing filters the list, ↑/↓ move, Tab completes and Enter accepts. The query line supports cursor editing: ←/→, Home/End, Delete, Ctrl-A/E/U/W/K. Over a pipe, the line is matched by prefix (or substring); with `allowCustom` an unmatched line is returned as-is.
 
 ## `search(message, choices, options?)`
 
@@ -140,7 +155,7 @@ interface SearchOptions {
 const env = await search("環境", ["development", "staging", "production"] as const);
 ```
 
-部分一致で候補を絞り込んで 1 つ選びます。TTY では入力で絞り込み、↑/↓ で移動、Enter で確定し、選択行が見えるようにスクロールします。パイプでは番号付き一覧に対して番号か、一意に決まる部分一致文字列を受け付けます。`choices` が空だと `RangeError` です。
+部分一致で候補を絞り込んで 1 つ選びます。TTY では入力で絞り込み、↑/↓ で移動、Enter で確定し、選択行が見えるようにスクロールします。入力行は ←/→、Home/End、Delete、Ctrl-A/E/U/W/K でカーソル編集できます。パイプでは番号付き一覧に対して番号か、一意に決まる部分一致文字列を受け付けます。`choices` が空だと `RangeError` です。
 
 ## `multiline(message, options?)`
 

@@ -81,6 +81,15 @@ describe("select prompt", () => {
     expect(io.written()).toContain("Choose a number from 1 to 2.");
   });
 
+  it("rejects disabled numbers in the fallback", async () => {
+    const io = promptIO();
+    const answer = select("Mode", ["fast", "safe"] as const, { ...io, disabled: ["fast"] });
+    io.input.end("1\n2\n");
+    await expect(answer).resolves.toBe("safe");
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(io.written()).toContain("Choice 1 is disabled.");
+  });
+
   it("rejects an empty choice list", async () => {
     await expect(select("Mode", [], promptIO())).rejects.toThrow(RangeError);
   });
@@ -252,6 +261,7 @@ describe("password prompt", () => {
     const answer = password("Secret", io);
     io.input.write("😀\x7fa\r");
     await expect(answer).resolves.toBe("a");
+    expect(io.written()).toBe("Secret*\b \b*\n");
   });
 
   it("uses a custom mask", async () => {
@@ -379,5 +389,222 @@ describe("interactive prompts", () => {
     const answer = date("When", io);
     io.input.end("2024-02-30\n2024-02-29\n");
     await expect(answer).resolves.toEqual(new Date(2024, 1, 29));
+  });
+});
+
+describe("confirm on a terminal", () => {
+  it("answers from a single key", async () => {
+    const io = interactiveIO();
+    const answer = confirm("Continue?", io);
+    io.input.write("y");
+    await expect(answer).resolves.toBe(true);
+    expect(io.written()).toContain("Continue? yes");
+  });
+
+  it("uses the default on Enter and rejects other keys", async () => {
+    const io = interactiveIO();
+    const answer = confirm("Continue?", { ...io, default: true });
+    io.input.write("x");
+    io.input.write("\r");
+    await expect(answer).resolves.toBe(true);
+  });
+
+  it("cancels on Escape", async () => {
+    const io = interactiveIO();
+    const answer = confirm("Continue?", io);
+    io.input.write("\u001b");
+    await expect(answer).rejects.toBeInstanceOf(PromptCancelledError);
+    expect(io.written()).toContain("(cancelled)");
+  });
+});
+
+describe("select on a terminal", () => {
+  it("starts on the initial choice", async () => {
+    const io = interactiveIO();
+    const answer = select("Pick", ["a", "b", "c"] as const, { ...io, initial: "b" });
+    io.input.write("\r");
+    await expect(answer).resolves.toBe("b");
+  });
+
+  it("skips disabled choices while wrapping", async () => {
+    const io = interactiveIO();
+    const answer = select("Pick", ["a", "b", "c"] as const, { ...io, disabled: ["c"] });
+    io.input.write("\u001b[B");
+    io.input.write("\u001b[B");
+    io.input.write("\r");
+    await expect(answer).resolves.toBe("a");
+  });
+
+  it("stops at the end when loop is false", async () => {
+    const io = interactiveIO();
+    const answer = select("Pick", ["a", "b", "c"] as const, {
+      ...io,
+      initial: "b",
+      disabled: ["c"],
+      loop: false,
+    });
+    io.input.write("\u001b[B");
+    io.input.write("\r");
+    await expect(answer).resolves.toBe("b");
+  });
+
+  it("supports vim keys, Home and End", async () => {
+    const io = interactiveIO();
+    const answer = select("Pick", ["a", "b", "c"] as const, io);
+    io.input.write("G");
+    io.input.write("g");
+    io.input.write("j");
+    io.input.write("\u001b[F");
+    io.input.write("\u001b[H");
+    io.input.write("\r");
+    await expect(answer).resolves.toBe("a");
+  });
+
+  it("pages with PageUp and PageDown", async () => {
+    const io = interactiveIO();
+    const answer = select("Pick", ["a", "b", "c", "d", "e", "f"] as const, { ...io, limit: 2 });
+    io.input.write("\u001b[F");
+    io.input.write("\u001b[5~");
+    io.input.write("\r");
+    await expect(answer).resolves.toBe("d");
+  });
+
+  it("scrolls a long list and keeps the selection visible", async () => {
+    const io = interactiveIO();
+    const answer = select("Pick", ["a1", "a2", "a3", "a4", "a5"] as const, { ...io, limit: 2 });
+    io.input.write("\u001b[B");
+    io.input.write("\u001b[B");
+    io.input.write("\r");
+    await expect(answer).resolves.toBe("a3");
+    expect(io.written()).toContain("… 3 more");
+  });
+
+  it("counts wrapped rows when clearing", async () => {
+    const io = interactiveIO(5);
+    const answer = select("M", ["abcdefgh", "b"] as const, io);
+    io.input.write("\u001b[B");
+    io.input.write("\r");
+    await expect(answer).resolves.toBe("b");
+    expect(io.written()).toContain("\u001b[5A");
+  });
+
+  it("cancels on q, Escape and Ctrl-D", async () => {
+    for (const key of ["q", "\u001b", "\u0004"]) {
+      const io = interactiveIO();
+      const answer = select("Pick", ["a"] as const, io);
+      io.input.write(key);
+      await expect(answer).rejects.toBeInstanceOf(PromptCancelledError);
+    }
+  });
+
+  it("rejects bad initial and limit values", async () => {
+    await expect(
+      select("Pick", ["a"] as const, { ...interactiveIO(), initial: "b" }),
+    ).rejects.toThrow(RangeError);
+    await expect(select("Pick", ["a"] as const, { ...interactiveIO(), limit: 0 })).rejects.toThrow(
+      RangeError,
+    );
+  });
+});
+
+describe("checkbox on a terminal", () => {
+  it("skips disabled choices when navigating", async () => {
+    const io = interactiveIO();
+    const answer = checkbox("Tags", ["a", "b"] as const, { ...io, disabled: ["b"] });
+    io.input.write("\u001b[B");
+    io.input.write(" ");
+    io.input.write("\r");
+    await expect(answer).resolves.toEqual(["a"]);
+  });
+
+  it("toggles every enabled choice with a", async () => {
+    const io = interactiveIO();
+    const answer = checkbox("Tags", ["a", "b", "c"] as const, { ...io, disabled: ["c"] });
+    io.input.write("a");
+    io.input.write("\r");
+    await expect(answer).resolves.toEqual(["a", "b"]);
+  });
+
+  it("rejects a disabled default", async () => {
+    await expect(
+      checkbox("Tags", ["a", "b"] as const, { ...interactiveIO(), disabled: ["b"], defaults: [2] }),
+    ).rejects.toThrow(RangeError);
+  });
+});
+
+describe("autocomplete editing on a terminal", () => {
+  it("moves the cursor and deletes inside the query", async () => {
+    const io = interactiveIO();
+    const answer = autocomplete("Pick", ["beta", "beam"] as const, io);
+    io.input.write("beta");
+    io.input.write("\u001b[D");
+    io.input.write("\u007f");
+    io.input.write("\r");
+    await expect(answer).resolves.toBe("beam");
+  });
+
+  it("deletes forward with the Delete key", async () => {
+    const io = interactiveIO();
+    const answer = autocomplete("Pick", ["bca"] as const, io);
+    io.input.write("abc");
+    io.input.write("\u001b[H");
+    io.input.write("\u001b[3~");
+    io.input.write("\r");
+    await expect(answer).resolves.toBe("bca");
+  });
+
+  it("clears to the start with Ctrl-U and deletes a word with Ctrl-W", async () => {
+    const cleared = interactiveIO();
+    const first = autocomplete("Pick", ["beta"] as const, cleared);
+    cleared.input.write("foo");
+    cleared.input.write("\u0015");
+    cleared.input.write("bet");
+    cleared.input.write("\r");
+    await expect(first).resolves.toBe("beta");
+
+    const word = interactiveIO();
+    const second = autocomplete("Pick", ["foo bar"] as const, word);
+    word.input.write("foo bar");
+    word.input.write("\u0017");
+    word.input.write("b");
+    word.input.write("\r");
+    await expect(second).resolves.toBe("foo bar");
+  });
+
+  it("matches substrings when asked", async () => {
+    const io = interactiveIO();
+    const answer = autocomplete("Pick", ["alpha", "beta"] as const, { ...io, match: "substring" });
+    io.input.write("ph");
+    io.input.write("\r");
+    await expect(answer).resolves.toBe("alpha");
+  });
+});
+
+describe("password editing on a terminal", () => {
+  it("ignores escape sequences instead of masking them", async () => {
+    const io = ttyIO();
+    const answer = password("Secret", io);
+    io.input.write("\u001b[Ahi\r");
+    await expect(answer).resolves.toBe("hi");
+    expect(io.written()).toBe("Secret**\n");
+  });
+
+  it("erases everything with Ctrl-U", async () => {
+    const io = ttyIO();
+    const answer = password("Secret", io);
+    io.input.write("ab\u0015cd\r");
+    await expect(answer).resolves.toBe("cd");
+    expect(io.written()).toBe("Secret**\b \b\b \b**\n");
+  });
+});
+
+describe("number prompt formats", () => {
+  it("rejects hex literals and Infinity", async () => {
+    const io = promptIO();
+    const answer = number("Age", io);
+    io.input.end("0x10\nInfinity\n5\n");
+    await expect(answer).resolves.toBe(5);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(io.written().match(/Please enter a number\./g)).toHaveLength(2);
   });
 });

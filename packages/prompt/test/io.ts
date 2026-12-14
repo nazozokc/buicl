@@ -34,9 +34,11 @@ export const ttyIO = () => {
   return { input, output, modes, written: () => written };
 };
 
-/** Both streams report TTY, so interactive prompts run. */
-export const interactiveIO = () => {
+/** Both streams report TTY, so interactive prompts run. `columns` sets the width. */
+export const interactiveIO = (columns?: number) => {
   const io = ttyIO();
-  (io.output as PassThrough & { isTTY?: boolean }).isTTY = true;
+  const output = io.output as PassThrough & { isTTY?: boolean; columns?: number };
+  output.isTTY = true;
+  if (columns !== undefined) output.columns = columns;
   return io;
 };

@@ -1,9 +1,10 @@
 /** Filterable list prompt: pick one choice by substring search. */
 
+import { applyEdit, type EditState, renderEdit, startEdit } from "./edit.ts";
 import { PromptCancelledError } from "./errors.ts";
 import { isInteractive, keypresses } from "./keys.ts";
 import { type PromptOptions, withInterface } from "./reader.ts";
-import { clearLines, windowStart } from "./screen.ts";
+import { finishList, renderRows, windowStart } from "./screen.ts";
 
 export interface SearchOptions extends PromptOptions {
   /** Compare case-sensitively. Defaults to false. */
@@ -70,56 +71,57 @@ export const search = async <const T extends string>(
 
   const output = options.output ?? process.stdout;
   const limit = options.limit ?? 8;
-  let query = "";
+  if (!Number.isInteger(limit) || limit < 1) {
+    throw new RangeError(`search limit must be a positive integer, received ${limit}`);
+  }
+  let edit: EditState = startEdit();
   let index = 0;
   let drawn = 0;
 
   const render = (): void => {
-    clearLines(output, drawn);
-    const found = matches(query);
+    const found = matches(edit.value);
     const start = windowStart(index, found.length, limit);
-    const rows = [
-      `${message} ${query}`,
+    drawn = renderRows(output, [
+      `${message} ${renderEdit(edit)}`,
       ...found
         .slice(start, start + limit)
         .map((choice, at) => `${start + at === index ? "❯" : " "} ${choice}`),
       ...(found.length === 0 ? ["  no match"] : []),
       ...(found.length > limit ? [`  … ${found.length - limit} more`] : []),
-    ];
-    output.write(`${rows.join("\n")}\n`);
-    drawn = rows.length;
+    ]);
   };
 
   render();
   for await (const key of keypresses(options)) {
-    const count = (): number => matches(query).length;
-    if (key.type === "char") {
-      query += key.value;
-      index = 0;
-    } else if (key.type === "space") {
-      query += " ";
-      index = 0;
-    } else if (key.type === "backspace") {
-      query = query.slice(0, -1);
-      index = 0;
-    } else if (key.type === "up") {
-      index = count() === 0 ? 0 : (index - 1 + count()) % count();
-    } else if (key.type === "down") {
-      index = count() === 0 ? 0 : (index + 1) % count();
-    } else if (key.type === "cancel") {
+    if (
+      key.type === "cancel" ||
+      key.type === "escape" ||
+      (key.type === "control" && key.key === "d")
+    ) {
+      finishList(output, drawn, `${message} (cancelled)`);
       throw new PromptCancelledError();
-    } else if (key.type === "enter") {
-      const match = matches(query)[index];
+    }
+    if (key.type === "enter") {
+      const match = matches(edit.value)[index];
       if (match !== undefined) {
-        clearLines(output, drawn);
-        output.write(`${message} ${match}\n`);
+        finishList(output, drawn, `${message} ${match}`);
         return match;
       }
+      continue;
+    }
+    const next = applyEdit(edit, key);
+    if (next !== edit) {
+      edit = next;
+      index = 0;
+    } else if (key.type === "up" || key.type === "down") {
+      const count = matches(edit.value).length;
+      if (count > 0) index = (index + (key.type === "up" ? -1 : 1) + count) % count;
     } else {
       continue;
     }
     render();
   }
 
+  finishList(output, drawn, `${message} (cancelled)`);
   throw new PromptCancelledError();
 };

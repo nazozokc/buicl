@@ -41,11 +41,22 @@ interface TextPromptOptions {
 
 ## `confirm(message, options?)`
 
-`y` / `yes` / `n` / `no` を受け付けます。空入力は `default`（既定 `false`）です。
+`y` / `yes` / `n` / `no` を受け付けます。空入力は `default`（既定 `false`）です。TTY では 1 キーで答えられ（`y` / `n`、Enter で既定値、Ctrl-C・Escape・Ctrl-D でキャンセル）、パイプでは行入力として読みます。
 
 ## `select(message, choices, options?)`
 
-選ばれた値を返します。TTY では ↑/↓ と Enter で選べ、パイプでは番号入力にフォールバックします（範囲外や数字以外は再入力）。`choices` が空だと `RangeError` です。
+```ts
+interface SelectOptions<T extends string = string> {
+  initial?: T; // 最初に選ぶ値（既定: 最初の有効な選択肢）
+  disabled?: readonly T[]; // 表示するが移動・選択の対象外
+  limit?: number; // 一度に描画する行数（既定: 全件）
+  loop?: boolean; // 端で巻き戻す（既定 true）
+  input?: Readable;
+  output?: Writable;
+}
+```
+
+選ばれた値を返します。TTY では ↑/↓（または `j`/`k`）、Home/End（または `g`/`G`）、PageUp/PageDown、Enter で選び、`q`・Escape・Ctrl-D でキャンセルします。パイプでは番号入力にフォールバックします（範囲外・数字以外・disabled は再入力）。`choices` が空、全件 disabled、`initial` が存在しないか disabled、`limit` が 1 未満だと `RangeError` です。
 
 ## `checkbox(message, choices, options?)`
 
@@ -55,12 +66,14 @@ interface CheckboxOptions<T extends string = string> {
   min?: number;
   max?: number;
   validate?: (values: readonly T[]) => string | undefined | Promise<string | undefined>;
+  disabled?: readonly T[]; // 表示するが選択できない
+  limit?: number; // 一度に描画する行数（既定: 全件）
   input?: Readable;
   output?: Writable;
 }
 ```
 
-選ばれた値をすべて返します。TTY では ↑/↓ で移動、Space で切替、`a` で全切替、Enter で確定。パイプでは空白かカンマ区切りの番号（`1 3`）で、空入力は `defaults` を使います。結果は入力順ではなく選択肢の順です。`min` / `max` や `validate` に反すると再入力を促し、`choices` が空、または `defaults` が範囲外なら `RangeError` です。
+選ばれた値をすべて返します。TTY では ↑/↓（または `j`/`k`）で移動、Space で切替、`a` で有効な全選択肢を切替、Enter で確定。パイプでは空白かカンマ区切りの番号（`1 3`）で、空入力は `defaults` を使います。結果は入力順ではなく選択肢の順です。`min` / `max` や `validate` に反すると再入力を促し、`choices` が空、`defaults` が範囲外か disabled、`limit` が 1 未満だと `RangeError` です。
 
 ## `number(message, options?)`
 
@@ -77,7 +90,8 @@ interface NumberPromptOptions {
 ```
 
 - 空入力で `default` があればそれを返す
-- 数値以外、`integer` が true のときの小数、`min`/`max` の範囲外は再入力を促す
+- 10 進表記のみ受け付けます（`-0.5`、`1e3`）。16 進リテラル（`0x10`）や `Infinity` などは再入力を促す
+- `integer` が true のときの小数、`min`/`max` の範囲外は再入力を促す
 - `validate` は数値化後の値を受け取り、エラーメッセージを返すと再入力を促す
 
 ## `password(message, options?)`
@@ -91,11 +105,11 @@ interface PasswordPromptOptions {
 }
 ```
 
-TTY では入力を隠します。1 文字ごとに `mask` を表示し、Backspace も効き、終了後は raw mode を元に戻します。TTY でない場合（パイプ・テスト）はマスクなしの通常の行読みにフォールバックします。Ctrl-C・Ctrl-D・入力終了は `PromptCancelledError` になります。
+TTY では入力を隠します。1 文字ごとに `mask` を表示し、Backspace は 1 文字単位で消し、Ctrl-U は行全体を消し、終了後は raw mode を元に戻します。矢印キーなどのエスケープシーケンスは無視します。TTY でない場合（パイプ・テスト）はマスクなしの通常の行読みにフォールバックします。Ctrl-C・Ctrl-D・入力終了は `PromptCancelledError` になります。
 
 ## キャンセル
 
-入力終了や Ctrl-C は `PromptCancelledError` になります。
+入力終了・Ctrl-C・Ctrl-D・Escape（一覧系プロンプト）は `PromptCancelledError` になります。対話的な一覧は描画を消して `(cancelled)` を出してから throw し、行は端末幅で折り返して再描画時に残骸を残しません。
 
 ```ts
 import { PromptCancelledError, text } from "@buicl/full/prompt";
@@ -118,6 +132,7 @@ interface AutocompleteOptions {
   allowCustom?: boolean; // 一致しなくても自由入力を許す（既定 false）
   caseSensitive?: boolean; // 既定 false
   limit?: number; // 一度に出す候補数（既定 8）
+  match?: "prefix" | "substring"; // 照合方法（既定 "prefix"）
   input?: Readable;
   output?: Writable;
 }
@@ -125,7 +140,7 @@ interface AutocompleteOptions {
 const env = await autocomplete("環境", ["dev", "staging", "prod"] as const);
 ```
 
-TTY では入力で候補を絞り、↑/↓ で移動、Tab で補完、Enter で確定します。パイプでは前方一致で照合し、`allowCustom` なら一致しない行をそのまま返します。
+TTY では入力で候補を絞り、↑/↓ で移動、Tab で補完、Enter で確定します。入力行は ←/→、Home/End、Delete、Ctrl-A/E/U/W/K でカーソル編集できます。パイプでは前方一致（または部分一致）で照合し、`allowCustom` なら一致しない行をそのまま返します。
 
 ## `search(message, choices, options?)`
 
@@ -140,7 +155,7 @@ interface SearchOptions {
 const env = await search("環境", ["development", "staging", "production"] as const);
 ```
 
-部分一致で候補を絞り込んで 1 つ選びます。TTY では入力で絞り込み、↑/↓ で移動、Enter で確定し、選択行が見えるようにスクロールします。パイプでは番号付き一覧に対して番号か、一意に決まる部分一致文字列を受け付けます。`choices` が空だと `RangeError` です。
+部分一致で候補を絞り込んで 1 つ選びます。TTY では入力で絞り込み、↑/↓ で移動、Enter で確定し、選択行が見えるようにスクロールします。入力行は ←/→、Home/End、Delete、Ctrl-A/E/U/W/K でカーソル編集できます。パイプでは番号付き一覧に対して番号か、一意に決まる部分一致文字列を受け付けます。`choices` が空だと `RangeError` です。
 
 ## `multiline(message, options?)`
 
