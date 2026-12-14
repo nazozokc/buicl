@@ -68,6 +68,18 @@ describe("global options", () => {
     expect(result.stdout).toContain("demo hello");
   });
 
+  it("does not treat an option value as a help target", async () => {
+    for (const argv of [
+      ["help", "--config", "hello"],
+      ["--json", "help", "--config", "hello"],
+    ] as const) {
+      const result = await run(argv);
+      expect(result.code).toBe(0);
+      expect(result.stdout).toContain("COMMANDS:");
+      expect(result.stdout).not.toContain("demo hello");
+    }
+  });
+
   it("accepts globals on nested commands", async () => {
     const result = await run(["nested", "deep", "-c", "custom.json"]);
     expect(result.code).toBe(0);

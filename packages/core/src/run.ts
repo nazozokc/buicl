@@ -66,8 +66,15 @@ export const runCli = async (
 
   try {
     // `help <command>` is a routing shortcut, not a command the tree owns.
+    // Only the names before the first option form the path: a later bare word
+    // is an option's value, not a command.
     if (argv[0] === "help" && !cli.children.has("help")) {
-      printHelp(argv.slice(1).filter((token) => !token.startsWith("-")));
+      const target: string[] = [];
+      for (const token of argv.slice(1)) {
+        if (token === "--" || token.startsWith("-")) break;
+        target.push(token);
+      }
+      printHelp(target);
       return 0;
     }
 

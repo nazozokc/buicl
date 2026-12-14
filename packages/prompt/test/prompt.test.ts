@@ -328,6 +328,15 @@ describe("interactive prompts", () => {
     await expect(answer).resolves.toEqual(["a", "b"]);
   });
 
+  it("decodes a multi-byte character split across chunks", async () => {
+    const io = interactiveIO();
+    const answer = autocomplete("Pick", ["x"] as const, { ...io, allowCustom: true });
+    const bytes = Buffer.from("あ\r");
+    io.input.write(bytes.subarray(0, 1));
+    io.input.write(bytes.subarray(1));
+    await expect(answer).resolves.toBe("あ");
+  });
+
   it("filters autocomplete suggestions", async () => {
     const io = interactiveIO();
     const answer = autocomplete("Pick", ["alpha", "beta", "bravo"] as const, io);

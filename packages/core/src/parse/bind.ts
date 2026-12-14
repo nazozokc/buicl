@@ -12,7 +12,7 @@ import type { CompiledNode } from "../compile.ts";
 import { InvalidValueError, UsageError } from "../errors.ts";
 import type { Messages } from "../messages.ts";
 import type { OptionArg, PositionalArg } from "../types.ts";
-import { envNames, kebab } from "../util.ts";
+import { envNames, isRepeated, kebab } from "../util.ts";
 import { coerceValue } from "./coerce.ts";
 
 /** How many values a positional needs at minimum. */
@@ -67,7 +67,10 @@ const readEnv = (
         }
         return { value: parsed };
       }
-      return { value: coerceValue(key, spec, raw, messages) };
+      // The environment holds one token, so a repeated option still has to
+      // produce an array: the value type never depends on where it came from.
+      const coerced = coerceValue(key, spec, raw, messages);
+      return { value: isRepeated(spec) ? [coerced] : coerced };
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       throw new InvalidValueError(messages.envInvalid(name, `--${kebab(key)}`, detail));

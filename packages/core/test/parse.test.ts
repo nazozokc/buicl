@@ -540,6 +540,7 @@ describe("extended argument kinds", () => {
           port: arg.number({ env: "PORT", min: 1 }),
           debug: arg.boolean({ env: ["DEBUG", "VERBOSE"] }),
           level: arg.count({ env: "LEVEL" }),
+          tags: arg.string({ env: "TAGS", multiple: true }),
           old: arg.string({ deprecated: "use --name" }),
           file: arg.positional({ choices: ["a", "b"], required: false }),
         },
@@ -577,10 +578,12 @@ describe("extended argument kinds", () => {
       PORT: "8080",
       DEBUG: "yes",
       LEVEL: "2",
+      TAGS: "one",
     }).values;
     expect(values.port).toBe(8080);
     expect(values.debug).toBe(true);
     expect(values.level).toBe(2);
+    expect(values.tags).toEqual(["one"]);
   });
 
   it("prefers the command line over the environment", () => {

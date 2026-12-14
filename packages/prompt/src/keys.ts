@@ -6,6 +6,7 @@
  * `break`, a thrown error or a cancellation all leave raw mode.
  */
 
+import { StringDecoder } from "node:string_decoder";
 import type { Readable, Writable } from "node:stream";
 
 /** A control key that editors and list prompts bind to an action. */
@@ -161,6 +162,9 @@ export async function* keypresses(options: KeyOptions = {}): AsyncGenerator<Key>
   let pending = "";
   let done = false;
   let notify: (() => void) | undefined;
+  // A UTF-8 character can be split across chunks; decoding each chunk on its
+  // own would turn the halves into replacement characters.
+  const decoder = new StringDecoder("utf8");
 
   const wake = (): void => {
     notify?.();
@@ -168,7 +172,8 @@ export async function* keypresses(options: KeyOptions = {}): AsyncGenerator<Key>
   };
 
   const onData = (chunk: Buffer | string): void => {
-    const parsed = parseKeys(pending + chunk.toString());
+    const text = typeof chunk === "string" ? chunk : decoder.write(chunk);
+    const parsed = parseKeys(pending + text);
     pending = parsed.rest;
     queue.push(...parsed.keys);
     wake();

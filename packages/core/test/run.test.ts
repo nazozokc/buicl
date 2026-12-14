@@ -371,6 +371,32 @@ describe("root run and default command", () => {
     expect(capture.stdout()).toBe("serve web\n");
   });
 
+  it("routes options into the default command", async () => {
+    const optioned = defineCli({
+      name: "optioned",
+      defaultCommand: "serve",
+      commands: {
+        serve: command({
+          args: {
+            port: arg.number({ short: "p", default: 3000 }),
+            verbose: arg.boolean({ short: "v" }),
+          },
+          run: ({ values, io }) => {
+            io.stdout(`serve ${values.port} ${values.verbose}\n`);
+          },
+        }),
+      },
+    });
+
+    const long = captureIO();
+    expect(await optioned.run(["--port", "8080", "--verbose"], { io: long.io })).toBe(0);
+    expect(long.stdout()).toBe("serve 8080 true\n");
+
+    const short = captureIO();
+    expect(await optioned.run(["-vp", "9090"], { io: short.io })).toBe(0);
+    expect(short.stdout()).toBe("serve 9090 true\n");
+  });
+
   it("still shows the root help for --help", async () => {
     const capture = captureIO();
     expect(await routed.run(["--help"], { io: capture.io })).toBe(0);

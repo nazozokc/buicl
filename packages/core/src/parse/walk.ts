@@ -141,11 +141,13 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
       // `help <command>` is a routing shortcut on every group, not just the
       // root, so `tag help add` means the same thing as `help tag add`.
       if (token.raw === "help" && node.children.size > 0) {
-        const target = tokens
-          .slice(index + 1)
-          .flatMap((remaining) =>
-            remaining.kind === "terminator" || remaining.raw.startsWith("-") ? [] : [remaining.raw],
-          );
+        // Only the names before the first option are a command path: after a
+        // flag, a bare word is that flag's value, not a subcommand.
+        const target: string[] = [];
+        for (const remaining of tokens.slice(index + 1)) {
+          if (remaining.kind === "terminator" || remaining.raw.startsWith("-")) break;
+          target.push(remaining.raw);
+        }
         return {
           node,
           path,
@@ -194,6 +196,16 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
       }
 
       if (entry === undefined) {
+        // The option may belong to the default command: `app --port 3000` is
+        // `app <default> --port 3000`. Descend without consuming the token and
+        // let the child scope decide.
+        const fallback = node === root ? root.children.get(defaultCommand ?? "") : undefined;
+        if (fallback !== undefined) {
+          assertOptionsApply(occurrences, fallback);
+          node = fallback;
+          path.push(fallback.key);
+          continue;
+        }
         if (node.passthrough) {
           passthrough.push(token.raw);
           index++;
@@ -246,6 +258,14 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
         index++;
         continue;
       }
+      // Like a long option, a short one may belong to the default command.
+      const fallback = node === root ? root.children.get(defaultCommand ?? "") : undefined;
+      if (fallback !== undefined) {
+        assertOptionsApply(occurrences, fallback);
+        node = fallback;
+        path.push(fallback.key);
+        continue;
+      }
       if (node.passthrough) {
         passthrough.push(token.raw);
         index++;
@@ -259,10 +279,24 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
     const occurrenceMark = occurrences.length;
     const indexMark = index;
 
+    let retry = false;
+
     for (let offset = 0; offset < token.chars.length; offset++) {
       const character = token.chars.charAt(offset);
       const entry = node.shorts.get(character);
       if (entry === undefined) {
+        // The rest of the bundle may be the default command's: undo what this
+        // bundle already produced and read it again in the child scope.
+        const fallback = node === root ? root.children.get(defaultCommand ?? "") : undefined;
+        if (fallback !== undefined) {
+          occurrences.length = occurrenceMark;
+          index = indexMark;
+          assertOptionsApply(occurrences, fallback);
+          node = fallback;
+          path.push(fallback.key);
+          retry = true;
+          break;
+        }
         if (node.passthrough) {
           occurrences.length = occurrenceMark;
           index = indexMark;
@@ -301,6 +335,7 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
       occurrences.push({ key: entry.key, spec: entry.spec, value });
       break;
     }
+    if (retry) continue;
     index++;
   }
 

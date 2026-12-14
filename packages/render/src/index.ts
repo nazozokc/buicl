@@ -52,9 +52,11 @@ export const table = (options: TableOptions): string => {
       const text = row[column] ?? "";
       const padded =
         (options.align?.[column] ?? "left") === "right" ? padStart(text, width) : padEnd(text, width);
-      return bold ? painter.bold(padded) : padded;
+      // The last cell needs no padding. Trim before styling: after the ANSI
+      // reset, `trimEnd` would no longer see the spaces it should remove.
+      const cell = column === widths.length - 1 ? padded.trimEnd() : padded;
+      return bold ? painter.bold(cell) : cell;
     });
-    // The last cell needs no padding; keep lines free of trailing spaces.
     return cells.join(" ".repeat(gap)).trimEnd();
   };
 

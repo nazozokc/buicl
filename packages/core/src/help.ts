@@ -29,7 +29,11 @@ const resolveNode = (root: CompiledNode, path: readonly string[]): CompiledNode 
   for (const name of path) {
     const child = node.children.get(name);
     if (child === undefined) {
-      throw new UnknownCommandError(name, didYouMean(name, [...node.children.keys()]));
+      throw new UnknownCommandError(
+        name,
+        didYouMean(name, [...node.children.keys()]),
+        node.messages,
+      );
     }
     node = child;
   }
@@ -54,26 +58,28 @@ const renderSection = (
     MAX_LABEL_WIDTH,
     Math.max(...rows.map(([label]) => displayWidth(label))),
   );
-  const descriptionColumn = 2 + labelWidth + 2;
-  const available = Math.max(1, width - descriptionColumn);
-
   const body = rows.flatMap(([label, description]) => {
     if (description === "") return [`  ${label}`];
 
+    // `padEnd` never truncates, so a label wider than the capped column starts
+    // its text further right than `descriptionColumn`. Follow the label for
+    // this row so its wrapped lines stay under the text they belong to.
+    const column = 2 + Math.max(labelWidth, displayWidth(label)) + 2;
+
     // A label wide enough to leave no room for text puts the description on
     // its own lines instead of squeezing them into a single cell.
-    if (width - (2 + displayWidth(label) + 2) < 10) {
+    if (width - column < 10) {
       return [
         `  ${label}`,
         ...wrapText(description, Math.max(1, width - 4)).map((line) => `    ${line}`),
       ];
     }
 
-    const lines = wrapText(description, available);
+    const lines = wrapText(description, Math.max(1, width - column));
     const [first = "", ...rest] = lines;
     return [
       `  ${padEnd(label, labelWidth)}  ${first}`,
-      ...rest.map((line) => `${" ".repeat(descriptionColumn)}${line}`),
+      ...rest.map((line) => `${" ".repeat(column)}${line}`),
     ];
   });
 

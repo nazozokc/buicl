@@ -1,6 +1,7 @@
+import { stripAnsi } from "@buicl/core";
 import { captureIO } from "@buicl/testing";
 import { describe, expect, it } from "vitest";
-import { columns, logger, spinner, table } from "../src/index.ts";
+import { columns, createPainter, logger, spinner, table } from "../src/index.ts";
 
 describe("table", () => {
   it("aligns columns by display width", () => {
@@ -21,6 +22,17 @@ describe("table", () => {
 
   it("returns an empty string for no rows", () => {
     expect(table({ rows: [] })).toBe("");
+  });
+
+  it("leaves no trailing spaces on a styled header", () => {
+    const output = table({
+      head: ["a", "b"],
+      rows: [["1", "long"]],
+      painter: createPainter(true),
+    });
+    for (const line of output.split("\n")) {
+      expect(stripAnsi(line)).not.toMatch(/\s$/u);
+    }
   });
 });
 

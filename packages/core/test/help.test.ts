@@ -135,6 +135,15 @@ describe("errors", () => {
   it("rejects an unknown path", () => {
     expect(() => cli.help(["nope"])).toThrow(/unknown command 'nope'/);
   });
+
+  it("uses the CLI's message catalog", () => {
+    const localized = defineCli({
+      name: "demo",
+      messages: { unknownCommand: (name) => `commande inconnue '${name}'` },
+      commands: { run: command({ run: () => {} }) },
+    });
+    expect(() => localized.help(["nope"])).toThrow(/commande inconnue 'nope'/);
+  });
 });
 
 describe("wrapping", () => {
@@ -176,6 +185,46 @@ describe("wrapping", () => {
       },
     });
     fits(japanese.help([], { width: 30 }), 30);
+  });
+});
+
+describe("long labels", () => {
+  const long = defineCli({
+    name: "demo",
+    commands: {
+      run: command({
+        args: {
+          thisIsAnExtremelyLongOptionNameForTesting: arg.string({
+            description: "a description long enough to wrap over several lines in the help table",
+          }),
+        },
+        run: () => {},
+      }),
+    },
+  });
+
+  it("aligns wrapped lines under a label wider than the column cap", () => {
+    const lines = long.help(["run"], { width: 80 }).split("\n");
+    const start = lines.findIndex((line) =>
+      line.includes("--this-is-an-extremely-long-option-name-for-testing"),
+    );
+    expect(start).toBeGreaterThan(-1);
+
+    const first = lines[start] ?? "";
+    const column = first.indexOf("a description");
+    expect(column).toBeGreaterThan(30);
+
+    const continuation: string[] = [];
+    for (const line of lines.slice(start + 1)) {
+      const indent = line.length - line.trimStart().length;
+      if (line.trim() === "" || indent <= 2) break;
+      continuation.push(line);
+    }
+
+    expect(continuation.length).toBeGreaterThan(0);
+    for (const line of continuation) {
+      expect(line.length - line.trimStart().length).toBe(column);
+    }
   });
 });
 
