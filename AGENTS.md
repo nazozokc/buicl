@@ -21,6 +21,7 @@ pnpm install       # install workspace deps
 pnpm typecheck     # tsc --noEmit across packages
 pnpm lint          # eslint .
 pnpm test          # vitest run across packages
+pnpm test:coverage # same run with coverage thresholds enforced
 pnpm build         # tsdown (ESM + d.ts) for publishable packages
 pnpm docs:dev      # VitePress docs dev server
 pnpm docs:build    # build docs
