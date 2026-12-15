@@ -31,9 +31,12 @@
   "packageManager": "pnpm@12.29.0",
   "scripts": {
     "typecheck": "pnpm -r --filter \"./packages/**\" typecheck",
-    "lint": "eslint .",
+    "lint": "eslint . --cache",
+    "lint:fix": "eslint . --fix",
     "test": "pnpm -r --filter \"./packages/**\" test",
+    "test:watch": "pnpm -r --filter \"./packages/**\" exec vitest",
     "build": "pnpm -r --filter \"./packages/**\" build",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
     "docs:dev": "pnpm --filter docs dev",
     "docs:build": "pnpm --filter docs build",
     "docs:preview": "pnpm --filter docs preview"
