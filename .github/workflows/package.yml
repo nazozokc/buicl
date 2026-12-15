@@ -57,6 +57,13 @@ jobs:
           for pkg in full mini; do
             name="@buicl/$pkg"
             tarball=$(pnpm --filter "$name" pack --pack-destination "$tmp" | tail -1)
+            tar -tzf "$tarball" > "$tmp/entries-$pkg.txt"
+            for entry in AGENTS.md llms.txt llms-full.txt docs; do
+              if ! grep -q "^package/$entry" "$tmp/entries-$pkg.txt"; then
+                echo "::error::$name tarball is missing $entry"
+                exit 1
+              fi
+            done
             app="$tmp/app-$pkg"
             mkdir -p "$app"
             (

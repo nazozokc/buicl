@@ -28,21 +28,33 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./llms.txt": "./llms.txt",
+    "./llms-full.txt": "./llms-full.txt",
+    "./AGENTS.md": "./AGENTS.md",
+    "./docs/*": "./docs/*"
   },
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "AGENTS.md",
+    "llms.txt",
+    "llms-full.txt",
+    "docs"
   ],
   "scripts": {
     "build": "tsdown",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "devDependencies": {
+    "@buicl/core": "workspace:*",
+    "@buicl/testing": "workspace:*",
     "@types/node": "^26.0.0",
     "tsdown": "^0.23.0",
     "typescript": "^5.9.3",
-    "@buicl/core": "workspace:*"
+    "vitest": "^5.1.0"
   }
 }

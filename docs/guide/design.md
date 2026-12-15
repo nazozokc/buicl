@@ -22,6 +22,16 @@ Duplicate shorts, reserved names, contradictions between `required` and `default
 - `manpage()` omits the date when `date` is omitted
 - Output depends only on the declarations you provide
 
+## Stability
+
+buicl is pre-1.0. The public API is the set of exports from the published entry points: `@buicl/full` (plus its `config`, `prompt`, `render`, `completion`, `manpage` and `testing` subpaths) and `@buicl/mini`. Private `@buicl/*` packages are internal.
+
+- Patch releases never break the public API.
+- Minor releases may break it; every removal is recorded in `CHANGELOG.md`.
+- Deprecated API stays available for at least one minor release after it is marked deprecated.
+- The export names are pinned by `packages/full/test/api-snapshot.json`, so an accidental removal fails the test suite.
+- 1.0 freezes the surface; from then on semantic versioning applies strictly.
+
 ## Zero dependencies
 
 It doesn't use `node:util`'s `parseArgs` either, because that can't handle subcommands, bundled short options, or `--no-x`. The parser is implemented in-house, and tests guard that part.

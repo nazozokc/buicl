@@ -52,12 +52,20 @@
     "./manpage": {
       "types": "./dist/manpage.d.ts",
       "import": "./dist/manpage.js"
-    }
+    },
+    "./llms.txt": "./llms.txt",
+    "./llms-full.txt": "./llms-full.txt",
+    "./AGENTS.md": "./AGENTS.md",
+    "./docs/*": "./docs/*"
   },
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "AGENTS.md",
+    "llms.txt",
+    "llms-full.txt",
+    "docs"
   ],
   "scripts": {
     "build": "tsdown",

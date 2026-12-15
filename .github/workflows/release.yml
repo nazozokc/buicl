@@ -81,6 +81,12 @@ jobs:
               echo "$name@$VERSION already published"
               continue
             fi
+            for entry in AGENTS.md llms.txt llms-full.txt docs; do
+              if [ ! -e "$pkg/$entry" ]; then
+                echo "::error::$pkg/$entry is missing; run pnpm build before releasing"
+                exit 1
+              fi
+            done
             cp README.md "$pkg/README.md"
             cp LICENSE "$pkg/LICENSE"
             # Internal workspace packages are bundled into dist, so they must

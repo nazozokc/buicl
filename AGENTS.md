@@ -21,6 +21,7 @@ pnpm install       # install workspace deps
 pnpm typecheck     # tsc --noEmit across packages
 pnpm lint          # eslint .
 pnpm test          # vitest run across packages
+pnpm test:coverage # same run with coverage thresholds enforced
 pnpm build         # tsdown (ESM + d.ts) for publishable packages
 pnpm docs:dev      # VitePress docs dev server
 pnpm docs:build    # build docs
@@ -96,6 +97,10 @@ and `@buicl/mini` are published.
 - User-facing docs live in `docs/` (VitePress). Keep the English page and the
   Japanese counterpart under `docs/ja/` in sync when changing documented
   behavior.
+- `scripts/agent-docs.mjs` generates the Markdown shipped inside `@buicl/full`
+  and `@buicl/mini` (`llms.txt`, `llms-full.txt`, `AGENTS.md`, `docs/*.md`) from
+  `docs/`. Run `pnpm agent-docs` after changing docs; `pnpm build` runs it
+  automatically. Generated files are gitignored - never edit them by hand.
 
 ## Releases
 
