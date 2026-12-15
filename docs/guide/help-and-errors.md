@@ -15,6 +15,8 @@ cli.help([], { width: 60 });    // 60 セルで折り返す
 
 Long descriptions wrap to `width` cells (default 80), measured with East Asian width so Japanese and emoji stay aligned. On a terminal, `--help` uses the terminal width instead.
 
+Option rows also carry their `[default: ...]`, `[choices: ...]`, `(required)` and `[--no-...]` negation, and command listings show aliases and deprecation.
+
 These shortcuts are available at runtime:
 
 | Invocation | Output | Exit code |

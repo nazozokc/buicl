@@ -25,11 +25,13 @@ process.stdout.write(cli.manpage());
 | `source` | `name version` | ヘッダの source |
 | `manual` | CLI 名 | ヘッダの manual 名 |
 | `includeHidden` | `false` | hidden コマンドを含める |
+| `files` | なし | FILES セクションの `[パス, 説明]` |
 
 ## 出力の規則
 
 - グローバルオプションはルートに 1 回だけ出る
 - 各コマンド固有のオプションはその `.SS` セクションにだけ出る
+- examples はルートと各コマンドの両方で描画され、custom オプションは `placeholder` を値のラベルに使う
 - hidden コマンドは既定で除外
 - `date` を省略すると空になり、同じ宣言からは常に同じ出力になる
 

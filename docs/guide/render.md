@@ -22,13 +22,17 @@ const text = table({
 
 Columns are measured in terminal cells (East Asian width and combining characters included), so Japanese text and emoji line up. The header is bold when a painter is given; the last cell is never padded with trailing spaces.
 
+- `align` accepts `"left"`, `"right"` and `"center"` per column
+- `maxWidth` (a number, or one per column) wraps long cells; a cell containing ANSI escapes is left on one line instead of being mis-measured
+- A cell may contain `\n`; each row grows to the tallest cell
+
 ## `columns(items, options?)`
 
 ```ts
 columns(["build", "test", "lint", "release"], { width: 80, gap: 2 });
 ```
 
-Lays short items out in as many columns as fit the given width (default 80).
+Lays short items out in as many columns as fit the given width (default 80). `direction: "column"` fills top-to-bottom inside each column, like `ls`; the default is `"row"`.
 
 ## `logger(io, options?)`
 
@@ -40,7 +44,7 @@ log.warn("slow");     // stderr
 log.error("failed");  // stderr
 ```
 
-Levels are `debug` / `info` / `warn` / `error` / `silent`; the minimum is filtered.
+Levels are `debug` / `info` / `warn` / `error` / `silent`; the minimum is filtered. `scope` prefixes every line (`[db] `), `timestamps: true` adds an ISO timestamp, and `child("query")` returns a logger whose scope is `db.query`.
 
 ## `spinner(io, options?)`
 
@@ -52,6 +56,8 @@ spin.stop("fetched");
 ```
 
 On a non-TTY nothing animates: `start` / `update` are silent and `stop` prints the final text, so pipes and logs stay clean. Frames and interval are configurable.
+
+`succeed(text?)`, `fail(text?)` and `warn(text?)` stop with a ✔ / ✖ / ⚠ mark instead of plain text, and `elapsed: true` appends the run time to that final line.
 
 ## `createPainter(enabled)`
 

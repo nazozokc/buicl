@@ -68,4 +68,6 @@ expect(result.stdout).toContain("cleared");
 expect(helpSnapshot(cli, ["cache"])).toContain("--clear");
 ```
 
-`runCommand(cli, argv?, { io? })` は `captureIO` と `cli.run` をまとめたもの、`helpSnapshot(cli, path?, color?)` は色を既定で切った `cli.help()` です。
+`runCommand(cli, argv?, { io?, env? })` は `captureIO` と `cli.run` をまとめたもの（`env` は `io.env` のショートハンド）、`helpSnapshot(cli, path?, color?)` は色を既定で切った `cli.help()` です。
+
+`promptStreams(input?)` は prompt 関数をテストで動かすための `{ input, output, written() }` を作ります。input は開いたままなので、EOF も見せたいときは `input.end()` を呼びます。

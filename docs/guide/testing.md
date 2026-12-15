@@ -68,4 +68,6 @@ expect(result.stdout).toContain("cleared");
 expect(helpSnapshot(cli, ["cache"])).toContain("--clear");
 ```
 
-`runCommand(cli, argv?, { io? })` wraps `captureIO` and `cli.run`; `helpSnapshot(cli, path?, color?)` returns `cli.help()` with colour off by default.
+`runCommand(cli, argv?, { io?, env? })` wraps `captureIO` and `cli.run` (`env` is shorthand for `io.env`); `helpSnapshot(cli, path?, color?)` returns `cli.help()` with colour off by default.
+
+`promptStreams(input?)` builds `{ input, output, written() }` for driving the prompt functions in tests. The input stays open, so call `input.end()` when the prompt should also see end of input.

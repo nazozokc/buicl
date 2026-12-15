@@ -9,6 +9,7 @@ interface CliConfig<G extends Args = Args> {
   name: string;
   version?: string;
   description?: string;
+  examples?: readonly (readonly [string, string])[]; // [実行例, 説明]（ルートの help / manpage）
   globals?: G; // 全コマンド共通のオプション
   commands?: Record<string, Command> | ((cmd: CommandFactory<G>) => Record<string, Command>);
   hooks?: {
@@ -92,7 +93,7 @@ const cli = defineCli({
 ## hidden と examples
 
 - `hidden: true` のコマンドはヘルプ・補完・manpage の一覧から消えますが、実行はできます
-- `examples` はコマンドのヘルプに表示されます
+- `examples` はコマンドのヘルプに表示されます。`defineCli` の `examples` はルートのヘルプと manpage に出ます
 
 ```ts
 const deploy = command({
@@ -182,4 +183,4 @@ const remote = command({
 
 ## 非推奨のコマンド
 
-コマンドに `deprecated: true` または `deprecated: "use new"` を付けます。実行すると stderr に 1 回警告し、ヘルプには `(deprecated)` が付きます。`hidden` とは独立で、`hidden` は一覧から消し、`deprecated` は注記するだけです。
+コマンドに `deprecated: true` または `deprecated: "use new"` を付けます。そのコマンド、またはその配下のコマンドを実行すると、経路上の非推奨コマンドごとに 1 回 stderr へ警告し、ヘルプには `(deprecated)` が付きます。`hidden` とは独立で、`hidden` は一覧から消し、`deprecated` は注記するだけです。
