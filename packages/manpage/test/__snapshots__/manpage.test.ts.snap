@@ -18,6 +18,9 @@ say hello
 \\fBnested\\fP
 a group
 .TP
+\\fBlegacy\\fP
+old command (deprecated)
+.TP
 \\fBescape\\fP
 \\&.keep\\ethis \\- and that
 .TP
@@ -32,7 +35,12 @@ show help
 print the version
 .TP
 \\fB\\-\\-json\\fP
-print raw JSON
+print raw JSON [\\-\\-no\\-json]
+.PP
+\\fBEXAMPLES\\fP
+.TP
+\\fBdemo \\-\\-help\\fP
+show this help
 .SS "hello"
 \\fBdemo hello\\fP \\fI<name>\\fP [\\fIoptions\\fP]
 .PP
@@ -49,7 +57,16 @@ who to greet
 runtime mode
 .TP
 \\fB\\-l, \\-\\-loud\\fP
-shout
+shout [\\-\\-no\\-loud]
+.TP
+\\fB\\-\\-remote\\fP \\fI<url>\\fP
+\\&
+.TP
+\\fB\\-\\-port\\fP \\fI<value>\\fP
+port to listen on
+.TP
+\\fB\\-\\-old\\fP \\fI<value>\\fP
+old mode (deprecated)
 .PP
 \\fBEXAMPLES\\fP
 .TP
@@ -76,10 +93,22 @@ go deep
 .TP
 \\fI<file>\\fP
 input file
+.SS "legacy"
+\\fBdemo legacy\\fP [\\fIoptions\\fP]
+.PP
+old command
 .SS "escape"
 \\fBdemo escape\\fP [\\fIoptions\\fP]
 .PP
 \\&.keep\\ethis \\- and that
+.SH ENVIRONMENT
+.TP
+\\fBPORT\\fP
+port to listen on (hello \\-\\-port)
+.SH FILES
+.TP
+\\fB~/.config/demo/config.json\\fP
+user configuration
 .SH EXIT STATUS
 .TP
 \\fB0\\fP

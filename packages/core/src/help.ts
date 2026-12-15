@@ -16,7 +16,7 @@ import { UnknownCommandError } from "./errors.ts";
 import type { Painter } from "./style.ts";
 import { didYouMean } from "./suggest.ts";
 import type { OptionArg } from "./types.ts";
-import { flagLabel } from "./util.ts";
+import { flagLabel, kebab } from "./util.ts";
 import { displayWidth, padEnd, wrapText } from "./width.ts";
 
 /** Longest label column before descriptions are pushed out. */
@@ -93,35 +93,55 @@ const optionRows = (node: CompiledNode): (readonly [string, string])[] => {
     if (BUILTIN_KEYS.has(key) || spec.hidden === true || node.inheritedArgs[key] !== undefined) {
       continue;
     }
-    rows.push([flagLabel(key, spec), describeOption(spec)]);
+    rows.push([flagLabel(key, spec), describeOption(key, spec)]);
   }
 
   for (const key of BUILTIN_KEYS) {
     const spec = node.args[key];
     if (spec === undefined || spec.kind === "positional") continue;
-    rows.push([flagLabel(key, spec), spec.description ?? ""]);
+    rows.push([flagLabel(key, spec), describeOption(key, spec)]);
   }
 
   return rows;
 };
 
-/** Description plus the env fallback and deprecation markers help shows inline. */
-const describeOption = (spec: OptionArg): string => {
+/** A default value as one short phrase: strings bare, everything else compact. */
+const formatDefault = (value: unknown): string => {
+  // A control character would break the help layout, so quote such strings.
+  if (typeof value === "string") {
+    return value === "" || /\p{Cc}/u.test(value) ? JSON.stringify(value) : value;
+  }
+  if (Array.isArray(value)) return value.map(formatDefault).join(", ");
+  if (value !== null && typeof value === "object") return JSON.stringify(value);
+  return String(value);
+};
+
+/** Description plus every marker help shows inline for an option. */
+const describeOption = (key: string, spec: OptionArg): string => {
   const parts: string[] = [];
   if (spec.description !== undefined && spec.description !== "") parts.push(spec.description);
   if (spec.env !== undefined) {
     const names = typeof spec.env === "string" ? [spec.env] : spec.env;
     parts.push(`[env: ${names.join(", ")}]`);
   }
+  if (spec.kind === "string" && spec.choices !== undefined) {
+    parts.push(`[choices: ${spec.choices.join(", ")}]`);
+  }
+  if (spec.default !== undefined) parts.push(`[default: ${formatDefault(spec.default)}]`);
+  if ("required" in spec && spec.required === true) parts.push("(required)");
+  if (spec.kind === "boolean" && spec.negatable !== false) parts.push(`[--no-${kebab(key)}]`);
   if (spec.deprecated !== undefined && spec.deprecated !== false) parts.push("(deprecated)");
   return parts.join(" ");
 };
 
-/** Description plus the deprecation marker for a command listing. */
+/** Description plus the alias and deprecation markers for a command listing. */
 const describeCommand = (child: CompiledNode): string => {
   const base = child.description ?? "";
-  if (child.deprecated === undefined || child.deprecated === false) return base;
-  return base === "" ? "(deprecated)" : `${base} (deprecated)`;
+  const notes: string[] = [];
+  if (child.names.length > 1) notes.push(`(aliases: ${child.names.slice(1).join(", ")})`);
+  if (child.deprecated !== undefined && child.deprecated !== false) notes.push("(deprecated)");
+  if (notes.length === 0) return base;
+  return base === "" ? notes.join(" ") : `${base} ${notes.join(" ")}`;
 };
 
 /**
@@ -191,7 +211,7 @@ export const renderHelp = (
       cli.messages.inheritedOptions,
       optionEntries(node.inheritedArgs)
         .filter(([, spec]) => spec.hidden !== true)
-        .map(([key, spec]) => [flagLabel(key, spec), describeOption(spec)] as const),
+        .map(([key, spec]) => [flagLabel(key, spec), describeOption(key, spec)] as const),
       painter,
       width,
     ),

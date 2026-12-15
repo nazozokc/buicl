@@ -22,6 +22,9 @@ const cli = defineCli({
         name: arg.positional({ description: "who to greet" }),
         mode: arg.oneOf(["dev", "prod"], { default: "dev", description: "runtime mode" }),
         loud: arg.boolean({ short: "l", description: "shout" }),
+        remote: arg.custom({ parse: (raw) => new URL(raw), placeholder: "url" }),
+        port: arg.number({ env: "PORT", description: "port to listen on" }),
+        old: arg.string({ deprecated: "use mode", description: "old mode" }),
       },
       examples: [["demo hello world", "greet the world"]],
       run: () => {},
@@ -37,16 +40,21 @@ const cli = defineCli({
       },
     }),
     secret: command({ description: "hidden work", hidden: true, run: () => {} }),
+    legacy: command({ description: "old command", deprecated: true, run: () => {} }),
     escape: command({
       description: ".keep\\this - and that",
       run: () => {},
     }),
   },
+  examples: [["demo --help", "show this help"]],
   footer: ["Docs: https://example.com"],
 });
 
 describe("manpage", () => {
-  const page = cli.manpage({ date: "2026-12-13" });
+  const page = cli.manpage({
+    date: "2026-12-13",
+    files: [["~/.config/demo/config.json", "user configuration"]],
+  });
 
   it("renders the header", () => {
     expect(page).toContain('.TH "DEMO" "1" "2026-12-13" "demo 1.0.0" "demo"');
@@ -119,6 +127,40 @@ describe("manpage", () => {
     expect(page).toContain("<name>");
     expect(page).toContain("\\fBdemo hello world\\fP");
     expect(page).toContain("greet the world");
+  });
+
+  it("uses a custom option's placeholder", () => {
+    expect(page).toContain("\\fI<url>\\fP");
+  });
+
+  it("documents the negatable form of a boolean", () => {
+    expect(page).toContain("[\\-\\-no\\-loud]");
+  });
+
+  it("marks deprecated options and commands", () => {
+    expect(page).toContain("old mode (deprecated)");
+    expect(page).toContain("old command (deprecated)");
+  });
+
+  it("collects environment bindings once", () => {
+    expect(page).toContain(".SH ENVIRONMENT");
+    expect(page).toContain("\\fBPORT\\fP");
+    expect(page).toContain("port to listen on (hello \\-\\-port)");
+    expect(page.match(/\\fBPORT\\fP/gu)).toHaveLength(1);
+  });
+
+  it("renders the files section", () => {
+    expect(page).toContain(".SH FILES");
+    expect(page).toContain("\\fB~/.config/demo/config.json\\fP");
+    expect(page).toContain("user configuration");
+  });
+
+  it("renders root examples before the command sections", () => {
+    const at = page.indexOf(".PP\n\\fBEXAMPLES\\fP");
+    expect(at).toBeGreaterThan(page.indexOf(".SH OPTIONS"));
+    expect(at).toBeLessThan(page.indexOf('.SS "hello"'));
+    expect(page).toContain("\\fBdemo \\-\\-help\\fP");
+    expect(page).toContain("show this help");
   });
 
   it("marks optional positionals in the synopsis", () => {
