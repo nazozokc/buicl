@@ -22,12 +22,15 @@ const DEFAULT_SECTION = 1;
 const optionLabel = (key: string, spec: OptionArg): string => {
   const short = spec.short === undefined ? "" : `${flag(`-${spec.short}`)}, `;
   const long = flag(`--${kebab(key)}`);
+  // A custom type knows what it parses: help already prints its placeholder.
+  const placeholder = spec.kind === "custom" ? (spec.placeholder ?? "value") : "value";
+  const label = italic(`<${placeholder}>`);
   const value =
     spec.kind === "boolean" || spec.kind === "count"
       ? ""
       : spec.multiple === true
-        ? ` ${italic("<value>")}...`
-        : ` ${italic("<value>")}`;
+        ? ` ${label}...`
+        : ` ${label}`;
   return `${bold(`${short}${long}`)}${value}`;
 };
 
@@ -61,7 +64,26 @@ const renderOptions = (entries: readonly (readonly [string, OptionArg])[]): stri
   const lines: string[] = [];
   for (const [key, spec] of entries) {
     lines.push(".TP", optionLabel(key, spec));
-    lines.push(spec.description === undefined ? "\\&" : escapeText(spec.description));
+    const notes: string[] = [];
+    if (spec.deprecated !== undefined && spec.deprecated !== false) notes.push("(deprecated)");
+    if (spec.kind === "boolean" && spec.negatable !== false) notes.push(`[--no-${kebab(key)}]`);
+    const description = [spec.description ?? "", ...notes].filter((part) => part !== "").join(" ");
+    lines.push(description === "" ? "\\&" : escapeText(description));
+  }
+  return lines;
+};
+
+const renderExamples = (
+  examples: readonly (readonly [string, string])[],
+): string[] => {
+  if (examples.length === 0) return [];
+
+  const lines: string[] = [".PP", bold("EXAMPLES")];
+  for (const [invocation, description] of examples) {
+    // An example is free-form text: escape it like a description so a
+    // backslash or a line starting with `.` cannot inject roff requests.
+    lines.push(".TP", bold(escapeText(invocation)));
+    lines.push(description === "" ? "\\&" : escapeText(description));
   }
   return lines;
 };
@@ -83,10 +105,46 @@ const commandList = (
         ? bold(flag(name))
         : `${bold(flag(name))} (aliases: ${aliases.map(flag).join(", ")})`;
     lines.push(".TP", tag);
-    lines.push(child.description === undefined ? "\\&" : escapeText(child.description));
+    const deprecated =
+      child.deprecated === undefined || child.deprecated === false ? "" : " (deprecated)";
+    const description = `${child.description ?? ""}${deprecated}`;
+    lines.push(description === "" ? "\\&" : escapeText(description));
   }
 
   return lines;
+};
+
+/** Every environment variable a declaration binds, in tree order, once each. */
+const environmentEntries = (
+  cli: CompiledCli,
+  includeHidden: boolean,
+): (readonly [string, string])[] => {
+  const seen = new Set<string>();
+  const entries: [string, string][] = [];
+
+  const visit = (node: CompiledNode, path: readonly string[]): void => {
+    for (const [key, spec] of optionEntries(node.args)) {
+      if (spec.env === undefined) continue;
+      const names = typeof spec.env === "string" ? [spec.env] : spec.env;
+      for (const name of names) {
+        if (seen.has(name)) continue;
+        seen.add(name);
+        const label = [...path, `--${kebab(key)}`].join(" ");
+        entries.push([
+          name,
+          spec.description === undefined || spec.description === ""
+            ? label
+            : `${spec.description} (${label})`,
+        ]);
+      }
+    }
+    for (const child of visibleChildren(node, includeHidden)) {
+      visit(child, [...path, child.names[0] ?? child.key]);
+    }
+  };
+
+  visit(cli, []);
+  return entries;
 };
 
 const appendCommand = (
@@ -118,15 +176,7 @@ const appendCommand = (
   const options = renderOptions(optionEntries(node.ownArgs));
   if (options.length > 0) lines.push(".PP", bold("OPTIONS"), ...options);
 
-  if (node.examples.length > 0) {
-    lines.push(".PP", bold("EXAMPLES"));
-    for (const [invocation, description] of node.examples) {
-      // An example is free-form text: escape it like a description so a
-      // backslash or a line starting with `.` cannot inject roff requests.
-      lines.push(".TP", bold(escapeText(invocation)));
-      lines.push(description === "" ? "\\&" : escapeText(description));
-    }
-  }
+  lines.push(...renderExamples(node.examples));
 
   for (const child of children)
     appendCommand(lines, cli, child, [...path, child.key], includeHidden);
@@ -183,8 +233,26 @@ export const renderManpage = (cli: CompiledCli, options: ManpageOptions = {}): s
   const optionLines = renderOptions(optionEntries(cli.args));
   if (optionLines.length > 0) lines.push(".SH OPTIONS", ...optionLines);
 
+  lines.push(...renderExamples(cli.examples));
+
   for (const child of children) {
     appendCommand(lines, cli, child, [child.key], includeHidden);
+  }
+
+  const environment = environmentEntries(cli, includeHidden);
+  if (environment.length > 0) {
+    lines.push(".SH ENVIRONMENT");
+    for (const [name, description] of environment) {
+      lines.push(".TP", bold(name), escapeText(description));
+    }
+  }
+
+  const files = options.files ?? [];
+  if (files.length > 0) {
+    lines.push(".SH FILES");
+    for (const [path, description] of files) {
+      lines.push(".TP", bold(escapeText(path)), escapeText(description));
+    }
   }
 
   lines.push(

@@ -9,6 +9,7 @@ interface CliConfig<G extends Args = Args> {
   name: string;
   version?: string;
   description?: string;
+  examples?: readonly (readonly [string, string])[]; // [実行例, 説明]（ルートの help / manpage）
   globals?: G; // 全コマンド共通のオプション
   commands?: Record<string, Command> | ((cmd: CommandFactory<G>) => Record<string, Command>);
   hooks?: {
@@ -92,7 +93,7 @@ const cli = defineCli({
 ## hidden and examples
 
 - Commands with `hidden: true` disappear from help, completion, and manpage listings, but can still be run
-- `examples` are shown in the command's help
+- `examples` are shown in the command's help; `examples` on `defineCli` appear in the root help and manpage
 
 ```ts
 const deploy = command({
@@ -182,4 +183,4 @@ const remote = command({
 
 ## Deprecated commands
 
-Mark a command `deprecated: true` or `deprecated: "use new"`. Running it prints one warning to stderr; help marks it `(deprecated)`. Hidden and deprecated are independent: hidden removes it from the listing, deprecated only annotates it.
+Mark a command `deprecated: true` or `deprecated: "use new"`. Running it, or any command beneath it, prints one warning per deprecated command on the path to stderr; help marks it `(deprecated)`. Hidden and deprecated are independent: hidden removes it from the listing, deprecated only annotates it.

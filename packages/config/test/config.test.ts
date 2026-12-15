@@ -1,12 +1,13 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   applyEnvOverrides,
   ConfigError,
   configExists,
   configPath,
+  configPaths,
   findUp,
   loadConfig,
   mergeDefaults,
@@ -54,6 +55,28 @@ describe("configPath", () => {
     expect(configPath("demo", { env: { HOME: "" } })).toBe(
       join(homedir(), ".config", "demo", "config.json"),
     );
+  });
+
+  it("ignores a relative XDG_CONFIG_HOME", () => {
+    expect(configPath("demo", { env: { XDG_CONFIG_HOME: "relative" }, home: "/home/me" })).toBe(
+      join("/home/me", ".config", "demo", "config.json"),
+    );
+  });
+
+  it("lists the user and system config files in order", () => {
+    expect(
+      configPaths("demo", {
+        env: {
+          XDG_CONFIG_HOME: "/xdg",
+          XDG_CONFIG_DIRS: ["/etc/xdg", "/usr/local/etc/xdg", "", "relative"].join(delimiter),
+        },
+        home: "/home/me",
+      }),
+    ).toEqual([
+      join("/xdg", "demo", "config.json"),
+      join("/etc/xdg", "demo", "config.json"),
+      join("/usr/local/etc/xdg", "demo", "config.json"),
+    ]);
   });
 });
 
@@ -124,6 +147,34 @@ describe("loadConfig", () => {
     expect(data.admin).toBeUndefined();
     expect(Object.getPrototypeOf(data)).toBe(Object.prototype);
     expect(data.ui).toEqual({ color: "auto" });
+  });
+
+  it("falls back to a system config directory", () => {
+    const user = tempDir();
+    const system = tempDir();
+    write(join(system, "demo", "config.json"), '{"location":"system"}');
+
+    const source = loadConfig<{ location: string }>({
+      app: "demo",
+      env: { XDG_CONFIG_HOME: user, XDG_CONFIG_DIRS: system },
+    });
+
+    expect(source.path).toBe(join(system, "demo", "config.json"));
+    expect(source.data.location).toBe("system");
+  });
+
+  it("prefers the user config over a system one", () => {
+    const user = tempDir();
+    const system = tempDir();
+    write(join(user, "demo", "config.json"), '{"location":"user"}');
+    write(join(system, "demo", "config.json"), '{"location":"system"}');
+
+    const source = loadConfig<{ location: string }>({
+      app: "demo",
+      env: { XDG_CONFIG_HOME: user, XDG_CONFIG_DIRS: system },
+    });
+
+    expect(source.data.location).toBe("user");
   });
 
   it("reads an explicit file", () => {
@@ -379,6 +430,36 @@ describe("saveConfig", () => {
     const path = saveConfig({ app: "demo", file, data: { a: 1 }, pretty: false });
     expect(path).toBe(file);
     expect(readFileSync(file, "utf8")).toBe('{"a":1}\n');
+  });
+
+  it("merges over an existing file when asked", () => {
+    const home = tempDir();
+    saveConfig({
+      app: "demo",
+      data: { ui: { color: "auto", width: 80 }, keep: true },
+      env: {},
+      home,
+    });
+    const path = saveConfig({
+      app: "demo",
+      data: { ui: { color: "always" } },
+      env: {},
+      home,
+      merge: true,
+    });
+
+    expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({
+      ui: { color: "always", width: 80 },
+      keep: true,
+    });
+  });
+
+  it("rejects merging into invalid JSON", () => {
+    const home = tempDir();
+    write(configPath("demo", { env: {}, home }), "{ nope");
+    expect(() =>
+      saveConfig({ app: "demo", data: {}, env: {}, home, merge: true }),
+    ).toThrow(/invalid JSON/);
   });
 
   it("rejects an invalid app name", () => {

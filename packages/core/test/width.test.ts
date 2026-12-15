@@ -47,6 +47,15 @@ describe("displayWidth", () => {
     expect(displayWidth("🇯🇵")).toBe(2);
     expect(displayWidth("🏳️‍🌈")).toBe(2);
   });
+
+  it("measures decomposed Hangul like the precomposed syllable", () => {
+    expect(displayWidth("\u1112\u1161\u11ab")).toBe(displayWidth("한"));
+    expect(displayWidth("\u1112\u1161\u11ab")).toBe(2);
+  });
+
+  it("measures a non-emoji joined sequence as one grapheme", () => {
+    expect(displayWidth("क्\u200dष")).toBe(1);
+  });
 });
 
 describe("stripAnsi", () => {

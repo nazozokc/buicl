@@ -19,7 +19,10 @@ const { data, path } = loadConfig({
 
 1. When `file` is given explicitly: resolved relative to `cwd`, and **must exist**
 2. `$XDG_CONFIG_HOME/<app>/config.json`
-3. `~/.config/<app>/config.json` (when `XDG_CONFIG_HOME` is unset or empty)
+3. `~/.config/<app>/config.json` (when `XDG_CONFIG_HOME` is unset, empty or relative)
+4. Each absolute entry of `$XDG_CONFIG_DIRS/<app>/config.json`, in order (default `/etc/xdg`)
+
+The first file that exists wins. Relative XDG entries are ignored, as the XDG spec requires.
 
 If no file exists, the `defaults` are returned (this is not an error). If a file exists but its JSON is invalid, it can't be read, or validation fails, a `ConfigError` is thrown.
 
@@ -73,13 +76,14 @@ loadConfig({
 ## Utilities
 
 ```ts
-import { configPath, findUp } from "@buicl/full/config";
+import { configPath, configPaths, findUp } from "@buicl/full/config";
 
-configPath("my-cli");            // ~/.config/my-cli/config.json
-findUp(".git");                  // 祖先ディレクトリを探す
+configPath("my-cli");           // ~/.config/my-cli/config.json
+configPaths("my-cli");          // [user path, ...system paths]
+findUp(".git");                 // 祖先ディレクトリを探す
 ```
 
-`findUp(name, from?)` is a standalone utility and is not used for `loadConfig`'s automatic lookup.
+`findUp(name, from?)` is a standalone utility and is not used for `loadConfig`'s automatic lookup. `configPaths` returns every candidate in lookup order.
 
 ## Saving
 
@@ -96,7 +100,8 @@ configExists({ app: "my-cli" }); // true
 - `env` / `home` / `cwd` overrides work exactly like loading
 - The write goes to a temporary file and is renamed into place, so a crash never leaves half a config
 - `pretty: false` writes compact JSON; the default is 2-space indentation plus a trailing newline
-- A cyclic value or an invalid app name throws `ConfigError`
+- `merge: true` deep-merges `data` over the existing file instead of replacing it (arrays and scalars from `data` win)
+- A cyclic value, invalid existing JSON or an invalid app name throws `ConfigError`
 
 ## Why JSON only
 

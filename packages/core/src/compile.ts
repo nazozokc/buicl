@@ -234,6 +234,7 @@ export const compileCli = <G extends Args>(config: CompiledConfig<G>): CompiledC
   // `config.args` are the CLI-wide options, not the root command's own ones.
   const rootCommand: Command = {
     ...(config.description === undefined ? {} : { description: config.description }),
+    ...(config.examples === undefined ? {} : { examples: config.examples }),
     ...(config.commands === undefined ? {} : { commands: config.commands }),
     // The root's run sees the globals; the compiled tree only needs the erased shape.
     ...(config.run === undefined

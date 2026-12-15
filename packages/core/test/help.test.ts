@@ -19,6 +19,8 @@ const cli = defineCli({
           default: "dev",
           description: "runtime mode",
         }),
+        out: arg.string({ required: true, description: "output path" }),
+        quiet: arg.boolean({ negatable: false, description: "no output" }),
       },
       examples: [["demo hello world", "greet the world"]],
       run: () => {},
@@ -32,6 +34,7 @@ const cli = defineCli({
     }),
     secret: command({ description: "hidden", hidden: true, run: () => {} }),
   },
+  examples: [["demo --help", "show this help"]],
   footer: ["Docs: https://example.com"],
 });
 
@@ -49,6 +52,12 @@ describe("root help", () => {
   it("shows the usage line", () => {
     expect(help).toContain("USAGE:");
     expect(help).toContain("  demo <command> [options]");
+  });
+
+  it("shows root examples", () => {
+    expect(help).toContain("EXAMPLES:");
+    expect(help).toContain("demo --help");
+    expect(help).toContain("show this help");
   });
 
   it("lists visible commands and skips hidden ones", () => {
@@ -106,6 +115,14 @@ describe("command help", () => {
     expect(help).toContain("EXAMPLES:");
     expect(help).toContain("demo hello world");
   });
+
+  it("annotates options with choices, defaults, required and negation", () => {
+    expect(help).toContain("[choices: dev, prod]");
+    expect(help).toContain("[default: dev]");
+    expect(help).toContain("(required)");
+    expect(help).toContain("[--no-loud]");
+    expect(help).not.toContain("[--no-quiet]");
+  });
 });
 
 describe("group help", () => {
@@ -122,6 +139,10 @@ describe("group help", () => {
 
   it("does not list the aliases as separate commands", () => {
     expect(help.match(/^ {2}mv /gmu)).toBeNull();
+  });
+
+  it("marks aliases on the command they belong to", () => {
+    expect(help).toContain("(aliases: mv)");
   });
 });
 

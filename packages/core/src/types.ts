@@ -313,6 +313,8 @@ export interface CliConfig<G extends Args = Args> {
   readonly name: string;
   readonly version?: string;
   readonly description?: string;
+  /** Examples shown in the root help and manpage, as `[invocation, description]`. */
+  readonly examples?: readonly (readonly [string, string])[];
   /**
    * Options accepted by every command, including the root.
    *
@@ -382,6 +384,8 @@ export interface ManpageOptions {
   readonly manual?: string;
   /** Include commands marked `hidden`. Defaults to `false`. */
   readonly includeHidden?: boolean;
+  /** Entries for the FILES section, as `[path, description]`. */
+  readonly files?: readonly (readonly [string, string])[];
 }
 
 /** Options for `Cli.run`. */

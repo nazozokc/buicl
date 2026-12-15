@@ -2,7 +2,7 @@
 
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { delimiter, dirname, isAbsolute, join, resolve } from "node:path";
 import { ConfigError } from "./errors.ts";
 
 /** Reject app names that would escape or mangle the config directory. */
@@ -12,24 +12,64 @@ export const assertAppName = (app: string): void => {
   }
 };
 
+/** Options shared by the path helpers. */
+export interface ConfigPathOptions {
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly home?: string;
+}
+
+/** The per-user config root, following XDG (a relative value is ignored). */
+const userConfigRoot = (options: ConfigPathOptions = {}): string => {
+  const env = options.env ?? process.env;
+  const home = options.home ?? (env.HOME !== undefined && env.HOME !== "" ? env.HOME : homedir());
+  const configured = env.XDG_CONFIG_HOME;
+  return configured !== undefined && configured !== "" && isAbsolute(configured)
+    ? configured
+    : join(home, ".config");
+};
+
 /**
- * The XDG path for an app's config file.
+ * Every XDG config root, user first.
+ *
+ * `$XDG_CONFIG_HOME` (or `~/.config`) comes first, then each absolute entry of
+ * `$XDG_CONFIG_DIRS` (or `/etc/xdg`). Relative entries are ignored, as the XDG
+ * spec requires.
+ */
+export const configRoots = (options: ConfigPathOptions = {}): readonly string[] => {
+  const env = options.env ?? process.env;
+  const roots: string[] = [userConfigRoot(options)];
+  const configured = env.XDG_CONFIG_DIRS;
+  // `path.delimiter` is `:` on POSIX and `;` on Windows, where a bare `:` would
+  // split a drive letter off the path.
+  const system =
+    configured === undefined || configured === ""
+      ? ["/etc/xdg"]
+      : configured.split(delimiter);
+
+  for (const directory of system) {
+    if (directory !== "" && isAbsolute(directory)) roots.push(directory);
+  }
+
+  return [...new Set(roots)];
+};
+
+/**
+ * The per-user XDG path for an app's config file.
  *
  * @param app - Directory name under the config root.
  * @param options - Environment and home overrides.
  */
-export const configPath = (
-  app: string,
-  options: { env?: Readonly<Record<string, string | undefined>>; home?: string } = {},
-): string => {
-  const env = options.env ?? process.env;
-  const home = options.home ?? (env.HOME !== undefined && env.HOME !== "" ? env.HOME : homedir());
-  const root =
-    env.XDG_CONFIG_HOME !== undefined && env.XDG_CONFIG_HOME !== ""
-      ? env.XDG_CONFIG_HOME
-      : join(home, ".config");
-  return join(root, app, "config.json");
-};
+export const configPath = (app: string, options: ConfigPathOptions = {}): string =>
+  join(userConfigRoot(options), app, "config.json");
+
+/**
+ * Every candidate config file, in lookup order: user, then system directories.
+ *
+ * @param app - Directory name under each config root.
+ * @param options - Environment and home overrides.
+ */
+export const configPaths = (app: string, options: ConfigPathOptions = {}): readonly string[] =>
+  configRoots(options).map((root) => join(root, app, "config.json"));
 
 /**
  * Search a directory and its ancestors for a file.

@@ -603,3 +603,26 @@ describe("extended argument kinds", () => {
     expect(parseArgv(extra, ["go"]).deprecations).toEqual([]);
   });
 });
+
+describe("command deprecation warnings", () => {
+  const legacy = compileCli({
+    name: "legacy",
+    commands: {
+      old: command({
+        deprecated: "use new",
+        commands: { sub: command({ run: () => {} }) },
+      }),
+      new: command({ run: () => {} }),
+    },
+  });
+
+  it("warns for a deprecated ancestor, not only the command that ran", () => {
+    expect(parseArgv(legacy, ["old", "sub"]).deprecations).toEqual([
+      "command 'old' is deprecated: use new",
+    ]);
+  });
+
+  it("does not warn for a command that is not deprecated", () => {
+    expect(parseArgv(legacy, ["new"]).deprecations).toEqual([]);
+  });
+});

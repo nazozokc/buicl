@@ -25,11 +25,13 @@ process.stdout.write(cli.manpage());
 | `source` | `name version` | Header source |
 | `manual` | CLI name | Header manual name |
 | `includeHidden` | `false` | Include hidden commands |
+| `files` | none | `[path, description]` entries for the FILES section |
 
 ## Output rules
 
 - Global options appear once at the root
 - Options specific to each command appear only in that command's `.SS` section
+- Examples are rendered for the root and for every command; a custom option uses its `placeholder` as the value label
 - Hidden commands are excluded by default
 - Omitting `date` makes it empty, so the same declarations always produce the same output
 

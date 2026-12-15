@@ -48,6 +48,15 @@ interface RawInput extends Readable {
 const inputOf = (options: KeyOptions): Readable => options.input ?? process.stdin;
 const outputOf = (options: KeyOptions): Writable => options.output ?? process.stdout;
 
+/**
+ * How long a trailing ESC waits for the rest of a split escape sequence.
+ *
+ * A sequence almost always arrives in one chunk; this only covers a read that
+ * ends right after the ESC. Long enough for a slow terminal, short enough that
+ * a real Escape press still feels immediate.
+ */
+const ESCAPE_TIMEOUT = 50;
+
 /** True when an interactive, raw-mode prompt is possible. */
 export const isInteractive = (options: KeyOptions = {}): boolean => {
   const input = inputOf(options) as Partial<RawInput>;
@@ -126,13 +135,13 @@ const parseKeys = (buffer: string): { keys: Key[]; rest: string } => {
     const codePoint = rest.codePointAt(0);
     if (codePoint === undefined) break;
     const character = String.fromCodePoint(codePoint);
+    // A trailing ESC may be the start of a CSI/SS3 sequence split across
+    // chunks, so keep it pending until more input or the timeout decides.
+    if (character === "\u001b" && rest.length === 1) break;
     index += character.length;
-    if (character === "\u001b") {
-      // Esc on its own cancels; as an Alt prefix it is dropped and the next
-      // character is read normally.
-      if (rest.length === 1) keys.push({ type: "escape" });
-      continue;
-    }
+    // As an Alt prefix the ESC is dropped and the next character is read
+    // normally.
+    if (character === "\u001b") continue;
 
     const control = CONTROLS[character];
     if (character === "\u0003") keys.push({ type: "cancel" });
@@ -162,6 +171,7 @@ export async function* keypresses(options: KeyOptions = {}): AsyncGenerator<Key>
   let pending = "";
   let done = false;
   let notify: (() => void) | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   // A UTF-8 character can be split across chunks; decoding each chunk on its
   // own would turn the halves into replacement characters.
   const decoder = new StringDecoder("utf8");
@@ -171,15 +181,42 @@ export async function* keypresses(options: KeyOptions = {}): AsyncGenerator<Key>
     notify = undefined;
   };
 
+  const stopTimer = (): void => {
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    timer = undefined;
+  };
+
+  /**
+   * The sequence never completed: read the ESC as a press of its own and drop
+   * the rest. Emitting the parameter bytes as text would feed them to prompts
+   * that ignore Escape, such as password input.
+   */
+  const flushPending = (): void => {
+    timer = undefined;
+    if (pending === "") return;
+    pending = "";
+    queue.push({ type: "escape" });
+    wake();
+  };
+
+  const scheduleFlush = (): void => {
+    if (timer !== undefined || pending === "") return;
+    timer = setTimeout(flushPending, ESCAPE_TIMEOUT);
+  };
+
   const onData = (chunk: Buffer | string): void => {
+    stopTimer();
     const text = typeof chunk === "string" ? chunk : decoder.write(chunk);
     const parsed = parseKeys(pending + text);
     pending = parsed.rest;
     queue.push(...parsed.keys);
+    scheduleFlush();
     wake();
   };
 
   const onEnd = (): void => {
+    if (pending !== "") flushPending();
     done = true;
     wake();
   };
@@ -200,6 +237,7 @@ export async function* keypresses(options: KeyOptions = {}): AsyncGenerator<Key>
       });
     }
   } finally {
+    stopTimer();
     input.off("data", onData);
     input.off("end", onEnd);
     input.setRawMode?.(wasRaw);

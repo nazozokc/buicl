@@ -19,7 +19,10 @@ const { data, path } = loadConfig({
 
 1. `file` を明示した場合: `cwd` 基準で解決し、**存在必須**
 2. `$XDG_CONFIG_HOME/<app>/config.json`
-3. `~/.config/<app>/config.json`（`XDG_CONFIG_HOME` が未設定・空のとき）
+3. `~/.config/<app>/config.json`（`XDG_CONFIG_HOME` が未設定・空・相対パスのとき）
+4. `$XDG_CONFIG_DIRS/<app>/config.json` の各絶対パス（順番どおり。既定は `/etc/xdg`）
+
+存在する最初のファイルが使われます。XDG の相対パス指定は仕様どおり無視されます。
 
 ファイルがなければ `defaults` を返します（エラーにはなりません）。ファイルは存在するものの、JSON が不正、読み込めない、検証に失敗した場合は `ConfigError` になります。
 
@@ -73,13 +76,14 @@ loadConfig({
 ## ユーティリティ
 
 ```ts
-import { configPath, findUp } from "@buicl/full/config";
+import { configPath, configPaths, findUp } from "@buicl/full/config";
 
-configPath("my-cli");            // ~/.config/my-cli/config.json
-findUp(".git");                  // 祖先ディレクトリを探す
+configPath("my-cli");           // ~/.config/my-cli/config.json
+configPaths("my-cli");          // [ユーザーパス, ...システムパス]
+findUp(".git");                 // 祖先ディレクトリを探す
 ```
 
-`findUp(name, from?)` は独立したユーティリティで、`loadConfig` の自動検索には使われません。
+`findUp(name, from?)` は独立したユーティリティで、`loadConfig` の自動検索には使われません。`configPaths` は探索順の全候補を返します。
 
 ## 保存
 
@@ -96,7 +100,8 @@ configExists({ app: "my-cli" }); // true
 - `env` / `home` / `cwd` の上書きは読み込みとまったく同じ
 - 一時ファイルに書いて rename するので、途中で落ちても半端な設定は残らない
 - `pretty: false` で詰めた JSON。既定は 2 スペース字下げ + 末尾改行
-- 循環参照や不正な app 名は `ConfigError`
+- `merge: true` で既存ファイルに `data` を深くマージしてから書く（配列とスカラーは `data` が勝つ）
+- 循環参照、既存 JSON の破損、不正な app 名は `ConfigError`
 
 ## なぜ JSON だけか
 
