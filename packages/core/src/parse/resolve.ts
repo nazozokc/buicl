@@ -47,12 +47,15 @@ const deprecationWarnings = (walked: ReturnType<typeof walkTokens>): readonly st
     warnings.push(messages.deprecatedOption(`--${kebab(key)}`, reason));
   }
 
-  const command = walked.node.deprecated;
-  if (command !== undefined && command !== false) {
+  // Every command on the way in can be deprecated, not only the one that ran:
+  // `app old sub` should still warn about `old`.
+  const seenCommands = new Set<string>();
+  for (const node of walked.trail) {
+    const command = node.deprecated;
+    if (command === undefined || command === false || seenCommands.has(node.key)) continue;
+    seenCommands.add(node.key);
     const reason = typeof command === "string" ? command : undefined;
-    warnings.push(
-      messages.deprecatedCommand(walked.node.names[0] ?? walked.node.key, reason),
-    );
+    warnings.push(messages.deprecatedCommand(node.names[0] ?? node.key, reason));
   }
 
   return warnings;

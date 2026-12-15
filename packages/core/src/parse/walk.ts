@@ -30,6 +30,8 @@ export interface WalkResult {
   /** The node the invocation ended on. */
   readonly node: CompiledNode;
   readonly path: readonly string[];
+  /** Every node visited, root first: deprecation warnings need the ancestors. */
+  readonly trail: readonly CompiledNode[];
   /** Positional tokens no declared argument has claimed yet. */
   readonly positionals: readonly string[];
   /** Everything after `--`. */
@@ -102,6 +104,7 @@ const assertOptionsApply = (occurrences: readonly Occurrence[], child: CompiledN
  */
 export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkResult => {
   const path: string[] = [];
+  const trail: CompiledNode[] = [root];
   const positionals: string[] = [];
   const rest: string[] = [];
   const passthrough: string[] = [];
@@ -134,6 +137,7 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
         assertOptionsApply(occurrences, child);
         node = child;
         path.push(child.key);
+        trail.push(child);
         index++;
         continue;
       }
@@ -151,6 +155,7 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
         return {
           node,
           path,
+          trail,
           positionals,
           rest,
           passthrough,
@@ -169,6 +174,7 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
           assertOptionsApply(occurrences, fallback);
           node = fallback;
           path.push(fallback.key);
+          trail.push(fallback);
           continue;
         }
         throw new UnknownCommandError(
@@ -204,6 +210,7 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
           assertOptionsApply(occurrences, fallback);
           node = fallback;
           path.push(fallback.key);
+          trail.push(fallback);
           continue;
         }
         if (node.passthrough) {
@@ -264,6 +271,7 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
         assertOptionsApply(occurrences, fallback);
         node = fallback;
         path.push(fallback.key);
+        trail.push(fallback);
         continue;
       }
       if (node.passthrough) {
@@ -294,6 +302,7 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
           assertOptionsApply(occurrences, fallback);
           node = fallback;
           path.push(fallback.key);
+          trail.push(fallback);
           retry = true;
           break;
         }
@@ -355,8 +364,9 @@ export const walkTokens = (root: CompiledNode, tokens: readonly Token[]): WalkRe
       assertOptionsApply(occurrences, fallback);
       node = fallback;
       path.push(fallback.key);
+      trail.push(fallback);
     }
   }
 
-  return { node, path, positionals, rest, passthrough, occurrences, helpPath: undefined };
+  return { node, path, trail, positionals, rest, passthrough, occurrences, helpPath: undefined };
 };

@@ -23,8 +23,12 @@ const ASCII_PRINTABLE = /^[\x20-\x7e]*$/;
 /**
  * Combining marks and zero-width formatting characters: they occupy no cell of
  * their own. Property escapes cover every script, so no table to maintain.
+ *
+ * Hangul medial/final jamo are included: they extend the preceding syllable,
+ * so a decomposed syllable measures like a composed one.
  */
-const ZERO_WIDTH = /[\p{Mn}\p{Me}\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/u;
+const ZERO_WIDTH =
+  /[\p{Mn}\p{Me}\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\u1160-\u11ff\u{d7b0}-\u{d7ff}]/u;
 
 /**
  * East Asian Wide and Fullwidth ranges, plus the pictographs terminals draw
@@ -128,6 +132,10 @@ const isRegionalIndicator = (codePoint: number): boolean =>
 
 const isSkinTone = (codePoint: number): boolean => codePoint >= 0x1f3fb && codePoint <= 0x1f3ff;
 
+/** Code points that make a joined cluster an emoji rather than a script conjunct. */
+const isEmojiBase = (codePoint: number): boolean =>
+  codePoint >= 0x1f000 && codePoint <= 0x1faff;
+
 /**
  * Width of one grapheme cluster, in cells.
  *
@@ -146,11 +154,18 @@ const clusterWidth = (cluster: string): number => {
   }
 
   if (visible.length === 0) return 0;
-  // An emoji presentation selector or a joiner upgrades the whole cluster.
-  if (cluster.includes("\ufe0f") || cluster.includes("\u200d")) return 2;
 
   const first = visible[0];
   if (first !== undefined && isRegionalIndicator(first)) return 2;
+
+  // A joiner only makes the cluster one glyph; how wide that glyph is depends
+  // on what was joined. An emoji family is two cells, while an Indic conjunct
+  // stays one cell wide.
+  if (cluster.includes("\u200d")) {
+    if (cluster.includes("\ufe0f") || visible.some(isEmojiBase)) return 2;
+    return first !== undefined && isWide(first) ? 2 : 1;
+  }
+  if (cluster.includes("\ufe0f")) return 2;
 
   let width = 0;
   for (const codePoint of visible) width += isWide(codePoint) ? 2 : 1;

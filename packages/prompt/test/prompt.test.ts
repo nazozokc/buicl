@@ -301,6 +301,22 @@ describe("interactive prompts", () => {
     expect(io.modes).toEqual([true, false]);
   });
 
+  it("combines an escape sequence split across chunks", async () => {
+    const io = interactiveIO();
+    const answer = select("Pick", ["a", "b"] as const, io);
+    io.input.write("\u001b");
+    io.input.write("[B");
+    io.input.write("\r");
+    await expect(answer).resolves.toBe("b");
+  });
+
+  it("still treats a lone escape as cancel", async () => {
+    const io = interactiveIO();
+    const answer = select("Pick", ["a", "b"] as const, io);
+    io.input.write("\u001b");
+    await expect(answer).rejects.toBeInstanceOf(PromptCancelledError);
+  });
+
   it("restores the raw mode the input already had", async () => {
     const io = interactiveIO();
     io.input.isRaw = true;
