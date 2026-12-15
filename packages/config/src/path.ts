@@ -2,7 +2,7 @@
 
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { delimiter, dirname, isAbsolute, join, resolve } from "node:path";
 import { ConfigError } from "./errors.ts";
 
 /** Reject app names that would escape or mangle the config directory. */
@@ -39,7 +39,12 @@ export const configRoots = (options: ConfigPathOptions = {}): readonly string[] 
   const env = options.env ?? process.env;
   const roots: string[] = [userConfigRoot(options)];
   const configured = env.XDG_CONFIG_DIRS;
-  const system = configured === undefined || configured === "" ? ["/etc/xdg"] : configured.split(":");
+  // `path.delimiter` is `:` on POSIX and `;` on Windows, where a bare `:` would
+  // split a drive letter off the path.
+  const system =
+    configured === undefined || configured === ""
+      ? ["/etc/xdg"]
+      : configured.split(delimiter);
 
   for (const directory of system) {
     if (directory !== "" && isAbsolute(directory)) roots.push(directory);
