@@ -76,6 +76,10 @@ The published packages ship their documentation as Markdown, so an agent can rea
 
 The TypeScript declarations in `dist/*.d.ts` are the authoritative API.
 
+## Stability
+
+Pre-1.0: the public API is the exports of `@buicl/full` (including its documented subpaths) and `@buicl/mini`. Patch releases never break it, minor releases may, and every removal is recorded in [CHANGELOG.md](./CHANGELOG.md). Export names are pinned by a snapshot test. See the [design notes](https://nazozokc.github.io/buicl/guide/design) for the full policy.
+
 
 ## Development
 
