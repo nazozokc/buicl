@@ -28,12 +28,20 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./llms.txt": "./llms.txt",
+    "./llms-full.txt": "./llms-full.txt",
+    "./AGENTS.md": "./AGENTS.md",
+    "./docs/*": "./docs/*"
   },
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "AGENTS.md",
+    "llms.txt",
+    "llms-full.txt",
+    "docs"
   ],
   "scripts": {
     "build": "tsdown",

@@ -65,6 +65,18 @@ Full guides and API reference: **https://nazozokc.github.io/buicl/**
 - [Guide](https://nazozokc.github.io/buicl/guide/commands)
 - [API reference](https://nazozokc.github.io/buicl/api/reference)
 
+## For AI agents
+
+The published packages ship their documentation as Markdown, so an agent can read it offline from `node_modules`:
+
+- `llms.txt` - index of every bundled page
+- `llms-full.txt` - every page in one file
+- `docs/*.md` - one page per file
+- `AGENTS.md` - entry points and rules for generated code
+
+The TypeScript declarations in `dist/*.d.ts` are the authoritative API.
+
+
 ## Development
 
 ```sh

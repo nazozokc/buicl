@@ -164,3 +164,13 @@ packages/full/README.md
 packages/full/LICENSE
 packages/mini/README.md
 packages/mini/LICENSE
+
+# Generated into packages by scripts/agent-docs.mjs
+packages/full/AGENTS.md
+packages/full/llms.txt
+packages/full/llms-full.txt
+packages/full/docs/
+packages/mini/AGENTS.md
+packages/mini/llms.txt
+packages/mini/llms-full.txt
+packages/mini/docs/
