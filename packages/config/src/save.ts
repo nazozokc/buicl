@@ -6,9 +6,10 @@
  * filesystem.
  */
 
-import { existsSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { ConfigError } from "./errors.ts";
+import { isPlainObject, mergeDefaults } from "./merge.ts";
 import type { ConfigLocation } from "./path.ts";
 import { assertAppName, resolveConfigPath } from "./path.ts";
 
@@ -17,6 +18,8 @@ export interface SaveConfigOptions<T> extends ConfigLocation {
   readonly data: T;
   /** Indentation: a number of spaces, or `false` for compact JSON. Defaults to 2. */
   readonly pretty?: number | false;
+  /** Merge over the existing file instead of replacing it. */
+  readonly merge?: boolean;
 }
 
 /**
@@ -30,9 +33,23 @@ export const saveConfig = <T>(options: SaveConfigOptions<T>): string => {
   const { path } = resolveConfigPath(options);
   const indent = options.pretty === false ? undefined : (options.pretty ?? 2);
 
+  let data: unknown = options.data;
+  if (options.merge === true && existsSync(path)) {
+    let existing: unknown;
+    try {
+      existing = JSON.parse(readFileSync(path, "utf8") || "{}");
+    } catch (error) {
+      throw new ConfigError(`invalid JSON in ${path}`, { path, cause: error });
+    }
+    data =
+      isPlainObject(existing) && isPlainObject(options.data)
+        ? mergeDefaults(existing, options.data)
+        : options.data;
+  }
+
   let json: string | undefined;
   try {
-    json = JSON.stringify(options.data, null, indent);
+    json = JSON.stringify(data, null, indent);
   } catch (error) {
     throw new ConfigError(`cannot serialise config: ${path}`, { path, cause: error });
   }

@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { ConfigError } from "./errors.ts";
 import { applyEnvOverrides, isPlainObject, mergeDefaults, stripProtoKeys } from "./merge.ts";
-import { assertAppName, resolveConfigPath } from "./path.ts";
+import { assertAppName, configPaths, resolveConfigPath } from "./path.ts";
 
 /** Where to look, and how to check what was found. */
 export interface LoadConfigOptions<T> {
@@ -61,13 +61,23 @@ export const loadConfig = <T = Record<string, unknown>>(
     }
     return applyEnvOverrides(value, options.envPrefix, env);
   };
-  const { path, explicit } = resolveConfigPath({
+  const location = resolveConfigPath({
     app: options.app,
     ...(options.file === undefined ? {} : { file: options.file }),
     ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
     ...(options.home === undefined ? {} : { home: options.home }),
     env,
   });
+  // An explicit file is the only candidate; otherwise the user config wins
+  // over the system directories.
+  const candidates = location.explicit
+    ? [location.path]
+    : configPaths(options.app, {
+      ...(options.home === undefined ? {} : { home: options.home }),
+      env,
+    });
+  const fallbackPath = candidates[0] ?? location.path;
+  const path = candidates.find((candidate) => existsSync(candidate));
 
   /**
    * Apply the environment overrides and the validator to whatever was found.
@@ -80,18 +90,20 @@ export const loadConfig = <T = Record<string, unknown>>(
     const data = envOverrides(value);
     if (options.validate === undefined) return { path: source, data: data as T };
     try {
-      return { path: source, data: options.validate(data, path) };
+      return { path: source, data: options.validate(data, source ?? fallbackPath) };
     } catch (error) {
       if (error instanceof ConfigError) throw error;
       throw new ConfigError(error instanceof Error ? error.message : String(error), {
-        path,
+        path: source ?? fallbackPath,
         cause: error,
       });
     }
   };
 
-  if (!existsSync(path)) {
-    if (explicit) throw new ConfigError(`config file not found: ${path}`, { path });
+  if (path === undefined) {
+    if (location.explicit) {
+      throw new ConfigError(`config file not found: ${fallbackPath}`, { path: fallbackPath });
+    }
     return finalize(undefined, options.defaults ?? {});
   }
 

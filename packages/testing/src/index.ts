@@ -5,6 +5,7 @@
  * `helpSnapshot` returns the same text `--help` would print.
  */
 
+import { PassThrough } from "node:stream";
 import { captureIO } from "@buicl/core/internal";
 import type { CapturedIO } from "@buicl/core/internal";
 import type { Cli, IO } from "@buicl/core";
@@ -23,7 +24,36 @@ export interface RunResult {
 export interface RunCommandOptions {
   /** IO fields to replace; everything else is captured or deterministic. */
   readonly io?: Partial<IO>;
+  /** Shorthand for `io.env`; wins when both are given. */
+  readonly env?: Readonly<Record<string, string | undefined>>;
 }
+
+/** Streams for driving a prompt from a string, plus its collected output. */
+export interface PromptStreams {
+  readonly input: PassThrough;
+  readonly output: PassThrough;
+  /** Everything written to the output so far. */
+  written(): string;
+}
+
+/**
+ * Build prompt streams from text.
+ *
+ * The text is written but the input is left open, so the prompt sees a live
+ * stream; call `input.end()` when the prompt should also see end of input.
+ *
+ * @param input - Text to feed the prompt.
+ */
+export const promptStreams = (input = ""): PromptStreams => {
+  const stdin = new PassThrough();
+  const stdout = new PassThrough();
+  let written = "";
+  stdout.on("data", (chunk: Buffer) => {
+    written += chunk.toString();
+  });
+  if (input !== "") stdin.write(input);
+  return { input: stdin, output: stdout, written: () => written };
+};
 
 /**
  * Run a CLI with captured output.
@@ -37,7 +67,10 @@ export const runCommand = async (
   argv: readonly string[] = [],
   options: RunCommandOptions = {},
 ): Promise<RunResult> => {
-  const capture = captureIO(options.io);
+  const capture = captureIO({
+    ...options.io,
+    ...(options.env === undefined ? {} : { env: options.env }),
+  });
   const code = await cli.run(argv, { io: capture.io });
   return { code, stdout: capture.stdout(), stderr: capture.stderr(), io: capture };
 };

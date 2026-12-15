@@ -1,6 +1,7 @@
+import { createInterface } from "node:readline/promises";
 import { arg, command, defineCli } from "@buicl/core";
 import { describe, expect, it } from "vitest";
-import { helpSnapshot, runCommand } from "../src/index.ts";
+import { helpSnapshot, promptStreams, runCommand } from "../src/index.ts";
 
 const cli = defineCli({
   name: "demo",
@@ -32,6 +33,34 @@ describe("runCommand", () => {
   it("forwards IO overrides", async () => {
     const result = await runCommand(cli, ["hello", "Ada"], { io: { color: true } });
     expect(result.code).toBe(0);
+  });
+
+  it("forwards the env shorthand", async () => {
+    const envCli = defineCli({
+      name: "env-demo",
+      commands: {
+        show: command({
+          args: { name: arg.string({ env: "NAME" }) },
+          run: ({ values, io }) => io.stdout(`${values.name}\n`),
+        }),
+      },
+    });
+    const result = await runCommand(envCli, ["show"], { env: { NAME: "Ada" } });
+    expect(result.stdout).toBe("Ada\n");
+  });
+});
+
+describe("promptStreams", () => {
+  it("feeds text to a prompt and collects its output", async () => {
+    const streams = promptStreams("Ada\n");
+    const rl = createInterface({
+      input: streams.input,
+      output: streams.output,
+      terminal: false,
+    });
+    await expect(rl.question("Name: ")).resolves.toBe("Ada");
+    rl.close();
+    expect(streams.written()).toContain("Name: ");
   });
 });
 
