@@ -29,7 +29,7 @@ export {
   UsageError,
 } from "./errors.ts";
 export { createIO } from "./io.ts";
-export { composeCompletion } from "./plugin.ts";
+export { composeCompletion, definePlugin } from "./plugin.ts";
 export type {
   ParsedInvocation,
   Plugin,
@@ -69,6 +69,7 @@ export type {
   PositionalArg,
   RunContext,
   RunOptions,
+  RunOutcome,
   Shell,
   StringArg,
   Values,

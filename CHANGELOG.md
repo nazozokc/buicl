@@ -13,6 +13,13 @@ at [Semantic Versioning](https://semver.org/) from 1.0 on. Releases before
   options, messages, footer lines, completion providers and a manpage renderer,
   rewrite `argv` before parsing, inspect or replace the parse result, and hook
   into the run lifecycle. Per-plugin settings are passed with `pluginSettings`.
+- Plugin extensions: `setup` can return runtime hooks for behavior that depends
+  on settings, `requires` declares a dependency on an earlier plugin, command
+  contributions accept a builder over the global options, and `afterRun`
+  receives the command's `RunOutcome` (`{ result }` or `{ error }`).
+- `definePlugin` for typed plugin settings, `Cli.plugins` for the applied plugin
+  names, and a richer `PluginCliInfo` (aliases, hidden and deprecation flags,
+  examples, default command and whether each command has a `run`).
 - Root Vitest project configuration that runs every workspace package and
   enforces coverage thresholds, plus a CI coverage job.
 - Smoke tests for `@buicl/mini` that check the core re-exports and run a CLI

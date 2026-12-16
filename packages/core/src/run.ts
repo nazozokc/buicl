@@ -15,7 +15,15 @@ import { parseArgv } from "./parse/resolve.ts";
 import { tokenize } from "./parse/tokenize.ts";
 import type { ParsedInvocation, ParseHooks } from "./plugin.ts";
 import { createPainter } from "./style.ts";
-import type { Args, ManpageOptions, RunContext, RunOptions, Shell, Values } from "./types.ts";
+import type {
+  Args,
+  ManpageOptions,
+  RunContext,
+  RunOptions,
+  RunOutcome,
+  Shell,
+  Values,
+} from "./types.ts";
 import { sanitize } from "./util.ts";
 
 /**
@@ -186,16 +194,19 @@ export const runCli = async (
     };
 
     await cli.hooks.beforeRun?.(context);
-    let result: unknown;
+    let outcome: RunOutcome = {};
     try {
-      result = await run(context);
+      const result = await run(context);
+      outcome = { result };
+      return typeof result === "number" ? result : 0;
+    } catch (error) {
+      outcome = { error };
+      throw error;
     } finally {
       // `afterRun` is the cleanup counterpart of `beforeRun`, so it runs even
-      // when the command itself throws.
-      await cli.hooks.afterRun?.(context);
+      // when the command itself throws, with the outcome it threw for.
+      await cli.hooks.afterRun?.(context, outcome);
     }
-
-    return typeof result === "number" ? result : 0;
   } catch (error) {
     return report(error);
   }

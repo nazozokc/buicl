@@ -6,9 +6,11 @@
  */
 
 import type { Messages } from "./messages.ts";
+import { withGlobals } from "./command.ts";
 import type {
   Args,
   CliConfig,
+  CommandFactory,
   CommandMap,
   CompletionProvider,
   Hooks,
@@ -41,6 +43,15 @@ export interface PluginCommandInfo {
   /** Path from the root, e.g. `["serve", "status"]`; empty for the root. */
   readonly path: readonly string[];
   readonly description?: string;
+  /** Names after the canonical one, as the parser indexes them. */
+  readonly aliases: readonly string[];
+  readonly hidden: boolean;
+  /** Why the command is deprecated, when it is. */
+  readonly deprecated?: boolean | string;
+  /** Examples shown in the command help, as `[invocation, description]`. */
+  readonly examples: readonly (readonly [string, string])[];
+  /** Whether the command has a `run` function; groups and the bare root do not. */
+  readonly hasRun: boolean;
   /** Every argument in scope: builtins, inherited, the command's own and globals. */
   readonly args: Args;
 }
@@ -55,25 +66,34 @@ export interface PluginCliInfo {
   /** Every command, root first, in declaration order. */
   readonly commands: readonly PluginCommandInfo[];
   readonly footer: readonly string[];
+  /** The command a bare invocation dispatches to, when declared. */
+  readonly defaultCommand?: string;
+  /** CLI-level examples, as `[invocation, description]`. */
+  readonly examples: readonly (readonly [string, string])[];
 }
 
 /** Context handed to a plugin's `setup`. */
-export interface PluginSetup<G extends Args = Args> {
+export interface PluginSetup<G extends Args = Args, S = unknown> {
   /** The declaration as written, before any plugin touches it. */
   readonly config: Readonly<CliConfig<G>>;
   /** This plugin's section of the application settings, if any. */
-  readonly settings: unknown;
+  readonly settings: S;
 }
 
 /** What a plugin adds to the declaration at definition time. */
-export interface PluginContribution {
+export interface PluginContribution<G extends Args = Args> {
   /** Extra global options. A key collision with another table is an error. */
   readonly globals?: Args;
   /**
-   * Extra commands. Between plugins a later one wins; the declaration's own
-   * command wins over all of them.
+   * Extra commands, or a builder that receives the declaration's global
+   * options.
+   *
+   * Builders run after every plugin is applied, so at runtime their `values`
+   * include plugin-contributed globals as well (erased at the type level, as
+   * with any `CommandMap`). Between plugins a later one wins; the declaration's
+   * own command wins over all of them.
    */
-  readonly commands?: CommandMap;
+  readonly commands?: CommandMap | ((cmd: CommandFactory<G>) => CommandMap);
   /** Message overrides, merged key by key over the CLI's own. */
   readonly messages?: Partial<Messages>;
   /** Extra footer lines, appended to the CLI's own. */
@@ -84,6 +104,13 @@ export interface PluginContribution {
   readonly manpage?: (cli: PluginCliInfo, options: ManpageOptions) => string;
   /** Definition-time check of the compiled CLI; throw to reject it. */
   readonly validate?: (cli: PluginCliInfo) => void;
+  /**
+   * Runtime hooks contributed by `setup`.
+   *
+   * Use this over `Plugin.runtime` when the behavior depends on the plugin's
+   * settings: `setup` is the only place that sees them.
+   */
+  readonly runtime?: RuntimeHooks<G>;
 }
 
 /** Lifecycle and argument hooks a plugin contributes to every invocation. */
@@ -108,12 +135,39 @@ export interface RuntimeHooks<G extends Args = Args> extends Hooks<G> {
 }
 
 /** A declaration extension plus optional runtime hooks. */
-export interface Plugin<G extends Args = Args> {
+export interface Plugin<G extends Args = Args, S = unknown> {
   /** Unique name; also the key under `pluginSettings`. */
   readonly name: string;
-  readonly setup?: (context: PluginSetup<G>) => PluginContribution | void;
+  /**
+   * Names of plugins that must be declared before this one.
+   *
+   * Order is the declaration order, never re-sorted: a requirement that is not
+   * already applied is an error. This keeps the applied order exactly what the
+   * author wrote.
+   */
+  readonly requires?: readonly string[];
+  readonly setup?: (context: PluginSetup<G, S>) => PluginContribution<G> | void;
   readonly runtime?: RuntimeHooks<G>;
 }
+
+/**
+ * Declare a plugin with typed settings and globals.
+ *
+ * A plain object literal is enough at runtime; this helper exists so `setup`
+ * sees `settings` as `S`. The returned plugin erases `S`, exactly like
+ * `command()` erases its argument types, so it stays assignable to
+ * `CliConfig.plugins`.
+ *
+ * @param plugin - The plugin.
+ * @example
+ * const theme = definePlugin<Args, { color: string }>({
+ *   name: "theme",
+ *   setup: ({ settings }) => ({ messages: { usage: `usage (${settings.color})` } }),
+ * });
+ */
+export const definePlugin = <G extends Args = Args, S = unknown>(
+  plugin: Plugin<G, S>,
+): Plugin<G> => plugin as Plugin<G>;
 
 /** Composed argument-level hooks, in application order. */
 export interface ParseHooks {
@@ -127,6 +181,8 @@ export interface PluginState<G extends Args = Args> {
   readonly config: CliConfig<G>;
   /** Commands contributed by plugins; the declaration's own commands win. */
   readonly commands: CommandMap;
+  /** Names of the applied plugins, in application order. */
+  readonly plugins: readonly string[];
   readonly parseHooks: ParseHooks;
   /** Definition-time validators, in plugin order. */
   readonly validate: readonly ((cli: PluginCliInfo) => void)[];
@@ -174,19 +230,19 @@ const composeHooks = <G extends Args>(
       await app?.beforeRun?.(ctx);
       for (const runtime of runtimes) await runtime.beforeRun?.(ctx);
     },
-    afterRun: async (ctx) => {
+    afterRun: async (ctx, outcome) => {
       // Cleanup is a guarantee: every hook gets to run even when an earlier one
       // rejects. The first failure is rethrown afterwards.
       const errors: unknown[] = [];
       for (const runtime of [...runtimes].reverse()) {
         try {
-          await runtime.afterRun?.(ctx);
+          await runtime.afterRun?.(ctx, outcome);
         } catch (error) {
           errors.push(error);
         }
       }
       try {
-        await app?.afterRun?.(ctx);
+        await app?.afterRun?.(ctx, outcome);
       } catch (error) {
         errors.push(error);
       }
@@ -245,9 +301,10 @@ const composeParseHooks = <G extends Args>(
 /**
  * Apply every plugin to a declaration.
  *
- * Plugins run in array order. Globals and duplicate plugin names are rejected
- * here; argument-table collisions are left to the compiler, which knows the
- * whole scope. A plugin that throws is reported with its name.
+ * Plugins run in array order. Globals, duplicate plugin names and requirements
+ * on a plugin that was not declared earlier are rejected here; argument-table
+ * collisions are left to the compiler, which knows the whole scope. A plugin
+ * that throws is reported with its name.
  *
  * @param config - The declaration.
  * @param settings - Per-plugin settings, keyed by plugin name.
@@ -257,7 +314,10 @@ export const applyPlugins = <G extends Args = Args>(
   settings: Readonly<Record<string, unknown>> = {},
 ): PluginState<G> => {
   const globals: Args = { ...(config.globals ?? {}) };
-  const commands: CommandMap = {};
+  const commandSources: {
+    name: string;
+    source: CommandMap | ((cmd: CommandFactory<G>) => CommandMap);
+  }[] = [];
   const messages: Partial<Messages> = { ...config.messages };
   const footer: string[] = [...(config.footer ?? [])];
   const completions: CompletionProvider[] = [];
@@ -272,9 +332,16 @@ export const applyPlugins = <G extends Args = Args>(
     if (names.has(plugin.name)) {
       throw new Error(`buicl: plugin '${plugin.name}' is declared more than once`);
     }
+    for (const required of plugin.requires ?? []) {
+      if (!names.has(required)) {
+        throw new Error(
+          `buicl: plugin '${plugin.name}' requires '${required}', which is not declared before it`,
+        );
+      }
+    }
     names.add(plugin.name);
 
-    let contribution: PluginContribution | void;
+    let contribution: PluginContribution<G> | void;
     try {
       contribution = plugin.setup?.({
         config,
@@ -296,7 +363,10 @@ export const applyPlugins = <G extends Args = Args>(
       globals[key] = spec;
     }
 
-    Object.assign(commands, contribution.commands);
+    if (contribution.commands !== undefined) {
+      commandSources.push({ name: plugin.name, source: contribution.commands });
+    }
+    if (contribution.runtime !== undefined) runtimes.push(contribution.runtime);
     Object.assign(messages, contribution.messages);
     footer.push(...(contribution.footer ?? []));
     if (contribution.complete !== undefined) completions.push(contribution.complete);
@@ -312,6 +382,24 @@ export const applyPlugins = <G extends Args = Args>(
         }
       });
     }
+  }
+
+  // Command builders see the final global table: every plugin has contributed
+  // by now, so their values at runtime match what the parser accepts.
+  const commands: CommandMap = {};
+  const factory = withGlobals(globals as G);
+  for (const { name, source } of commandSources) {
+    if (typeof source !== "function") {
+      Object.assign(commands, source);
+      continue;
+    }
+    let built: CommandMap;
+    try {
+      built = source(factory);
+    } catch (error) {
+      throw failure(name, error);
+    }
+    Object.assign(commands, built);
   }
 
   const complete =
@@ -332,6 +420,7 @@ export const applyPlugins = <G extends Args = Args>(
       ...(hooks === undefined ? {} : { hooks }),
     },
     commands,
+    plugins: [...names],
     parseHooks: composeParseHooks(runtimes),
     validate: validators,
     ...(manpage === undefined ? {} : { manpage }),
