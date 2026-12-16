@@ -6,7 +6,7 @@
 
 | Export | Summary |
 | --- | --- |
-| `defineCli(config)` | Validates the declaration and returns a runnable `Cli` |
+| `defineCli(config, options?)` | Validates the declaration and returns a runnable `Cli` |
 | `main(cli, argv?)` | Assigns the exit code of `cli.run()` to `process.exitCode` |
 | `command(declaration)` | Declares a command |
 | `createIO(overrides?)` | Creates an `IO` with `process` as the default |
@@ -15,6 +15,7 @@
 | `padEnd(text, width)` | Pads on the right by cell width (without truncating) |
 | `wrapText(text, width)` | Wraps text to a cell width, preserving graphemes |
 | `stripAnsi(text)` | Removes ANSI escape sequences |
+| `composeCompletion(providers)` | Chains completion providers, de-duplicating candidates |
 
 ### `arg`
 
@@ -51,7 +52,7 @@
 `StringOptions`, `NumberOptions`, `BooleanOptions`, `CountOptions`, `CustomOptions`, `PositionalOptions`, `OneOfArg`, `OneOfOptions`,
 `Values`, `IsPresent`, `Cli`, `CliConfig`, `CliInfo`, `Command`, `CommandDeclaration`, `CommandMap`,
 `CommandResult`, `CompletionContext`, `CompletionProvider`, `RunContext`, `RunOptions`, `HelpOptions`, `Painter`,
-`ManpageOptions`, `Hooks`, `IO`, `Shell`, `PromptOptions`, `TextPromptOptions`, `CheckboxOptions`, `SelectOptions`,
+`ManpageOptions`, `Hooks`, `IO`, `Shell`, `DefineOptions`, `ParsedInvocation`, `Plugin`, `PluginCliInfo`, `PluginCommandInfo`, `PluginContribution`, `PluginSetup`, `RuntimeHooks`, `PromptOptions`, `TextPromptOptions`, `CheckboxOptions`, `SelectOptions`,
 `NumberPromptOptions`, `PasswordPromptOptions`, `AutocompleteOptions`, `SearchOptions`, `MultilineOptions`, `EditorOptions`, `DatePromptOptions`
 
 ## Subpaths

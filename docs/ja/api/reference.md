@@ -6,7 +6,7 @@
 
 | エクスポート | 概要 |
 | --- | --- |
-| `defineCli(config)` | 宣言を検証し、実行可能な `Cli` を返す |
+| `defineCli(config, options?)` | 宣言を検証し、実行可能な `Cli` を返す |
 | `main(cli, argv?)` | `cli.run()` の終了コードを `process.exitCode` に代入する |
 | `command(declaration)` | コマンドを宣言する |
 | `createIO(overrides?)` | `process` を既定値にした `IO` を作る |
@@ -15,6 +15,7 @@
 | `padEnd(text, width)` | セル幅基準で右詰めする（切り詰めない） |
 | `wrapText(text, width)` | セル幅で折り返す（grapheme を壊さない） |
 | `stripAnsi(text)` | ANSI エスケープシーケンスを除去する |
+| `composeCompletion(providers)` | 補完プロバイダを連鎖し、候補を重複除去する |
 
 ### `arg`
 
@@ -51,7 +52,7 @@
 `StringOptions`、`NumberOptions`、`BooleanOptions`、`CountOptions`、`CustomOptions`、`PositionalOptions`、`OneOfArg`、`OneOfOptions`、
 `Values`、`IsPresent`、`Cli`、`CliConfig`、`CliInfo`、`Command`、`CommandDeclaration`、`CommandMap`、
 `CommandResult`、`CompletionContext`、`CompletionProvider`、`RunContext`、`RunOptions`、`HelpOptions`、`Painter`、
-`ManpageOptions`、`Hooks`、`IO`、`Shell`、`PromptOptions`、`TextPromptOptions`、`CheckboxOptions`、`SelectOptions`、
+`ManpageOptions`、`Hooks`、`IO`、`Shell`、`DefineOptions`、`ParsedInvocation`、`Plugin`、`PluginCliInfo`、`PluginCommandInfo`、`PluginContribution`、`PluginSetup`、`RuntimeHooks`、`PromptOptions`、`TextPromptOptions`、`CheckboxOptions`、`SelectOptions`、
 `NumberPromptOptions`、`PasswordPromptOptions`、`AutocompleteOptions`、`SearchOptions`、`MultilineOptions`、`EditorOptions`、`DatePromptOptions`
 
 ## サブパス

@@ -18,6 +18,7 @@ export type {
 } from "./arg.ts";
 export { arg } from "./arg.ts";
 export { defineCli, main } from "./cli.ts";
+export type { DefineOptions } from "./cli.ts";
 export { command } from "./command.ts";
 export { defaultMessages, jaMessages } from "./messages.ts";
 export type { Messages } from "./messages.ts";
@@ -28,6 +29,16 @@ export {
   UsageError,
 } from "./errors.ts";
 export { createIO } from "./io.ts";
+export { composeCompletion } from "./plugin.ts";
+export type {
+  ParsedInvocation,
+  Plugin,
+  PluginCliInfo,
+  PluginCommandInfo,
+  PluginContribution,
+  PluginSetup,
+  RuntimeHooks,
+} from "./plugin.ts";
 export type {
   Arg,
   ArgKind,

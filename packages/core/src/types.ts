@@ -8,6 +8,7 @@
  */
 
 import type { Messages } from "./messages.ts";
+import type { Plugin } from "./plugin.ts";
 
 /** Discriminant of every argument specification. */
 export type ArgKind = "string" | "number" | "boolean" | "positional" | "count" | "custom";
@@ -329,6 +330,14 @@ export interface CliConfig<G extends Args = Args> {
    * factory.
    */
   readonly commands?: CommandMap | ((cmd: CommandFactory<G>) => CommandMap);
+  /**
+   * Declarations applied before compilation.
+   *
+   * Each plugin can add commands and global options, override messages and
+   * footer lines, chain completion providers, contribute a manpage renderer
+   * and hook into the run lifecycle. Nothing is loaded dynamically.
+   */
+  readonly plugins?: readonly Plugin<G>[];
   readonly hooks?: Hooks<G>;
   /**
    * Run when no subcommand is named.

@@ -1,4 +1,5 @@
 import { command } from "@buicl/core";
+import type { Plugin } from "@buicl/core";
 import { captureIO } from "@buicl/testing";
 import { describe, expect, it } from "vitest";
 import { defineCli } from "../src/define.ts";
@@ -37,5 +38,23 @@ describe("built-in commands", () => {
     const capture = captureIO();
     expect(await custom.run(["completion"], { io: capture.io })).toBe(0);
     expect(capture.stdout()).toBe("mine\n");
+  });
+});
+
+describe("plugin settings", () => {
+  it("forwards them to the plugin setup", () => {
+    let seen: unknown;
+    const plugin: Plugin = {
+      name: "theme",
+      setup: ({ settings }) => {
+        seen = settings;
+      },
+    };
+
+    defineCli(
+      { name: "demo", plugins: [plugin] },
+      { pluginSettings: { theme: { color: "red" } } },
+    );
+    expect(seen).toEqual({ color: "red" });
   });
 });

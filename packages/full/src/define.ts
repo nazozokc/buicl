@@ -1,6 +1,6 @@
 import { SUPPORTED_SHELLS, renderCompletion } from "@buicl/completion";
 import { arg, command } from "@buicl/core";
-import type { Args, Cli, CliConfig, CommandMap, Shell } from "@buicl/core";
+import type { Args, Cli, CliConfig, CommandMap, DefineOptions, Shell } from "@buicl/core";
 import { createCli } from "@buicl/core/internal";
 import { renderManpage } from "@buicl/manpage";
 
@@ -41,9 +41,11 @@ const builtinCommands = (): CommandMap => ({
  * unless the declaration already defines them.
  *
  * @param config - The CLI declaration.
+ * @param options - Plugin settings and other definition-time options.
  */
 export const defineCli = <const G extends Args = Record<never, never>>(
   config: CliConfig<G>,
+  options: DefineOptions = {},
 ): FullCli => {
   const user = config.commands;
   const commands: CliConfig<G>["commands"] =
@@ -53,6 +55,6 @@ export const defineCli = <const G extends Args = Record<never, never>>(
 
   return createCli(
     { ...config, commands },
-    { completion: renderCompletion, manpage: renderManpage },
+    { completion: renderCompletion, manpage: renderManpage, ...options },
   ) as FullCli;
 };

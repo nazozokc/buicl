@@ -9,6 +9,10 @@ at [Semantic Versioning](https://semver.org/) from 1.0 on. Releases before
 
 ### Added
 
+- A plugin system for `defineCli`: a plugin can contribute commands, global
+  options, messages, footer lines, completion providers and a manpage renderer,
+  rewrite `argv` before parsing, inspect or replace the parse result, and hook
+  into the run lifecycle. Per-plugin settings are passed with `pluginSettings`.
 - Root Vitest project configuration that runs every workspace package and
   enforces coverage thresholds, plus a CI coverage job.
 - Smoke tests for `@buicl/mini` that check the core re-exports and run a CLI
