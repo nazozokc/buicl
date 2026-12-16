@@ -1,6 +1,6 @@
 {
   "name": "@buicl/mini",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Minimal, zero-dependency core of buicl: declare, parse, route and run a type-safe CLI",
   "type": "module",
   "license": "MIT",
