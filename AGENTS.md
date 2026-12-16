@@ -81,8 +81,9 @@ and `@buicl/mini` are published.
   old double declaration.
 - Stay zero-dependency. Do not add runtime dependencies or use `node:util`
   `parseArgs`; the parser is in-house.
-- No plugin system: hooks (`beforeRun`/`afterRun`/`onError`) are the extension
-  point.
+- Plugins extend declarations (`plugins` on `defineCli`); hooks
+  (`beforeRun`/`afterRun`/`onError`) remain the lifecycle extension point.
+  Nothing is loaded dynamically: keep the core free of filesystem access.
 
 ## Testing
 

@@ -1,8 +1,10 @@
 # Design principles
 
-## No plugin system
+## Plugins extend declarations, not the runtime
 
-Hooks are the only extension point. This is a deliberate trade-off to keep the dependency graph shallow: anything the `beforeRun` / `afterRun` / `onError` hooks can't cover is meant to be built on the application side.
+A plugin is a plain object listed in `CliConfig.plugins`; nothing is imported dynamically, so the core still never touches the filesystem. At definition time a plugin can add commands and global options, override messages and footer lines, chain completion providers and contribute a manpage renderer. At run time it can rewrite `argv` before parsing, inspect or replace the parse result, and hook into `beforeRun` / `afterRun` / `onError`.
+
+Hooks remain the extension point for applications that do not need a plugin: a plugin is a reusable bundle of the same pieces, applied in declaration order with the application's own hooks outermost.
 
 ## Only `createIO()` and `main()` touch `process`
 

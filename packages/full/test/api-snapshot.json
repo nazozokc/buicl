@@ -10,6 +10,7 @@
     "autocomplete",
     "checkbox",
     "command",
+    "composeCompletion",
     "confirm",
     "createIO",
     "createPainter",

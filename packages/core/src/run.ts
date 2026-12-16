@@ -10,8 +10,10 @@ import { exitCodeOf, UsageError } from "./errors.ts";
 import { renderHelp } from "./help.ts";
 import { createIO } from "./io.ts";
 import { resolvePath } from "./parse/intent.ts";
+import type { ParseResult } from "./parse/resolve.ts";
 import { parseArgv } from "./parse/resolve.ts";
 import { tokenize } from "./parse/tokenize.ts";
+import type { ParsedInvocation, ParseHooks } from "./plugin.ts";
 import { createPainter } from "./style.ts";
 import type { Args, ManpageOptions, RunContext, RunOptions, Shell, Values } from "./types.ts";
 import { sanitize } from "./util.ts";
@@ -25,7 +27,21 @@ import { sanitize } from "./util.ts";
 export interface RunExtensions {
   readonly completion?: (cli: CompiledCli, shell: Shell) => string;
   readonly manpage?: (cli: CompiledCli, options: ManpageOptions) => string;
+  /** Argument-level hooks composed from plugins, applied around parsing. */
+  readonly parseHooks?: ParseHooks;
 }
+
+/** The public view of a parse result, handed to `afterParse` hooks. */
+const toParsedInvocation = (parsed: ParseResult): ParsedInvocation => ({
+  path: parsed.path,
+  values: parsed.values,
+  positionals: parsed.positionals,
+  rest: parsed.rest,
+  passthrough: parsed.passthrough,
+  help: parsed.help,
+  version: parsed.version,
+  deprecations: parsed.deprecations,
+});
 
 /**
  * Run `argv` against a compiled CLI.
@@ -43,15 +59,43 @@ export const runCli = async (
 ): Promise<number> => {
   const io = createIO(options.io ?? {});
   const painter = createPainter(io.color);
+  const parseHooks = extensions.parseHooks;
 
   const printHelp = (path: readonly string[]): void => {
     io.stdout(`${renderHelp(cli, path, painter, io.columns)}\n`);
   };
 
+  /** The default error report, shared by pre-parse and parse/run failures. */
+  const report = async (error: unknown): Promise<number> => {
+    const handled = await cli.hooks.onError?.(error, io);
+    if (handled !== undefined) return handled;
+
+    const message = sanitize(error instanceof Error ? error.message : String(error));
+    io.stderr(`${painter.red("✗")} ${message}\n`);
+
+    if (error instanceof UsageError) {
+      io.stderr(
+        `${painter.dim(sanitize(error.hint ?? cli.messages.usageHint(cli.name)))}\n`,
+      );
+    }
+
+    return exitCodeOf(error);
+  };
+
+  let effectiveArgv: readonly string[];
+  try {
+    effectiveArgv =
+      parseHooks?.beforeParse === undefined ? argv : await parseHooks.beforeParse(argv, io);
+  } catch (error) {
+    // The completion protocol must never fail the shell, not even from a hook.
+    if (argv[0] === "__complete") return 0;
+    return report(error);
+  }
+
   // `__complete` is the protocol the generated shell scripts call back into.
   // Completion is best-effort: it must never print an error or fail the shell.
-  if (argv[0] === "__complete") {
-    const words = argv.slice(1);
+  if (effectiveArgv[0] === "__complete") {
+    const words = effectiveArgv.slice(1);
     const current = words[words.length - 1] ?? "";
     try {
       const path = resolvePath(cli, tokenize(words.slice(0, -1)));
@@ -68,9 +112,9 @@ export const runCli = async (
     // `help <command>` is a routing shortcut, not a command the tree owns.
     // Only the names before the first option form the path: a later bare word
     // is an option's value, not a command.
-    if (argv[0] === "help" && !cli.children.has("help")) {
+    if (effectiveArgv[0] === "help" && !cli.children.has("help")) {
       const target: string[] = [];
-      for (const token of argv.slice(1)) {
+      for (const token of effectiveArgv.slice(1)) {
         if (token === "--" || token.startsWith("-")) break;
         target.push(token);
       }
@@ -78,7 +122,24 @@ export const runCli = async (
       return 0;
     }
 
-    const parsed = parseArgv(cli, argv, io.env);
+    let parsed = parseArgv(cli, effectiveArgv, io.env);
+
+    if (parseHooks?.afterParse !== undefined) {
+      const replaced = await parseHooks.afterParse(toParsedInvocation(parsed), io);
+      // `node` and `helpPath` stay the parser's: a plugin may rewrite what the
+      // invocation carries, not which command it resolved to.
+      parsed = {
+        ...parsed,
+        path: replaced.path,
+        values: { ...replaced.values },
+        positionals: replaced.positionals,
+        rest: replaced.rest,
+        passthrough: replaced.passthrough,
+        help: replaced.help,
+        version: replaced.version,
+        deprecations: replaced.deprecations,
+      };
+    }
 
     if (parsed.help) {
       printHelp(parsed.helpPath ?? parsed.path);
@@ -136,18 +197,6 @@ export const runCli = async (
 
     return typeof result === "number" ? result : 0;
   } catch (error) {
-    const handled = await cli.hooks.onError?.(error, io);
-    if (handled !== undefined) return handled;
-
-    const message = sanitize(error instanceof Error ? error.message : String(error));
-    io.stderr(`${painter.red("✗")} ${message}\n`);
-
-    if (error instanceof UsageError) {
-      io.stderr(
-        `${painter.dim(sanitize(error.hint ?? cli.messages.usageHint(cli.name)))}\n`,
-      );
-    }
-
-    return exitCodeOf(error);
+    return report(error);
   }
 };
