@@ -17,6 +17,7 @@
     "date",
     "defaultMessages",
     "defineCli",
+    "definePlugin",
     "displayWidth",
     "editor",
     "jaMessages",

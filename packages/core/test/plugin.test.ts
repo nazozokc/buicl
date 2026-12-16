@@ -4,8 +4,9 @@ import { createCli, defineCli } from "../src/cli.ts";
 import { command } from "../src/command.ts";
 import { UsageError } from "../src/errors.ts";
 import type { Plugin, PluginCliInfo } from "../src/plugin.ts";
+import { definePlugin } from "../src/plugin.ts";
 import { captureIO } from "../src/testing.ts";
-import type { Cli } from "../src/types.ts";
+import type { Args, Cli, RunOutcome } from "../src/types.ts";
 
 const run = async (cli: Cli, argv: readonly string[]) => {
   const capture = captureIO();
@@ -602,5 +603,174 @@ describe("plugin completion", () => {
     const capture = captureIO();
     await cli.run(["__complete", "hello", ""], { io: capture.io });
     expect(capture.stdout()).toBe("base\nextra\n");
+  });
+});
+
+describe("plugin extensions", () => {
+  it("definePlugin returns the same object", () => {
+    const plugin: Plugin = { name: "p" };
+    expect(definePlugin(plugin)).toBe(plugin);
+  });
+
+  it("builds runtime hooks from typed settings in setup", async () => {
+    const plugin = definePlugin<Args, { prefix: string }>({
+      name: "prefix",
+      setup: ({ settings }) => ({
+        runtime: {
+          beforeParse: (argv) => [settings.prefix, ...argv],
+        },
+      }),
+    });
+
+    const cli = defineCli(
+      {
+        name: "demo",
+        plugins: [plugin],
+        commands: { hello: command({ run: (ctx) => ctx.io.stdout("hello\n") }) },
+      },
+      { pluginSettings: { prefix: { prefix: "hello" } } },
+    );
+
+    expect((await run(cli, [])).stdout).toBe("hello\n");
+  });
+
+  it("requires earlier plugins by name", () => {
+    expect(() =>
+      defineCli({ name: "demo", plugins: [{ name: "a", requires: ["b"] }] }),
+    ).toThrow("buicl: plugin 'a' requires 'b', which is not declared before it");
+
+    const cli = defineCli({
+      name: "demo",
+      plugins: [{ name: "b" }, { name: "a", requires: ["b"] }],
+    });
+    expect(cli.plugins).toEqual(["b", "a"]);
+  });
+
+  it("builds plugin commands from the final global table", async () => {
+    const cli = defineCli({
+      name: "demo",
+      plugins: [
+        {
+          name: "a",
+          setup: () => ({
+            globals: { first: arg.boolean() },
+            commands: (cmd) => ({
+              show: cmd({
+                run: ({ values, io }) => {
+                  const seen = values as Record<string, unknown>;
+                  io.stdout(`${String(seen.first)}/${String(seen.second)}\n`);
+                },
+              }),
+            }),
+          }),
+        },
+        { name: "b", setup: () => ({ globals: { second: arg.boolean() } }) },
+      ],
+    });
+
+    expect((await run(cli, ["show", "--first", "--second"])).stdout).toBe("true/true\n");
+  });
+
+  it("exposes the applied plugin names", () => {
+    expect(defineCli({ name: "demo" }).plugins).toEqual([]);
+    expect(
+      defineCli({ name: "demo", plugins: [{ name: "a" }, { name: "b" }] }).plugins,
+    ).toEqual(["a", "b"]);
+  });
+
+  it("shows command metadata to validators", () => {
+    let info: PluginCliInfo | undefined;
+    defineCli({
+      name: "demo",
+      examples: [["demo serve", "start serving"]],
+      defaultCommand: "serve",
+      plugins: [
+        {
+          name: "inspect",
+          setup: () => ({
+            validate: (cli) => {
+              info = cli;
+            },
+          }),
+        },
+      ],
+      commands: {
+        serve: command({
+          description: "serve it",
+          aliases: ["s"],
+          deprecated: "use up",
+          examples: [["demo serve --port 8080", "pick a port"]],
+          run: () => {},
+        }),
+        group: command({ commands: { sub: command({ run: () => {} }) } }),
+      },
+    });
+
+    expect(info?.defaultCommand).toBe("serve");
+    expect(info?.examples).toEqual([["demo serve", "start serving"]]);
+    const serve = info?.commands.find((entry) => entry.path[0] === "serve");
+    expect(serve?.aliases).toEqual(["s"]);
+    expect(serve?.hidden).toBe(false);
+    expect(serve?.deprecated).toBe("use up");
+    expect(serve?.hasRun).toBe(true);
+    expect(serve?.examples).toEqual([["demo serve --port 8080", "pick a port"]]);
+    expect(info?.commands.find((entry) => entry.path[0] === "group")?.hasRun).toBe(false);
+  });
+
+  it("names the plugin that failed in a command builder", () => {
+    expect(() =>
+      defineCli({
+        name: "demo",
+        plugins: [
+          {
+            name: "bad",
+            setup: () => ({
+              commands: () => {
+                throw new Error("nope");
+              },
+            }),
+          },
+        ],
+      }),
+    ).toThrow("buicl: plugin 'bad': nope");
+  });
+
+  it("hands the command outcome to afterRun", async () => {
+    const seen: RunOutcome[] = [];
+    const cli = defineCli({
+      name: "demo",
+      hooks: {
+        afterRun: (_ctx, outcome) => {
+          seen.push(outcome);
+        },
+      },
+      plugins: [
+        {
+          name: "p",
+          runtime: {
+            afterRun: (_ctx, outcome) => {
+              seen.push(outcome);
+            },
+          },
+        },
+      ],
+      commands: {
+        ok: command({ run: () => 3 }),
+        boom: command({
+          run: () => {
+            throw new Error("kaboom");
+          },
+        }),
+      },
+    });
+
+    expect((await run(cli, ["ok"])).code).toBe(3);
+    expect(seen).toEqual([{ result: 3 }, { result: 3 }]);
+
+    seen.length = 0;
+    expect((await run(cli, ["boom"])).code).toBe(1);
+    expect(seen).toHaveLength(2);
+    expect(seen[0]?.error).toBeInstanceOf(Error);
+    expect(seen[1]?.error).toBeInstanceOf(Error);
   });
 });

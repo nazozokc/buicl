@@ -36,6 +36,11 @@ const pluginCliInfo = (compiled: CompiledCli): PluginCliInfo => {
     commands.push({
       path,
       ...(node.description === undefined ? {} : { description: node.description }),
+      aliases: node.names.slice(1),
+      hidden: node.hidden,
+      ...(node.deprecated === undefined ? {} : { deprecated: node.deprecated }),
+      examples: node.examples,
+      hasRun: node.run !== undefined,
       args: node.args,
     });
     for (const child of node.childList) walk(child, [...path, child.key]);
@@ -49,6 +54,10 @@ const pluginCliInfo = (compiled: CompiledCli): PluginCliInfo => {
     globals: compiled.globalArgs,
     commands,
     footer: compiled.footer,
+    ...(compiled.defaultCommand === undefined
+      ? {}
+      : { defaultCommand: compiled.defaultCommand }),
+    examples: compiled.examples,
   };
 };
 
@@ -107,6 +116,7 @@ export const createCli = <const G extends Args = Args>(
     name: config.name,
     ...(config.version === undefined ? {} : { version: config.version }),
     ...(config.description === undefined ? {} : { description: config.description }),
+    plugins: state.plugins,
     run: (argv?: readonly string[], options = {}) =>
       runCli(compiled, argv ?? process.argv.slice(2), options, runExtensions),
     help: (path: readonly string[] = [], options = {}) =>

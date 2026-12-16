@@ -300,11 +300,29 @@ export type CommandFactory<G extends Args = Record<never, never>> = <
   declaration: CommandDeclaration<A, G & A>,
 ) => Command;
 
+/**
+ * What a finished command left behind, handed to `afterRun`.
+ *
+ * Exactly one field is set: `result` when the command returned, `error` when it
+ * threw. The command's own failure is still rethrown after the hooks run.
+ */
+export interface RunOutcome {
+  /** The command's return value, when it returned. */
+  readonly result?: unknown;
+  /** The value the command threw, when it threw. */
+  readonly error?: unknown;
+}
+
 /** Lifecycle hooks around a single invocation. */
 export interface Hooks<G extends Args = Args> {
   readonly beforeRun?: (ctx: RunContext<G>) => void | Promise<void>;
-  /** Runs after the command, including when the command throws. */
-  readonly afterRun?: (ctx: RunContext<G>) => void | Promise<void>;
+  /**
+   * Runs after the command, including when the command throws.
+   *
+   * `outcome` says how the command ended; hooks that only clean up can ignore
+   * it.
+   */
+  readonly afterRun?: (ctx: RunContext<G>, outcome: RunOutcome) => void | Promise<void>;
   /** Return an exit code to replace the default error report. */
   readonly onError?: (error: unknown, io: IO) => number | undefined | Promise<number | undefined>;
 }
@@ -371,6 +389,13 @@ export interface Cli {
   readonly name: string;
   readonly version?: string;
   readonly description?: string;
+  /**
+   * Names of the plugins applied to the declaration, in application order.
+   *
+   * Empty when none were declared. Useful for tests and for diagnostics that
+   * want to know which extensions shaped this CLI.
+   */
+  readonly plugins: readonly string[];
   /** Run one invocation and resolve to its exit code. Never calls `process.exit`. */
   run(argv?: readonly string[], options?: RunOptions): Promise<number>;
   /** Render help for a command path as a plain string. */
