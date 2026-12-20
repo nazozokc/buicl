@@ -13,6 +13,7 @@ export default defineConfig({
   outDir: "dist",
   format: ["esm"],
   platform: "node",
+  minify: true,
   dts: { tsc: { eager: true } },
   clean: true,
   deps: { alwaysBundle: [/^@buicl\//] },
