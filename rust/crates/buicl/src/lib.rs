@@ -20,6 +20,8 @@ pub mod describe;
 pub mod errors;
 pub mod help;
 pub mod io;
+#[cfg(feature = "manpage")]
+pub mod manpage;
 pub mod messages;
 pub mod parse;
 pub mod plugin;
@@ -43,6 +45,8 @@ pub use command::{
 pub use completion::{render_completion, SUPPORTED_SHELLS};
 pub use errors::{InvalidValueError, UnknownCommandError, UnknownOptionError, UsageError};
 pub use io::{create_io, Io, RealIo};
+#[cfg(feature = "manpage")]
+pub use manpage::{render_manpage, ManpageSectionError};
 pub use messages::{default_messages, ja_messages, Messages, PartialMessages};
 pub use plugin::{
     compose_completion, define_plugin, ParsedInvocation, Plugin, PluginCliInfo, PluginCommandInfo,

@@ -129,7 +129,7 @@ pub struct RunContext<'a> {
     pub completion: Option<Arc<dyn Fn(Shell) -> String + Send + Sync + 'a>>,
     /// Render this CLI's manpage. Present only when wired in (the `manpage`
     /// feature).
-    pub manpage: Option<Arc<dyn Fn(&ManpageOptions) -> String + Send + Sync + 'a>>,
+    pub manpage: Option<Arc<dyn Fn(&ManpageOptions) -> Result<String, String> + Send + Sync + 'a>>,
 }
 
 /// What a dynamic completion provider receives.

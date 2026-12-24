@@ -40,6 +40,7 @@ cases=(
   "completion bash"
   "completion"
   "completion tcsh"
+  "manpage"
 )
 
 failures=0

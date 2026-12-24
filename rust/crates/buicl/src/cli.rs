@@ -196,7 +196,8 @@ impl CliConfig {
 #[derive(Default)]
 pub struct CliExtensions {
     pub completion: Option<Arc<dyn Fn(&CompiledCli, Shell) -> String + Send + Sync>>,
-    pub manpage: Option<Arc<dyn Fn(&CompiledCli, &ManpageOptions) -> String + Send + Sync>>,
+    pub manpage:
+        Option<Arc<dyn Fn(&CompiledCli, &ManpageOptions) -> Result<String, String> + Send + Sync>>,
     /// Per-plugin settings, keyed by plugin name.
     pub plugin_settings: HashMap<String, Arc<dyn Any + Send + Sync>>,
 }
@@ -210,7 +211,8 @@ pub struct Cli {
     plugins: Vec<String>,
     compiled: CompiledCli,
     completion_renderer: Option<Arc<dyn Fn(&CompiledCli, Shell) -> String + Send + Sync>>,
-    manpage_renderer: Option<Arc<dyn Fn(&CompiledCli, &ManpageOptions) -> String + Send + Sync>>,
+    manpage_renderer:
+        Option<Arc<dyn Fn(&CompiledCli, &ManpageOptions) -> Result<String, String> + Send + Sync>>,
     parse_before: Vec<crate::plugin::BeforeParseFn>,
     parse_after: Vec<crate::plugin::AfterParseFn>,
 }
@@ -278,10 +280,11 @@ impl Cli {
     }
 
     /// Render one roff manpage covering the whole command tree, when wired in.
-    pub fn manpage(&self, options: &ManpageOptions) -> Option<String> {
-        self.manpage_renderer
-            .as_ref()
-            .map(|render| render(&self.compiled, options))
+    pub fn manpage(&self, options: &ManpageOptions) -> Result<Option<String>, String> {
+        match &self.manpage_renderer {
+            Some(render) => render(&self.compiled, options).map(Some),
+            None => Ok(None),
+        }
     }
 }
 
@@ -352,16 +355,34 @@ pub fn create_cli(config: CliConfig, extensions: CliExtensions) -> Result<Cli, D
         extensions.completion.clone();
 
     let manpage_renderer: Option<
-        Arc<dyn Fn(&CompiledCli, &ManpageOptions) -> String + Send + Sync>,
+        Arc<dyn Fn(&CompiledCli, &ManpageOptions) -> Result<String, String> + Send + Sync>,
     > = if let Some(plugin_manpage) = &state.manpage {
         let renderer = plugin_manpage.clone();
         Some(Arc::new(
             move |compiled: &CompiledCli, options: &ManpageOptions| {
-                renderer(&plugin_cli_info(compiled), options)
+                Ok(renderer(&plugin_cli_info(compiled), options))
             },
         ))
-    } else {
+    } else if extensions.manpage.is_some() {
         extensions.manpage.clone()
+    } else {
+        #[cfg(feature = "manpage")]
+        {
+            Some(
+                Arc::new(|compiled: &CompiledCli, options: &ManpageOptions| {
+                    crate::manpage::render_manpage(compiled, options).map_err(|e| e.to_string())
+                })
+                    as Arc<
+                        dyn Fn(&CompiledCli, &ManpageOptions) -> Result<String, String>
+                            + Send
+                            + Sync,
+                    >,
+            )
+        }
+        #[cfg(not(feature = "manpage"))]
+        {
+            None
+        }
     };
 
     Ok(Cli {
@@ -418,8 +439,13 @@ fn builtin_commands() -> Vec<(String, Command)> {
                 let Some(render) = &ctx.manpage else {
                     return Ok(1);
                 };
-                ctx.io.stdout(&render(&ManpageOptions::default()));
-                Ok(0)
+                match render(&ManpageOptions::default()) {
+                    Ok(text) => {
+                        ctx.io.stdout(&text);
+                        Ok(0)
+                    }
+                    Err(message) => Err(Box::new(crate::errors::UsageError::new(message))),
+                }
             }),
     ));
     commands
@@ -456,7 +482,9 @@ fn run_cli(
     parse_before: &[crate::plugin::BeforeParseFn],
     parse_after: &[crate::plugin::AfterParseFn],
     completion_renderer: Option<&Arc<dyn Fn(&CompiledCli, Shell) -> String + Send + Sync>>,
-    manpage_renderer: Option<&Arc<dyn Fn(&CompiledCli, &ManpageOptions) -> String + Send + Sync>>,
+    manpage_renderer: Option<
+        &Arc<dyn Fn(&CompiledCli, &ManpageOptions) -> Result<String, String> + Send + Sync>,
+    >,
 ) -> i32 {
     let painter = create_painter(io.color());
     let root = &compiled.root;
@@ -645,12 +673,12 @@ fn run_cli(
             Arc::new(move |shell: Shell| renderer(compiled_ref, shell))
                 as Arc<dyn Fn(Shell) -> String + Send + Sync>
         });
-    let manpage_ctx: Option<Arc<dyn Fn(&ManpageOptions) -> String + Send + Sync>> =
+    let manpage_ctx: Option<Arc<dyn Fn(&ManpageOptions) -> Result<String, String> + Send + Sync>> =
         manpage_renderer.map(|renderer| {
             let renderer = renderer.clone();
             let compiled_ref: &CompiledCli = compiled;
             Arc::new(move |options: &ManpageOptions| renderer(compiled_ref, options))
-                as Arc<dyn Fn(&ManpageOptions) -> String + Send + Sync>
+                as Arc<dyn Fn(&ManpageOptions) -> Result<String, String> + Send + Sync>
         });
 
     let context = RunContext {
