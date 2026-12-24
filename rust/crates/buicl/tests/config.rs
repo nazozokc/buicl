@@ -41,6 +41,7 @@ fn app_name_validation() {
 }
 
 #[test]
+#[cfg(unix)]
 fn xdg_paths() {
     let home = "/home/tester";
     // XDG_CONFIG_HOME wins when absolute.
