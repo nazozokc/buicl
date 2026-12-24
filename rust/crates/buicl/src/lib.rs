@@ -16,6 +16,8 @@ pub mod command;
 pub mod compile;
 #[cfg(feature = "completion")]
 pub mod completion;
+#[cfg(feature = "config")]
+pub mod config;
 pub mod describe;
 pub mod errors;
 pub mod help;
@@ -45,6 +47,13 @@ pub use command::{
 };
 #[cfg(feature = "completion")]
 pub use completion::{render_completion, SUPPORTED_SHELLS};
+#[cfg(feature = "config")]
+pub use config::{
+    apply_env_overrides, assert_app_name, config_exists, config_path, config_paths, config_roots,
+    find_up, is_plain_object, load_config, merge_defaults, parse_json, resolve_config_path,
+    save_config, stringify_json, strip_proto_keys, ConfigError, ConfigLocation, ConfigPathOptions,
+    ConfigSource, JsonConfig, JsonValue, LoadConfigOptions, Pretty, SaveConfigOptions,
+};
 pub use errors::{InvalidValueError, UnknownCommandError, UnknownOptionError, UsageError};
 pub use io::{create_io, Io, RealIo};
 #[cfg(feature = "manpage")]
