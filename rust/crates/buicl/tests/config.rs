@@ -4,10 +4,12 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use buicl::config::{
-    apply_env_overrides, assert_app_name, config_path, config_paths, find_up, load_config,
-    merge_defaults, parse_json, save_config, stringify_json, strip_proto_keys, JsonValue,
-    LoadConfigOptions, Pretty, SaveConfigOptions,
+    apply_env_overrides, assert_app_name, find_up, load_config, merge_defaults, parse_json,
+    save_config, stringify_json, strip_proto_keys, JsonValue, LoadConfigOptions, Pretty,
+    SaveConfigOptions,
 };
+#[cfg(unix)]
+use buicl::config::{config_path, config_paths};
 
 fn tempdir(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("buicl-config-test-{}-{tag}", std::process::id()));
