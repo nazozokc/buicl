@@ -114,7 +114,7 @@ fn columns_from_env(env: &HashMap<String, String>) -> Option<u16> {
 }
 
 #[cfg(unix)]
-fn terminal_columns() -> Option<u16> {
+pub(crate) fn terminal_columns() -> Option<u16> {
     #[repr(C)]
     struct Winsize {
         ws_row: u16,
@@ -144,7 +144,7 @@ fn terminal_columns() -> Option<u16> {
 }
 
 #[cfg(not(unix))]
-fn terminal_columns() -> Option<u16> {
+pub(crate) fn terminal_columns() -> Option<u16> {
     None
 }
 

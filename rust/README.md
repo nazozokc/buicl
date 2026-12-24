@@ -10,9 +10,11 @@ declaration drives parsing, validation, help and exit codes.
   help rendering, messages (English/Japanese), plugins and hooks, the
   `__complete` protocol, width/style helpers and test capture IO.
   `cargo test --no-default-features` is the `@buicl/mini` equivalent.
-- **Phase 2 (full) — planned.** Completion scripts, manpage, render,
-  config (hand-written JSON, zero dependencies) and prompt. The Cargo
-  features for them already exist so the surface can grow behind them.
+- **Phase 2 (full) — in progress.** Completion scripts, manpage, render,
+  config (hand-written JSON, zero dependencies), and prompts are implemented
+  behind default features. `PromptSession` owns stream buffering; borrowed
+  streams support deterministic non-interactive testing, while the process
+  session supports Unix raw-mode key prompts.
 
 ## Differences from the TypeScript API
 

@@ -27,6 +27,8 @@ pub mod manpage;
 pub mod messages;
 pub mod parse;
 pub mod plugin;
+#[cfg(feature = "prompt")]
+pub mod prompt;
 #[cfg(feature = "render")]
 pub mod render;
 pub mod style;
@@ -62,6 +64,13 @@ pub use messages::{default_messages, ja_messages, Messages, PartialMessages};
 pub use plugin::{
     compose_completion, define_plugin, ParsedInvocation, Plugin, PluginCliInfo, PluginCommandInfo,
     PluginContribution, PluginSetup, RuntimeHooks,
+};
+#[cfg(feature = "prompt")]
+pub use prompt::{
+    apply_edit, parse_keys, render_edit, start_edit, AutocompleteOptions, CheckboxOptions,
+    ConfirmOptions, ControlKey, DateOptions, DateValue, EditorOptions, FilterListConfig, Key,
+    MatchKind, MultilineOptions, NumberOptions, PasswordOptions, PromptCancelledError, PromptError,
+    PromptResult, PromptSession, SearchOptions, SelectOptions, TextOptions,
 };
 #[cfg(feature = "render")]
 pub use render::{
