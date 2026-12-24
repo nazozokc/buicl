@@ -1,10 +1,13 @@
 //! Parity demo CLI (Rust side). Mirrors `rust/parity/ts/main.ts` declaration
 //! for declaration so `rust/scripts/parity.sh` can diff outputs.
 
+#[cfg(all(feature = "completion", feature = "manpage", feature = "render"))]
 use std::process::ExitCode;
 
+#[cfg(all(feature = "completion", feature = "manpage", feature = "render"))]
 use buicl::{arg, define_cli, CliConfig, Command};
 
+#[cfg(all(feature = "completion", feature = "manpage", feature = "render"))]
 fn main() -> ExitCode {
     let cli = define_cli(
         CliConfig::new("demo")
@@ -75,6 +78,53 @@ fn main() -> ExitCode {
                     }),
             )
             .command(
+                "render-demo",
+                Command::new().hidden(true).run(|ctx| {
+                    use buicl::render::{Align, Direction, LoggerOptions, TableOptions};
+                    ctx.io.stdout(&format!(
+                        "{}\n",
+                        buicl::render::table(
+                            &TableOptions::new(vec![
+                                vec!["a".into(), "1".into()],
+                                vec!["bb".into(), "22".into()],
+                            ])
+                            .head(vec!["Name".into(), "Val".into()])
+                            .align(vec![Align::Left, Align::Right]),
+                        )
+                    ));
+                    ctx.io.stdout(&format!(
+                        "{}\n",
+                        buicl::render::columns(
+                            &["a", "bb", "ccc"],
+                            &buicl::render::ColumnsOptions::new().width(10),
+                        )
+                    ));
+                    ctx.io.stdout(&format!(
+                        "{}\n",
+                        buicl::render::columns(
+                            &["a", "bb", "ccc", "dd"],
+                            &buicl::render::ColumnsOptions::new()
+                                .width(10)
+                                .direction(Direction::Column),
+                        )
+                    ));
+                    let log = buicl::render::logger(ctx.io, LoggerOptions::new().scope("mod"));
+                    log.info("hello");
+                    log.warn("careful");
+                    log.child("sub").error("bad");
+                    let cap = std::sync::Arc::new(buicl::testing::CaptureIo::new());
+                    let spin = buicl::render::spinner(
+                        cap.clone() as std::sync::Arc<dyn buicl::Io>,
+                        Default::default(),
+                    );
+                    spin.start("working");
+                    spin.stop(Some("done"));
+                    spin.succeed(Some("ok"));
+                    ctx.io.stdout(&cap.stdout_text());
+                    Ok(0)
+                }),
+            )
+            .command(
                 "tag",
                 Command::new()
                     .description("Manage tags")
@@ -113,3 +163,6 @@ fn main() -> ExitCode {
     eprint!("{}", io.stderr_text());
     ExitCode::from(code.clamp(0, 255) as u8)
 }
+
+#[cfg(not(all(feature = "completion", feature = "manpage", feature = "render")))]
+fn main() {}

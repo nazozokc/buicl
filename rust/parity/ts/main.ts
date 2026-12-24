@@ -4,6 +4,7 @@
 // implementations. Declaration order matters: help columns follow it.
 
 import { arg, command, defineCli } from "../../../packages/full/src/index.ts";
+import { columns, logger, spinner, table } from "../../../packages/render/src/index.ts";
 
 const cli = defineCli({
   name: "demo",
@@ -33,6 +34,31 @@ const cli = defineCli({
       async run(ctx) {
         const shell = ctx.values.shell as "bash" | "zsh" | "fish" | "powershell";
         ctx.io.stdout(ctx.completion?.(shell) ?? "<none>\n");
+      },
+    }),
+    "render-demo": command({
+      hidden: true,
+      async run(ctx) {
+        ctx.io.stdout(
+          table({
+            head: ["Name", "Val"],
+            rows: [
+              ["a", "1"],
+              ["bb", "22"],
+            ],
+            align: ["left", "right"],
+          }) + "\n",
+        );
+        ctx.io.stdout(columns(["a", "bb", "ccc"], { width: 10 }) + "\n");
+        ctx.io.stdout(columns(["a", "bb", "ccc", "dd"], { width: 10, direction: "column" }) + "\n");
+        const log = logger(ctx.io, { scope: "mod" });
+        log.info("hello");
+        log.warn("careful");
+        log.child("sub").error("bad");
+        const spin = spinner(ctx.io);
+        spin.start("working");
+        spin.stop("done");
+        spin.succeed("ok");
       },
     }),
     tag: command({

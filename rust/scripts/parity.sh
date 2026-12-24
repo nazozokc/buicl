@@ -41,6 +41,7 @@ cases=(
   "completion"
   "completion tcsh"
   "manpage"
+  "render-demo"
 )
 
 failures=0

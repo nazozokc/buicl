@@ -25,6 +25,8 @@ pub mod manpage;
 pub mod messages;
 pub mod parse;
 pub mod plugin;
+#[cfg(feature = "render")]
+pub mod render;
 pub mod style;
 pub mod suggest;
 pub mod testing;
@@ -51,6 +53,11 @@ pub use messages::{default_messages, ja_messages, Messages, PartialMessages};
 pub use plugin::{
     compose_completion, define_plugin, ParsedInvocation, Plugin, PluginCliInfo, PluginCommandInfo,
     PluginContribution, PluginSetup, RuntimeHooks,
+};
+#[cfg(feature = "render")]
+pub use render::{
+    columns, logger, spinner, table, Align, ColumnsOptions, Direction, LogLevel, Logger,
+    LoggerOptions, MaxWidth, Spinner, SpinnerOptions, TableOptions,
 };
 pub use style::{create_painter, detect_color, Painter};
 pub use testing::CaptureIo;

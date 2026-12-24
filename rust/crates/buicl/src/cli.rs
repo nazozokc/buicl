@@ -404,6 +404,7 @@ pub fn create_cli(config: CliConfig, extensions: CliExtensions) -> Result<Cli, D
 /// replaced by declaring one with the same name. Mirrors the TS full
 /// build's `builtinCommands`, gated on the same features.
 fn builtin_commands() -> Vec<(String, Command)> {
+    #[allow(unused_mut)]
     let mut commands = Vec::new();
     #[cfg(feature = "completion")]
     commands.push((
