@@ -44,6 +44,37 @@ fn main() -> ExitCode {
                     }),
             )
             .command(
+                "gen-shell",
+                Command::new()
+                    .hidden(true)
+                    .arg("shell", arg::positional())
+                    .run(|ctx| {
+                        let name = ctx.values.get_str("shell").unwrap_or_default();
+                        let shell = match name {
+                            "bash" => Some(buicl::Shell::Bash),
+                            "zsh" => Some(buicl::Shell::Zsh),
+                            "fish" => Some(buicl::Shell::Fish),
+                            "powershell" => Some(buicl::Shell::Powershell),
+                            _ => None,
+                        };
+                        let Some(shell) = shell else {
+                            return Err(Box::new(buicl::UsageError::new(format!(
+                                "unsupported shell '{name}' (expected bash, zsh, fish, powershell)"
+                            ))));
+                        };
+                        match &ctx.completion {
+                            Some(render) => {
+                                ctx.io.stdout(&render(shell));
+                                Ok(0)
+                            }
+                            None => {
+                                ctx.io.stdout("<none>\n");
+                                Ok(0)
+                            }
+                        }
+                    }),
+            )
+            .command(
                 "tag",
                 Command::new()
                     .description("Manage tags")

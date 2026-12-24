@@ -3,7 +3,7 @@
 // `rust/scripts/parity.sh` can diff run/help/error output between the two
 // implementations. Declaration order matters: help columns follow it.
 
-import { arg, command, defineCli } from "../../../packages/core/src/index.ts";
+import { arg, command, defineCli } from "../../../packages/full/src/index.ts";
 
 const cli = defineCli({
   name: "demo",
@@ -25,6 +25,14 @@ const cli = defineCli({
         ctx.io.stdout(
           `port=${ctx.values.port} mode=${ctx.values.mode} verbose=${ctx.values.verbose} files=${(ctx.values.file as string[]).join(",")}\n`,
         );
+      },
+    }),
+    "gen-shell": command({
+      hidden: true,
+      args: { shell: arg.positional() },
+      async run(ctx) {
+        const shell = ctx.values.shell as "bash" | "zsh" | "fish" | "powershell";
+        ctx.io.stdout(ctx.completion?.(shell) ?? "<none>\n");
       },
     }),
     tag: command({

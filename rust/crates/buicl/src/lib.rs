@@ -1,19 +1,21 @@
 //! buicl core — a zero-dependency, type-safe CLI toolkit.
 //!
-//! The public API is built from `Arc<dyn Fn(...)>` hook and renderer types
-//! throughout, so `clippy::type_complexity` is allowed crate-wide: the
-//! long signatures are the API surface, spelled out at each field.
-#![allow(clippy::type_complexity)]
-//!
 //! Declare a command tree once; parsing, validation, help and exit codes all
 //! come from that declaration. This crate with no features enabled is the
 //! whole of `@buicl/mini`; the default features add prompts, configuration,
 //! completion and manpages on top (`@buicl/full` equivalent).
+//!
+//! The public API is built from `Arc<dyn Fn(...)>` hook and renderer types
+//! throughout, so `clippy::type_complexity` is allowed crate-wide: the
+//! long signatures are the API surface, spelled out at each field.
+#![allow(clippy::type_complexity)]
 
 pub mod arg;
 pub mod cli;
 pub mod command;
 pub mod compile;
+#[cfg(feature = "completion")]
+pub mod completion;
 pub mod describe;
 pub mod errors;
 pub mod help;
@@ -37,6 +39,8 @@ pub use command::{
     AfterRunFn, CliInfo, Command, CompletionContext, CompletionFn, CompletionProvider, HookFn,
     Hooks, ManpageOptions, OnErrorFn, RunContext, RunFn, RunOutcome, Shell,
 };
+#[cfg(feature = "completion")]
+pub use completion::{render_completion, SUPPORTED_SHELLS};
 pub use errors::{InvalidValueError, UnknownCommandError, UnknownOptionError, UsageError};
 pub use io::{create_io, Io, RealIo};
 pub use messages::{default_messages, ja_messages, Messages, PartialMessages};

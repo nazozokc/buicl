@@ -295,14 +295,23 @@ pub fn create_cli(config: CliConfig, extensions: CliExtensions) -> Result<Cli, D
     let state: PluginState =
         apply_plugins(&config, &extensions.plugin_settings).map_err(DefineError::new)?;
 
-    // Plugin commands are defaults: a command the declaration names wins.
+    // Plugin commands are defaults. The feature builtin commands and the
+    // declaration's own commands are merged over them in that order, so a
+    // user-declared `completion`/`manpage` (or any plugin command) can be
+    // replaced by naming it in the declaration.
     let mut commands: Vec<(String, Command)> = state.commands.clone();
-    for (name, command) in &config.commands {
+    let upsert = |commands: &mut Vec<(String, Command)>, name: &str, command: &Command| {
         if let Some(existing) = commands.iter_mut().find(|(k, _)| k == name) {
             existing.1 = command.clone();
         } else {
-            commands.push((name.clone(), command.clone()));
+            commands.push((name.to_string(), command.clone()));
         }
+    };
+    for (name, command) in builtin_commands() {
+        upsert(&mut commands, &name, &command);
+    }
+    for (name, command) in &config.commands {
+        upsert(&mut commands, name, command);
     }
 
     let messages: Messages = Messages::english().merged(&state.messages);
@@ -330,6 +339,18 @@ pub fn create_cli(config: CliConfig, extensions: CliExtensions) -> Result<Cli, D
         }
     }
 
+    #[cfg(feature = "completion")]
+    let completion_renderer: Option<Arc<dyn Fn(&CompiledCli, Shell) -> String + Send + Sync>> =
+        extensions.completion.clone().or_else(|| {
+            Some(Arc::new(|compiled: &CompiledCli, shell: Shell| {
+                crate::completion::render_completion(compiled, shell)
+            })
+                as Arc<dyn Fn(&CompiledCli, Shell) -> String + Send + Sync>)
+        });
+    #[cfg(not(feature = "completion"))]
+    let completion_renderer: Option<Arc<dyn Fn(&CompiledCli, Shell) -> String + Send + Sync>> =
+        extensions.completion.clone();
+
     let manpage_renderer: Option<
         Arc<dyn Fn(&CompiledCli, &ManpageOptions) -> String + Send + Sync>,
     > = if let Some(plugin_manpage) = &state.manpage {
@@ -349,11 +370,59 @@ pub fn create_cli(config: CliConfig, extensions: CliExtensions) -> Result<Cli, D
         description: config.description.clone(),
         plugins: state.plugins.clone(),
         compiled,
-        completion_renderer: extensions.completion.clone(),
+        completion_renderer,
         manpage_renderer,
         parse_before: state.parse_hooks.before.clone(),
         parse_after: state.parse_hooks.after.clone(),
     })
+}
+
+/// Hidden commands that expose the renderers at runtime.
+///
+/// They are ordinary commands, so they appear in completion and can be
+/// replaced by declaring one with the same name. Mirrors the TS full
+/// build's `builtinCommands`, gated on the same features.
+fn builtin_commands() -> Vec<(String, Command)> {
+    let mut commands = Vec::new();
+    #[cfg(feature = "completion")]
+    commands.push((
+        "completion".to_string(),
+        Command::new()
+            .hidden(true)
+            .description("print a shell completion script")
+            .arg(
+                "shell",
+                crate::arg::positional().choices(&["bash", "zsh", "fish", "powershell"]),
+            )
+            .run(|ctx| {
+                let Some(render) = &ctx.completion else {
+                    return Ok(1);
+                };
+                let shell = match ctx.values.get_str("shell").unwrap_or_default() {
+                    "bash" => Shell::Bash,
+                    "zsh" => Shell::Zsh,
+                    "fish" => Shell::Fish,
+                    _ => Shell::Powershell,
+                };
+                ctx.io.stdout(&render(shell));
+                Ok(0)
+            }),
+    ));
+    #[cfg(feature = "manpage")]
+    commands.push((
+        "manpage".to_string(),
+        Command::new()
+            .hidden(true)
+            .description("print the manpage")
+            .run(|ctx| {
+                let Some(render) = &ctx.manpage else {
+                    return Ok(1);
+                };
+                ctx.io.stdout(&render(&ManpageOptions::default()));
+                Ok(0)
+            }),
+    ));
+    commands
 }
 
 /// Validate a declaration and turn it into a runnable CLI.

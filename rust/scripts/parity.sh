@@ -32,6 +32,14 @@ cases=(
   "serve --unknown=3"
   "--no-color serve"
   "serve -- --literal"
+  "gen-shell bash"
+  "gen-shell zsh"
+  "gen-shell fish"
+  "gen-shell powershell"
+  "gen-shell tcsh"
+  "completion bash"
+  "completion"
+  "completion tcsh"
 )
 
 failures=0
