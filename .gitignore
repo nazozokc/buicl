@@ -165,6 +165,9 @@ packages/full/LICENSE
 packages/mini/README.md
 packages/mini/LICENSE
 
+# Rust build output (the lockfile in rust/ is committed)
+rust/target/
+
 # Generated into packages by scripts/agent-docs.mjs
 packages/full/AGENTS.md
 packages/full/llms.txt

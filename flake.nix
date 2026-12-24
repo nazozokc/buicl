@@ -44,6 +44,11 @@
               pkgs.pnpm
               pkgs.just
               pkgs.hk
+              # Rust port (rust/): toolchain for cargo/clippy/rustfmt.
+              pkgs.cargo
+              pkgs.rustc
+              pkgs.clippy
+              pkgs.rustfmt
               # The completion tests spawn bash and exercise compgen/complete,
               # which the minimal `bash` build lacks.
               pkgs.bashInteractive

@@ -88,4 +88,15 @@ release *args:
 
 # Remove build outputs and caches.
 clean:
-    rm -rf packages/*/dist docs/.vitepress/dist docs/.vitepress/cache
+    rm -rf packages/*/dist docs/.vitepress/dist docs/.vitepress/cache rust/target
+
+# Rust: format check, clippy, tests (both feature sets).
+rs-check:
+    cargo fmt --manifest-path rust/Cargo.toml --all --check
+    cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
+    cargo test --manifest-path rust/Cargo.toml --workspace
+    cargo test --manifest-path rust/Cargo.toml --workspace --no-default-features
+
+# Rust: diff the Rust demo CLI against the TypeScript one.
+rs-parity:
+    bash rust/scripts/parity.sh

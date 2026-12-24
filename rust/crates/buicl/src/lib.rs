@@ -1,0 +1,49 @@
+//! buicl core — a zero-dependency, type-safe CLI toolkit.
+//!
+//! The public API is built from `Arc<dyn Fn(...)>` hook and renderer types
+//! throughout, so `clippy::type_complexity` is allowed crate-wide: the
+//! long signatures are the API surface, spelled out at each field.
+#![allow(clippy::type_complexity)]
+//!
+//! Declare a command tree once; parsing, validation, help and exit codes all
+//! come from that declaration. This crate with no features enabled is the
+//! whole of `@buicl/mini`; the default features add prompts, configuration,
+//! completion and manpages on top (`@buicl/full` equivalent).
+
+pub mod arg;
+pub mod cli;
+pub mod command;
+pub mod compile;
+pub mod describe;
+pub mod errors;
+pub mod help;
+pub mod io;
+pub mod messages;
+pub mod parse;
+pub mod plugin;
+pub mod style;
+pub mod suggest;
+pub mod testing;
+pub mod util;
+pub mod validate;
+pub mod width;
+
+pub use arg::{
+    boolean, count, custom, number, one_of, positional, string, ArgKind, ArgSpec, Deprecated,
+    Value, Values,
+};
+pub use cli::{create_cli, define_cli, main, Cli, CliConfig, DefineError};
+pub use command::{
+    AfterRunFn, CliInfo, Command, CompletionContext, CompletionFn, CompletionProvider, HookFn,
+    Hooks, ManpageOptions, OnErrorFn, RunContext, RunFn, RunOutcome, Shell,
+};
+pub use errors::{InvalidValueError, UnknownCommandError, UnknownOptionError, UsageError};
+pub use io::{create_io, Io, RealIo};
+pub use messages::{default_messages, ja_messages, Messages, PartialMessages};
+pub use plugin::{
+    compose_completion, define_plugin, ParsedInvocation, Plugin, PluginCliInfo, PluginCommandInfo,
+    PluginContribution, PluginSetup, RuntimeHooks,
+};
+pub use style::{create_painter, detect_color, Painter};
+pub use testing::CaptureIo;
+pub use width::{display_width, pad_end, strip_ansi, wrap_text};
