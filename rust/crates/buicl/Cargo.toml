@@ -1,0 +1,26 @@
+[package]
+name = "buicl"
+version = "0.1.0"
+description = "Zero-dependency, type-safe CLI toolkit: parse, route, validate and render help from one declaration"
+keywords = ["cli", "command-line", "arguments", "parser", "zero-dependency"]
+categories = ["command-line-interface"]
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+
+# Zero runtime dependencies, by design. The feature flags mirror the
+# TypeScript packages: with no features enabled buicl is the core parser
+# (@buicl/mini equivalent); the default set adds the full surface
+# (@buicl/full equivalent).
+[features]
+default = ["completion", "config", "manpage", "prompt", "render"]
+completion = []
+config = []
+manpage = []
+prompt = []
+render = []
+testing = []
+
+[dependencies]

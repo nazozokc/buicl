@@ -1,0 +1,13 @@
+[workspace]
+resolver = "2"
+members = ["crates/buicl"]
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.74"
+license = "MIT"
+homepage = "https://github.com/nazozokc/buicl"
+repository = "https://github.com/nazozokc/buicl"
+
+[profile.release]
+lto = "thin"

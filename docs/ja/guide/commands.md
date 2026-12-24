@@ -24,7 +24,7 @@ interface CliConfig<G extends Args = Args> {
 }
 ```
 
-`commands` が関数のとき、引数は `globals` を束縛した `command` です。これを通して宣言したコマンドは `run` の `values` にグローバルオプションが現れます。[共通オプション](/ja/guide/globals) を参照。
+`commands` が関数のとき、`globals` が束縛された `command` が引数として渡されます。これを通して宣言したコマンドは `run` の `values` にグローバルオプションが現れます。[共通オプション](/ja/guide/globals) を参照。
 
 返り値の `Cli` は次のメソッドを持ちます。
 

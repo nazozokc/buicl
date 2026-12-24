@@ -9,6 +9,16 @@ at [Semantic Versioning](https://semver.org/) from 1.0 on. Releases before
 
 ### Added
 
+- A Rust port of the core toolkit under `rust/` (crate `buicl`, not yet
+  published): the same declaration builder, definition-time validation,
+  parse pipeline, help rendering, English/Japanese message catalogs, plugins
+  and hooks, with zero runtime dependencies. Phase 1 covers the
+  `@buicl/mini`-equivalent core (also the default-features-off build);
+  completion, manpage, config, prompt and render land in later phases.
+  Differences from the TS API: the run/hooks surface is synchronous,
+  arguments carry a pattern predicate instead of a `RegExp`, and values are
+  read through typed getters. `rust/scripts/parity.sh` diffs a demo CLI's
+  output between the two implementations.
 - A plugin system for `defineCli`: a plugin can contribute commands, global
   options, messages, footer lines, completion providers and a manpage renderer,
   rewrite `argv` before parsing, inspect or replace the parse result, and hook
