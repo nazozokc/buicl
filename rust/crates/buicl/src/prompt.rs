@@ -594,6 +594,7 @@ fn poll_stdin(_timeout_ms: i32) -> bool {
 // --------------------------------------------------------------- raw mode
 
 struct RawGuard {
+    #[cfg(unix)]
     saved: [u8; 256],
 }
 
