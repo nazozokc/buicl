@@ -105,17 +105,27 @@ export const parseArgv = (
     };
   }
 
+  // The walk already decoded short bundles against the real schema, so an
+  // occurrence here is unambiguous even when coercion of another value fails.
+  const walkedAsks = (name: "help" | "version"): boolean =>
+    walked.occurrences.some(
+      (occurrence) => occurrence.key === name && occurrence.value === true,
+    );
+  const walkedHelp = walkedAsks("help");
+  const walkedVersion = walkedAsks("version");
+
   let values: Record<string, unknown>;
   try {
     values = resolveOccurrences(walked.occurrences, walked.node.messages);
   } catch (error) {
-    if (!wantsHelp && !wantsVersion) throw error;
+    if (!wantsHelp && !wantsVersion && !walkedHelp && !walkedVersion) throw error;
     values = {};
   }
 
   // `--help` and `--version` must win over a missing argument.
-  const help = values.help === true || walked.helpPath !== undefined || wantsHelp;
-  const version = values.version === true || wantsVersion;
+  const help =
+    values.help === true || walked.helpPath !== undefined || wantsHelp || walkedHelp;
+  const version = values.version === true || wantsVersion || walkedVersion;
 
   const bound = bindArguments(walked.node, values, walked.positionals, {
     skipValidation: help || version,

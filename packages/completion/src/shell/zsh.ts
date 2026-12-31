@@ -1,7 +1,7 @@
 /** Zsh completion: `_describe` entries so commands and options keep descriptions. */
 
 import type { CompletionOption, CompletionTree } from "../model.ts";
-import { caseLabel, functionName } from "./common.ts";
+import { caseLabel, functionName, valueOptionsByPath } from "./common.ts";
 
 /** Single-quote text for zsh, escaping embedded quotes the `'\''` way. */
 const zshQuote = (text: string): string => `'${text.replace(/'/g, "'\\''")}'`;
@@ -27,6 +27,26 @@ const choiceCases = (
       }),
   );
 
+/** Render the per-path case that marks a value-taking option word. */
+const zshValueCases = (tree: CompletionTree): string[] => {
+  const sets = valueOptionsByPath(tree);
+  if (sets.length === 0) return [];
+
+  const lines: string[] = ['      case "$path" in'];
+  for (const set of sets) {
+    lines.push(`        "${set.path.join(" ")}")`);
+    lines.push('          case "$word" in');
+    const exact = set.exact.map((token) => `"${token}"`).join("|");
+    lines.push(`            ${exact}) skip=1 ;;`);
+    if (set.shortChars !== "") {
+      lines.push(`            -[a-zA-Z0-9]*[${set.shortChars}]) skip=1 ;;`);
+    }
+    lines.push("          esac ;;");
+  }
+  lines.push("      esac");
+  return lines;
+};
+
 /** Render a zsh completion script. */
 export const renderZsh = (name: string, tree: CompletionTree): string => {
   const fn = functionName(name);
@@ -36,10 +56,13 @@ export const renderZsh = (name: string, tree: CompletionTree): string => {
     "",
     `${fn}() {`,
     `  local -a commands options${tree.hasDynamic ? " dynamic" : ""}`,
-    '  local path="" word prev',
+    '  local path="" word prev skip=0',
     '  prev="${words[CURRENT-1]}"',
     "  if (( CURRENT > 2 )); then",
     '    for word in "${words[2,CURRENT-1]}"; do',
+    "      if (( skip )); then skip=0; continue; fi",
+    ...zshValueCases(tree),
+    "      if (( skip )); then continue; fi",
     '      case "$path:$word" in',
   ];
 

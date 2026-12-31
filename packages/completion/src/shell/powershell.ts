@@ -1,6 +1,7 @@
 /** PowerShell completion: a path walk plus candidate lists, like bash. */
 
 import type { CompletionLevel, CompletionOption, CompletionTree } from "../model.ts";
+import { valueOptionsByPath } from "./common.ts";
 
 /** Quote a value as a PowerShell single-quoted string. */
 const psQuote = (text: string): string => `'${text.replace(/'/g, "''")}'`;
@@ -26,6 +27,32 @@ const choiceCases = (
       }),
   );
 
+/**
+ * Build the per-path option-arity switch that flags a word whose value is the
+ * next token, so the path walk does not descend when that value names a command.
+ */
+const powershellValueSkip = (tree: CompletionTree): readonly string[] => {
+  const sets = valueOptionsByPath(tree);
+  if (sets.length === 0) return [];
+
+  const lines: string[] = ["        switch ($path) {"];
+  for (const set of sets) {
+    const exact = set.exact.map((token) => psQuote(token)).join(",");
+    const checks = [`$word -cin @(${exact})`];
+    if (set.shortChars !== "") {
+      // A bundled short (`-vp`) takes a separate value only when its last char
+      // is the value-taking short; an attached value (`-p8080`) ends in data.
+      checks.push(`$word -cmatch '^-[A-Za-z0-9]*[${set.shortChars}]$'`);
+    }
+    lines.push(
+      `            ${psQuote(set.path.join(" "))} { if (${checks.join(" -or ")}) { $skipValue = $true } }`,
+    );
+  }
+  lines.push("        }");
+  lines.push("        if ($skipValue) { continue }");
+  return lines;
+};
+
 /** Render a PowerShell completion script. */
 export const renderPowerShell = (name: string, tree: CompletionTree): string => {
   const lines: string[] = [
@@ -41,7 +68,10 @@ export const renderPowerShell = (name: string, tree: CompletionTree): string => 
     "    }",
     "",
     "    $path = ''",
+    "    $skipValue = $false",
     "    foreach ($word in $complete) {",
+    "        if ($skipValue) { $skipValue = $false; continue }",
+    ...powershellValueSkip(tree),
     '        switch ("$path $word") {',
   ];
 

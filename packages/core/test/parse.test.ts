@@ -377,6 +377,31 @@ describe("builtins", () => {
     expect(parse(["build", "app", "-p", "http", "--help"]).path).toEqual(["build"]);
   });
 
+  it("lets a bundled short help flag win over a bad option value", () => {
+    // `-vh` unpacks to `-v -h`; the bad number fails coercion after the walk
+    // decoded the help occurrence, so help must still win.
+    const local = compileCli({
+      name: "demo",
+      commands: {
+        serve: command({
+          args: {
+            verbose: arg.boolean({ short: "v" }),
+            port: arg.number({ short: "p" }),
+          },
+          run: () => {},
+        }),
+      },
+    });
+    const result = parseArgv(local, ["serve", "--port", "nope", "-vh"]);
+    expect(result.help).toBe(true);
+    expect(result.path).toEqual(["serve"]);
+  });
+
+  it("recognises help and version at the front of a short bundle", () => {
+    expect(parse(["-hv"]).help).toBe(true);
+    expect(parse(["-hV"]).help).toBe(true);
+  });
+
   it("has no --version on a versionless CLI", () => {
     const versionless = compileCli({
       name: "x",
