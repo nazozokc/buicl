@@ -130,8 +130,10 @@ pub fn js_number(text: &str) -> f64 {
             if digits.is_empty() {
                 return f64::NAN;
             }
+            // `from_str_radix` would accept a sign inside the digits, which
+            // Number() rejects: `0x-10` is NaN, not -16.
             return match i64::from_str_radix(digits, radix) {
-                Ok(n) if !lower.starts_with('-') => n as f64,
+                Ok(n) if !lower.starts_with('-') && !digits.starts_with(['+', '-']) => n as f64,
                 _ => f64::NAN,
             };
         }
@@ -158,15 +160,13 @@ pub fn js_format_number(value: f64) -> String {
         };
     }
     let abs = value.abs();
-    if (1e-7..1e21).contains(&abs) {
+    // JS switches to exponent form below 1e-6 and from 1e21 up; inside that
+    // window `Display`'s plain shortest form matches String(value).
+    if (1e-6..1e21).contains(&abs) {
         if value == value.trunc() && abs < 1e15 {
             return format!("{}", value as i64);
         }
-        let plain = format!("{value}");
-        // Rust prints 1e21-scale numbers in full once beyond f64 Display
-        // thresholds? No: Display never uses exponent. Guard the range JS
-        // switches to exponent form for clarity on huge integral values.
-        return plain;
+        return format!("{value}");
     }
     // JS exponent form: mantissa with shortest digits, `e+21` / `e-7`.
     let rendered = format!("{value:e}");
