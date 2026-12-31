@@ -542,3 +542,26 @@ fn option_does_not_apply_to_child() {
     let (code, _out, err) = run(&cli, &["tag", "--mode", "x", "add"]);
     assert_eq!(code, 0, "{err}");
 }
+
+#[test]
+fn number_values_accept_javascript_whitespace() {
+    let cli = demo();
+    // ECMAScript trims the full WhiteSpace + LineTerminator set that
+    // `Number()` accepts, including ideographic space, BOM and line separator.
+    let (code, out, err) = run(&cli, &["serve", "--port", "\u{3000}8080\u{3000}"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("port=8080"), "{out}");
+
+    let (code, out, err) = run(&cli, &["serve", "--port", "\u{FEFF}8080"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("port=8080"), "{out}");
+
+    // U+0085 (NEL) is not JavaScript whitespace, so the token is not a number.
+    let (code, _out, err) = run(&cli, &["serve", "--port", "\u{85}8080"]);
+    assert_eq!(code, 2);
+    assert!(err.contains("expects a number"), "{err}");
+
+    // A whitespace-only value is rejected even though Number("") would be 0.
+    let (code, _out, _err) = run(&cli, &["serve", "--port", "   "]);
+    assert_eq!(code, 2);
+}

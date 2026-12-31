@@ -101,21 +101,59 @@ pub fn utf16_len(text: &str) -> usize {
     text.encode_utf16().count()
 }
 
+/// Whether `c` is whitespace JavaScript's `String.prototype.trim` and
+/// `Number()` skip.
+///
+/// This is the ECMAScript `WhiteSpace` + `LineTerminator` set. It deliberately
+/// differs from [`char::is_whitespace`]: U+0085 (NEL) is *not* included by JS,
+/// while U+FEFF (BOM / ZWNBSP) and the Unicode space separators are.
+pub fn is_js_space(c: char) -> bool {
+    matches!(
+        c,
+        '\u{0009}'
+            | '\u{000A}'
+            | '\u{000B}'
+            | '\u{000C}'
+            | '\u{000D}'
+            | '\u{0020}'
+            | '\u{00A0}'
+            | '\u{1680}'
+            | '\u{2028}'
+            | '\u{2029}'
+            | '\u{202F}'
+            | '\u{205F}'
+            | '\u{3000}'
+            | '\u{FEFF}'
+    ) || ('\u{2000}'..='\u{200A}').contains(&c)
+}
+
+/// Trim both ends with [`is_js_space`], matching `String.prototype.trim`.
+pub fn js_trim(text: &str) -> &str {
+    let start = text
+        .char_indices()
+        .find(|(_, c)| !is_js_space(*c))
+        .map(|(i, _)| i)
+        .unwrap_or(text.len());
+    let end = text
+        .char_indices()
+        .rfind(|(_, c)| !is_js_space(*c))
+        .map(|(i, c)| i + c.len_utf8())
+        .unwrap_or(start);
+    &text[start..end]
+}
+
+/// Whether the text is empty or consists solely of JS whitespace.
+pub fn js_is_blank(text: &str) -> bool {
+    text.chars().all(is_js_space)
+}
+
 /// Parse a number with JavaScript `Number()` semantics.
 ///
 /// Differs from Rust's `f64::from_str` in accepting `0x`/`0b`/`0o` literals,
 /// `Infinity` spellings and the empty string (0). Returns `NaN` for input JS
 /// would reject; callers check finiteness like the TS code does.
 pub fn js_number(text: &str) -> f64 {
-    let trimmed = text.trim_matches(|c: char| {
-        c == ' '
-            || c == '\t'
-            || c == '\n'
-            || c == '\r'
-            || c == '\x0b'
-            || c == '\x0c'
-            || c == '\u{a0}'
-    });
+    let trimmed = js_trim(text);
     if trimmed.is_empty() {
         return 0.0;
     }

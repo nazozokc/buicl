@@ -13,7 +13,7 @@ use crate::arg::{ArgKind, ArgSpec, Value, Values};
 use crate::compile::CompiledNode;
 use crate::errors::{InvalidValueError, UsageError};
 use crate::messages::Messages;
-use crate::util::{env_names, is_repeated, js_number, kebab, utf16_len};
+use crate::util::{env_names, is_repeated, js_number, js_trim, kebab, utf16_len};
 
 use super::coerce::coerce_value;
 use super::walk::OccValue;
@@ -35,7 +35,7 @@ fn minimum_count(spec: &ArgSpec) -> usize {
 
 /// Parse the truthy/falsy spellings accepted for a boolean environment value.
 fn boolean_from_env(raw: &str) -> Option<bool> {
-    match raw.trim().to_lowercase().as_str() {
+    match js_trim(raw).to_lowercase().as_str() {
         "1" | "true" | "yes" | "on" => Some(true),
         "0" | "false" | "no" | "off" => Some(false),
         _ => None,

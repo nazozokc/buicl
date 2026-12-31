@@ -7,7 +7,7 @@
 use crate::arg::{ArgKind, ArgSpec, Value, Values};
 use crate::errors::InvalidValueError;
 use crate::messages::Messages;
-use crate::util::{is_repeated, js_format_number, js_number, kebab, utf16_len};
+use crate::util::{is_repeated, js_format_number, js_is_blank, js_number, kebab, utf16_len};
 
 use super::walk::{OccValue, Occurrence};
 
@@ -89,8 +89,9 @@ pub fn coerce_value(
         return Ok(Value::String(validate_string(key, spec, &text, messages)?));
     }
 
-    // Number.
-    let parsed = if text.trim().is_empty() {
+    // Number. JS treats a whitespace-only string as NaN here even though
+    // `Number("")` is 0, so the blank test uses JS whitespace semantics.
+    let parsed = if js_is_blank(&text) {
         f64::NAN
     } else {
         js_number(&text)
