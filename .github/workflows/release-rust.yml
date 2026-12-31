@@ -1,0 +1,135 @@
+name: Release Rust
+
+# Publishes the `buicl` crate to crates.io from a `rust-vX.Y.Z` tag. The crate
+# keeps its own 0.1.x version line, separate from the npm packages (vX.Y.Z).
+# Auth uses crates.io Trusted Publishing (OIDC); a CARGO_REGISTRY_TOKEN secret
+# overrides it and is useful for the first publish of a not-yet-created crate.
+
+on:
+  push:
+    tags: ["rust-v*"]
+
+permissions:
+  contents: write # commit the version bump back to main
+  id-token: write # crates.io Trusted Publishing (OIDC)
+
+concurrency:
+  group: release-rust
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Exposed as env so the step `if:` can branch on it (the secrets context
+    # itself is not available inside `if:` expressions).
+    env:
+      BOOTSTRAP_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 0 # fetch tags too, to compare the tag commit with main
+
+      - name: Derive version from tag
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if [[ "$tag" != rust-v* ]]; then
+            echo "::error::tag '$tag' must start with rust-v"
+            exit 1
+          fi
+          version="${tag#rust-v}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::tag '$tag' is not rust-vX.Y.Z"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Require tag on main HEAD
+        run: |
+          tagged=$(git rev-parse "$GITHUB_REF_NAME^{commit}")
+          main=$(git rev-parse origin/main)
+          if [ "$tagged" != "$main" ]; then
+            echo "::error::tag $GITHUB_REF_NAME ($tagged) is not main HEAD ($main)"
+            exit 1
+          fi
+
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Set crate version
+        run: |
+          sed -i "0,/^version = \"[^\"]*\"/s//version = \"$VERSION\"/" \
+            rust/crates/buicl/Cargo.toml
+          # Keep the committed workspace lock in sync with the manifest version.
+          cargo update --manifest-path rust/Cargo.toml
+
+      - name: Format
+        run: cargo fmt --manifest-path rust/Cargo.toml --all --check
+
+      - name: Clippy
+        run: cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
+
+      - name: Test (full)
+        run: cargo test --manifest-path rust/Cargo.toml --workspace
+
+      - name: Test (core only)
+        run: cargo test --manifest-path rust/Cargo.toml --workspace --no-default-features
+
+      - name: Commit version bump
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- rust/crates/buicl/Cargo.toml rust/Cargo.lock; then
+            echo "already at $VERSION"
+            exit 0
+          fi
+          git add rust/crates/buicl/Cargo.toml rust/Cargo.lock
+          git commit -m "chore(release): rust crate v$VERSION [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Check whether version is already on crates.io
+        id: registry
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' \
+            -H 'User-Agent: buicl-release-ci (https://github.com/nazozokc/buicl)' \
+            "https://crates.io/api/v1/crates/buicl/$VERSION")
+          case "$code" in
+            200)
+              echo "published=true" >> "$GITHUB_OUTPUT"
+              echo "buicl $VERSION is already published; skipping publish"
+              ;;
+            404)
+              echo "published=false" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "::error::unexpected HTTP $code from crates.io for buicl@$VERSION"
+              exit 1
+              ;;
+          esac
+
+      - name: Authenticate to crates.io
+        id: auth
+        if: steps.registry.outputs.published == 'false' && env.BOOTSTRAP_TOKEN == ''
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+
+      - name: Publish to crates.io
+        if: steps.registry.outputs.published == 'false'
+        env:
+          # Prefer a long-lived bootstrap token when present; otherwise use the
+          # short-lived OIDC token from the auth step.
+          CARGO_REGISTRY_TOKEN: ${{ env.BOOTSTRAP_TOKEN || steps.auth.outputs.token }}
+        run: |
+          set -euo pipefail
+          # The crate directory ships no README/LICENSE; mirror the npm release,
+          # which copies the root README and LICENSE into each package.
+          cp rust/README.md rust/crates/buicl/README.md
+          cp LICENSE rust/crates/buicl/LICENSE
+          # --allow-dirty covers the copied README/LICENSE (untracked). The
+          # version bump itself was committed above and Cargo.lock is in sync.
+          cargo publish \
+            --manifest-path rust/crates/buicl/Cargo.toml \
+            --locked \
+            --allow-dirty

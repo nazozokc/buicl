@@ -110,9 +110,15 @@ and `@buicl/mini` are published.
 ## Releases
 
 - Published packages: `@buicl/full` and `@buicl/mini` (others are private).
-- Release is driven by pushing a `v*` tag on `main` HEAD; the workflow sets the
-  version, runs lint/typecheck/test/build, and publishes via npm Trusted
-  Publishing. Do not bump versions or tag manually unless asked.
+- npm release: push a `v*` tag on `main` HEAD. `release.yml` sets the version,
+  runs lint/typecheck/test/build, and publishes via npm Trusted Publishing.
+- crates.io release: the `buicl` crate under `rust/` keeps its own 0.1.x line.
+  Push a `rust-vX.Y.Z` tag on `main` HEAD; `release-rust.yml` rewrites the
+  version in `rust/crates/buicl/Cargo.toml` and `rust/Cargo.lock`, runs the Rust
+  checks, commits the bump back, and publishes via crates.io Trusted Publishing
+  (OIDC). A `CARGO_REGISTRY_TOKEN` secret overrides OIDC (first-publish
+  bootstrap); the Trusted Publisher must allow workflow `release-rust.yml`.
+- Do not bump versions or tag manually unless asked.
 
 ## Git
 
