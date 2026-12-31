@@ -55,6 +55,6 @@ cargo run -- --help
 
 ## 次に読むページ
 
-- [コマンドと引数](/rust/guide/commands)
-- [Cargo feature](/rust/guide/features)
+- [コマンドと引数](/ja/rust/guide/commands)
+- [Cargo feature](/ja/rust/guide/features)
 - [Rust API リファレンス](https://docs.rs/buicl)

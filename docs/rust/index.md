@@ -5,9 +5,9 @@ command tree once; parsing, validation, help, and exit codes derive from it.
 
 ## Start here
 
-- [Getting started](/ja/rust/guide/getting-started)
-- [CLI and commands](/ja/rust/guide/commands)
-- [Feature flags](/ja/rust/guide/features)
+- [Getting started](/rust/guide/getting-started)
+- [CLI and commands](/rust/guide/commands)
+- [Feature flags](/rust/guide/features)
 - [API reference on docs.rs](https://docs.rs/buicl)
 
 ## Feature packages
@@ -15,8 +15,8 @@ command tree once; parsing, validation, help, and exit codes derive from it.
 Default features enable completion scripts, configuration, manpages, prompts,
 and rendering. `--no-default-features` builds the core-only variant.
 
-See the [feature guide](/ja/rust/guide/features) for details and the main
+See the [feature guide](/rust/guide/features) for details and the main
 [README](https://github.com/nazozokc/buicl/tree/main/rust/README.md) for project
 status.
 
-Looking for the TypeScript implementation? See [TypeScript docs](/ja/typescript/).
+Looking for the TypeScript implementation? See [TypeScript docs](/typescript/).

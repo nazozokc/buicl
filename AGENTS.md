@@ -84,6 +84,10 @@ and `@buicl/mini` are published.
 - Plugins extend declarations (`plugins` on `defineCli`); hooks
   (`beforeRun`/`afterRun`/`onError`) remain the lifecycle extension point.
   Nothing is loaded dynamically: keep the core free of filesystem access.
+- TypeScript is the reference implementation: type-level features (`IsPresent`,
+  literal `oneOf` choices, `Values<A>` narrowing) are deliberately not ported.
+  The Rust port under `rust/` targets behavioral parity (help, errors, exit
+  codes), not API mirroring; each side keeps its own idioms.
 
 ## Testing
 
