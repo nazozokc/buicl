@@ -37,6 +37,7 @@ const cli = defineCli({
 const bash = cli.completion("bash");
 
 const bashAvailable = spawnSync("bash", ["-c", "true"]).status === 0;
+const zshAvailable = spawnSync("zsh", ["-c", "true"]).status === 0;
 
 /** Source a generated script and return what Bash completes for `words`. */
 const runCompletion = (script: string, words: readonly string[]) => {
@@ -95,6 +96,45 @@ describe("bash", () => {
     expect(result.status).toBe(0);
   });
 
+  it.skipIf(!bashAvailable)("skips an option value that equals a command name", () => {
+    const valueCli = defineCli({
+      name: "demo",
+      globals: {
+        env: arg.string({ short: "e" }),
+        verbose: arg.boolean({ short: "v" }),
+      },
+      commands: {
+        prod: command({
+          args: { only: arg.boolean({ description: "prod only" }) },
+          run: () => {},
+        }),
+        build: command({ run: () => {} }),
+      },
+    });
+    const script = valueCli.completion("bash");
+
+    // `--env prod`: `prod` is the option's value, not the `prod` subcommand,
+    // so completion stays at the root and must not offer prod-only options.
+    const long = runCompletion(script, ["demo", "--env", "prod", ""]);
+    expect(long.stderr).toBe("");
+    expect(long.stdout).toContain("build");
+    expect(long.stdout).not.toContain("--only");
+
+    // Same for a standalone short and a boolean bundle ending in the value short.
+    const short = runCompletion(script, ["demo", "-e", "prod", ""]);
+    expect(short.stdout).toContain("build");
+    expect(short.stdout).not.toContain("--only");
+
+    const bundled = runCompletion(script, ["demo", "-ve", "prod", ""]);
+    expect(bundled.stdout).toContain("build");
+    expect(bundled.stdout).not.toContain("--only");
+
+    // A real subcommand still descends and offers its own option.
+    const descended = runCompletion(script, ["demo", "prod", ""]);
+    expect(descended.stdout).toContain("--only");
+    expect(descended.stdout).not.toContain("build");
+  });
+
   it.skipIf(!bashAvailable)("keeps quotes and backslashes in completed choices", () => {
     const tricky = defineCli({
       name: "demo",
@@ -132,6 +172,24 @@ describe("zsh", () => {
 
   it("declares the compdef header", () => {
     expect(zsh.startsWith("#compdef demo")).toBe(true);
+  });
+
+  it.skipIf(!zshAvailable)("is valid zsh syntax", () => {
+    const result = spawnSync("zsh", ["-n"], { input: zsh, encoding: "utf8" });
+    expect(result.status, result.stderr).toBe(0);
+  });
+
+  it.skipIf(!zshAvailable)("is valid zsh syntax with value options", () => {
+    const valueCli = defineCli({
+      name: "demo",
+      globals: { env: arg.string({ short: "e" }) },
+      commands: { prod: command({ run: () => {} }) },
+    });
+    const result = spawnSync("zsh", ["-n"], {
+      input: valueCli.completion("zsh"),
+      encoding: "utf8",
+    });
+    expect(result.status, result.stderr).toBe(0);
   });
 
   it("describes commands with _describe", () => {
@@ -342,6 +400,24 @@ describe("powershell", () => {
 
   it("offers value choices for an option", () => {
     expect(powershell).toContain("'hello --mode' { $candidates = @('dev', 'prod') }");
+  });
+
+  it("skips an option value while walking the command path", () => {
+    expect(powershell).toContain("$skipValue = $false");
+    expect(powershell).toContain("if ($skipValue) { $skipValue = $false; continue }");
+    // `hello --mode <value>`: the mode option takes the next word as its value.
+    expect(powershell).toContain("$word -cin @('--mode')");
+  });
+
+  it("matches a bundled short value option with a regex", () => {
+    const withShort = defineCli({
+      name: "demo",
+      commands: {
+        serve: command({ args: { port: arg.number({ short: "p" }) }, run: () => {} }),
+      },
+    }).completion("powershell");
+    expect(withShort).toContain("$word -cin @('--port','-p')");
+    expect(withShort).toContain("$word -cmatch '^-[A-Za-z0-9]*[p]$'");
   });
 });
 
