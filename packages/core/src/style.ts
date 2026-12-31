@@ -17,6 +17,19 @@ export interface Painter {
   readonly cyan: (text: string) => string;
 }
 
+const identity = (text: string): string => text;
+
+/** Shared palette for plain output, so `help`/`run` don't allocate closures per call. */
+const PLAIN_PAINTER: Painter = Object.freeze({
+  enabled: false,
+  bold: identity,
+  dim: identity,
+  red: identity,
+  green: identity,
+  yellow: identity,
+  cyan: identity,
+});
+
 /**
  * Build a palette. With `enabled: false` every function is the identity, so
  * the same rendering code serves terminals and pipes.
@@ -24,10 +37,12 @@ export interface Painter {
  * @param enabled - Whether to emit escape sequences.
  */
 export const createPainter = (enabled: boolean): Painter => {
-  const wrap = (code: number) => (enabled ? sgr(code) : (text: string) => text);
+  if (!enabled) return PLAIN_PAINTER;
+
+  const wrap = (code: number) => sgr(code);
 
   return {
-    enabled,
+    enabled: true,
     bold: wrap(1),
     dim: wrap(2),
     red: wrap(31),

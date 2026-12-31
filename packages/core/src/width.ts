@@ -215,14 +215,47 @@ export const wrapText = (text: string, width: number): string[] => {
   const lines: string[] = [];
 
   for (const paragraph of text.split("\n")) {
+    // ASCII is one cell per code unit: a paragraph that already fits cannot
+    // wrap, and the loop below needs no segmenter, regex or width measurement.
+    if (ASCII_PRINTABLE.test(paragraph)) {
+      if (paragraph.length <= width) {
+        lines.push(paragraph);
+        continue;
+      }
+
+      let line = "";
+      let lineWidth = 0;
+      let lastSpace = -1;
+      for (let index = 0; index < paragraph.length; index++) {
+        const char = paragraph.charAt(index);
+        if (line !== "" && lineWidth + 1 > width) {
+          if (lastSpace > 0) {
+            lines.push(line.slice(0, lastSpace));
+            line = line.slice(lastSpace + 1);
+            lineWidth = line.length;
+            lastSpace = line.lastIndexOf(" ");
+          } else {
+            lines.push(line);
+            line = "";
+            lineWidth = 0;
+            lastSpace = -1;
+          }
+        }
+
+        if (char === " ") lastSpace = line.length;
+        line += char;
+        lineWidth++;
+      }
+      lines.push(line);
+      continue;
+    }
+
     let line = "";
     let lineWidth = 0;
     let lastSpace = -1;
 
-    const plain = ASCII_PRINTABLE.test(paragraph);
-
-    for (const segment of plain ? paragraph : segmentsOf(paragraph)) {
-      const segmentWidth = plain ? 1 : clusterWidth(segment);
+    for (const segment of segmentsOf(paragraph)) {
+      const segmentWidth = clusterWidth(segment);
 
       if (line !== "" && lineWidth + segmentWidth > width) {
         if (lastSpace > 0) {

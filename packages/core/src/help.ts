@@ -17,7 +17,7 @@ import type { Painter } from "./style.ts";
 import { didYouMean } from "./suggest.ts";
 import type { OptionArg } from "./types.ts";
 import { flagLabel, kebab } from "./util.ts";
-import { displayWidth, padEnd, wrapText } from "./width.ts";
+import { displayWidth, wrapText } from "./width.ts";
 
 /** Longest label column before descriptions are pushed out. */
 const MAX_LABEL_WIDTH = 30;
@@ -54,34 +54,48 @@ const renderSection = (
 ): string[] => {
   if (rows.length === 0) return [];
 
-  const labelWidth = Math.min(
-    MAX_LABEL_WIDTH,
-    Math.max(...rows.map(([label]) => displayWidth(label))),
-  );
-  const body = rows.flatMap(([label, description]) => {
-    if (description === "") return [`  ${label}`];
+  const widths = rows.map(([label]) => displayWidth(label));
+  let maxLabel = 0;
+  for (const value of widths) {
+    if (value > maxLabel) maxLabel = value;
+  }
+  const labelWidth = Math.min(MAX_LABEL_WIDTH, maxLabel);
+
+  const body: string[] = [];
+  for (let index = 0; index < rows.length; index++) {
+    const row = rows[index];
+    if (row === undefined) continue;
+    const [label, description] = row;
+    if (description === "") {
+      body.push(`  ${label}`);
+      continue;
+    }
 
     // `padEnd` never truncates, so a label wider than the capped column starts
     // its text further right than `descriptionColumn`. Follow the label for
     // this row so its wrapped lines stay under the text they belong to.
-    const column = 2 + Math.max(labelWidth, displayWidth(label)) + 2;
+    const column = 2 + Math.max(labelWidth, widths[index] ?? 0) + 2;
 
     // A label wide enough to leave no room for text puts the description on
     // its own lines instead of squeezing them into a single cell.
     if (width - column < 10) {
-      return [
-        `  ${label}`,
-        ...wrapText(description, Math.max(1, width - 4)).map((line) => `    ${line}`),
-      ];
+      body.push(`  ${label}`);
+      for (const line of wrapText(description, Math.max(1, width - 4))) {
+        body.push(`    ${line}`);
+      }
+      continue;
     }
 
     const lines = wrapText(description, Math.max(1, width - column));
-    const [first = "", ...rest] = lines;
-    return [
-      `  ${padEnd(label, labelWidth)}  ${first}`,
-      ...rest.map((line) => `${" ".repeat(column)}${line}`),
-    ];
-  });
+    const labelGap = Math.max(0, labelWidth - (widths[index] ?? 0));
+    body.push(`  ${label}${" ".repeat(labelGap)}  ${lines[0] ?? ""}`);
+    if (lines.length > 1) {
+      const indent = " ".repeat(column);
+      for (let line = 1; line < lines.length; line++) {
+        body.push(`${indent}${lines[line] ?? ""}`);
+      }
+    }
+  }
 
   return ["", painter.bold(`${title}:`), ...body];
 };
