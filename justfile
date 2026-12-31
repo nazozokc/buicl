@@ -100,3 +100,7 @@ rs-check:
 # Rust: diff the Rust demo CLI against the TypeScript one.
 rs-parity:
     bash rust/scripts/parity.sh
+
+# Rust vs TypeScript parse/help micro-benchmark (release build).
+rs-bench:
+    bash rust/scripts/bench.sh

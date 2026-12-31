@@ -11,3 +11,5 @@ repository = "https://github.com/nazozokc/buicl"
 
 [profile.release]
 lto = "thin"
+# Ship-size numbers in the docs assume stripped binaries.
+strip = true

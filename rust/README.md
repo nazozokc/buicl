@@ -10,9 +10,9 @@ declaration drives parsing, validation, help and exit codes.
   help rendering, messages (English/Japanese), plugins and hooks, the
   `__complete` protocol, width/style helpers and test capture IO.
   `cargo test --no-default-features` is the `@buicl/mini` equivalent.
-- **Phase 2 (full) — in progress.** Completion scripts, manpage, render,
-  config (hand-written JSON, zero dependencies), and prompts are implemented
-  behind default features. `PromptSession` owns stream buffering; borrowed
+- **Phase 2 (full) — done.** Completion scripts, manpage, render,
+  config (hand-written JSON, zero dependencies), and prompts ship behind
+  default features. `PromptSession` owns stream buffering; borrowed
   streams support deterministic non-interactive testing, while the process
   session supports Unix raw-mode key prompts.
 
@@ -39,7 +39,11 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo test --workspace --no-default-features
 bash scripts/parity.sh   # diffs this demo CLI against the TS one
+bash scripts/bench.sh    # parse/help throughput vs the TypeScript side
 ```
+
+`examples/` holds the parity demo, the `bench` benchmark, and the `minsize`
+size probe behind the [binary size table](../docs/rust/guide/features.md).
 
 Zero runtime dependencies are a design rule, inherited from the TypeScript
 implementation. `Cargo.lock` is committed.
