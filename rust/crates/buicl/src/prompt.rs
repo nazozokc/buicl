@@ -1359,23 +1359,32 @@ fn next_boundary(value: &str, cursor: usize) -> usize {
 }
 
 /// Start of the word before `cursor`, skipping trailing whitespace first.
+/// Mirrors the TypeScript `wordStart`: walk back over whitespace, then back
+/// over the word, stopping at either boundary.
 fn word_start(value: &str, cursor: usize) -> usize {
-    let prefix = &value[..cursor.min(value.len())];
-    let chars: Vec<(usize, char)> = prefix.char_indices().collect();
-    let mut idx = prefix.len();
-    let mut seen_word = false;
-    for (off, ch) in chars.iter().rev() {
-        if ch.is_whitespace() && !seen_word {
-            idx = *off;
-            continue;
+    let mut at = cursor.min(value.len());
+    while at > 0 && !value.is_char_boundary(at) {
+        at -= 1;
+    }
+    while at > 0 {
+        let Some(ch) = value[..at].chars().next_back() else {
+            break;
+        };
+        if !ch.is_whitespace() {
+            break;
         }
-        seen_word = true;
-        idx = *off;
+        at -= ch.len_utf8();
     }
-    if prefix.chars().all(|c| c.is_whitespace()) {
-        return 0;
+    while at > 0 {
+        let Some(ch) = value[..at].chars().next_back() else {
+            break;
+        };
+        if ch.is_whitespace() {
+            break;
+        }
+        at -= ch.len_utf8();
     }
-    idx
+    at
 }
 
 /// Edit state with the cursor at the end of `value`.
