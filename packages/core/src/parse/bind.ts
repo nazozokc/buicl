@@ -143,22 +143,28 @@ export const bindArguments = (
   positionals: readonly string[],
   options: BindOptions = {},
 ): BoundArguments => {
-  const values: Record<string, unknown> = { ...resolved };
-  delete values.help;
-  delete values.version;
+  // Copy by key instead of spreading and `delete`-ing the builtins: deleting
+  // keys pushes the object into V8's dictionary mode.
+  const values: Record<string, unknown> = {};
+  for (const key of Object.keys(resolved)) {
+    if (key !== "help" && key !== "version") values[key] = resolved[key];
+  }
 
   if (options.skipValidation === true) return { values, positionals };
 
   const env = options.env ?? {};
   const messages = node.messages;
 
-  for (const [key, spec] of Object.entries(node.args)) {
-    if (spec.kind === "positional" || values[key] !== undefined) continue;
+  for (const key of Object.keys(node.args)) {
+    const spec = node.args[key];
+    if (spec === undefined || spec.kind === "positional" || values[key] !== undefined) continue;
 
-    const fromEnv = readEnv(key, spec, env, messages);
-    if (fromEnv !== undefined) {
-      values[key] = fromEnv.value;
-      continue;
+    if (spec.env !== undefined) {
+      const fromEnv = readEnv(key, spec, env, messages);
+      if (fromEnv !== undefined) {
+        values[key] = fromEnv.value;
+        continue;
+      }
     }
 
     if (spec.kind === "count") {
@@ -180,22 +186,25 @@ export const bindArguments = (
 
   // Work out, from the tail, how many tokens later positionals still need so a
   // repeated positional cannot swallow one that is required.
-  const requiredAfter = new Map<string, number>();
+  const requiredAfter: number[] = [];
   let remaining = 0;
   for (let position = node.positionals.length - 1; position >= 0; position--) {
     const entry = node.positionals[position];
     if (entry === undefined) continue;
-    requiredAfter.set(entry.key, remaining);
+    requiredAfter[position] = remaining;
     remaining += minimumCount(entry.spec);
   }
 
   let cursor = 0;
-  for (const entry of node.positionals) {
+  for (let position = 0; position < node.positionals.length; position++) {
+    const entry = node.positionals[position];
+    if (entry === undefined) continue;
     const { key, spec } = entry;
     const available = positionals.length - cursor;
+    const after = requiredAfter[position] ?? 0;
 
     if (spec.multiple === true) {
-      const take = Math.max(0, available - (requiredAfter.get(key) ?? 0));
+      const take = Math.max(0, available - after);
       if (take === 0 && spec.required === true) {
         throw new UsageError(messages.missingArgument(`<${key}>...`));
       }
@@ -206,7 +215,7 @@ export const bindArguments = (
       continue;
     }
 
-    if (available > (requiredAfter.get(key) ?? 0) || (minimumCount(spec) === 1 && available > 0)) {
+    if (available > after || (minimumCount(spec) === 1 && available > 0)) {
       values[key] = validatePositionalValue(key, spec, positionals[cursor] as string, messages);
       cursor++;
       continue;

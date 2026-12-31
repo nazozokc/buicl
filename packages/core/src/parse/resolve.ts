@@ -37,11 +37,14 @@ export interface ParseResult {
 /** Collect one warning per deprecated option or command that was actually used. */
 const deprecationWarnings = (walked: ReturnType<typeof walkTokens>): readonly string[] => {
   const warnings: string[] = [];
-  const seen = new Set<string>();
-
+  // Sets are allocated only when a deprecated spec/command is actually seen:
+  // most invocations have none, and the Sets would just feed GC.
+  let seen: Set<string> | undefined;
   const messages = walked.node.messages;
   for (const { key, spec } of walked.occurrences) {
-    if (spec.deprecated === undefined || spec.deprecated === false || seen.has(key)) continue;
+    if (spec.deprecated === undefined || spec.deprecated === false) continue;
+    seen ??= new Set<string>();
+    if (seen.has(key)) continue;
     seen.add(key);
     const reason = typeof spec.deprecated === "string" ? spec.deprecated : undefined;
     warnings.push(messages.deprecatedOption(`--${kebab(key)}`, reason));
@@ -49,10 +52,12 @@ const deprecationWarnings = (walked: ReturnType<typeof walkTokens>): readonly st
 
   // Every command on the way in can be deprecated, not only the one that ran:
   // `app old sub` should still warn about `old`.
-  const seenCommands = new Set<string>();
+  let seenCommands: Set<string> | undefined;
   for (const node of walked.trail) {
     const command = node.deprecated;
-    if (command === undefined || command === false || seenCommands.has(node.key)) continue;
+    if (command === undefined || command === false) continue;
+    seenCommands ??= new Set<string>();
+    if (seenCommands.has(node.key)) continue;
     seenCommands.add(node.key);
     const reason = typeof command === "string" ? command : undefined;
     warnings.push(messages.deprecatedCommand(node.names[0] ?? node.key, reason));

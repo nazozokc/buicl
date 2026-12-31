@@ -30,22 +30,26 @@ export const validateString = (
   text: string,
   messages: Messages = defaultMessages,
 ): string => {
-  const subject = `option '--${kebab(key)}'`;
+  // Formatting `subject` runs a regex replace, so only build it when throwing.
   if (spec.choices !== undefined && !spec.choices.includes(text)) {
-    throw new InvalidValueError(messages.invalidChoice(subject, spec.choices, text));
+    throw new InvalidValueError(
+      messages.invalidChoice(`option '--${kebab(key)}'`, spec.choices, text),
+    );
   }
   if (spec.min !== undefined && text.length < spec.min) {
-    throw new InvalidValueError(messages.tooShort(subject, spec.min));
+    throw new InvalidValueError(messages.tooShort(`option '--${kebab(key)}'`, spec.min));
   }
   if (spec.max !== undefined && text.length > spec.max) {
-    throw new InvalidValueError(messages.tooLong(subject, spec.max));
+    throw new InvalidValueError(messages.tooLong(`option '--${kebab(key)}'`, spec.max));
   }
   if (spec.pattern !== undefined) {
     // A global/sticky pattern carries `lastIndex` between calls; reset it so the
     // same spec validates every occurrence the same way.
     spec.pattern.lastIndex = 0;
     if (!spec.pattern.test(text)) {
-      throw new InvalidValueError(messages.patternMismatch(subject, String(spec.pattern), text));
+      throw new InvalidValueError(
+        messages.patternMismatch(`option '--${kebab(key)}'`, String(spec.pattern), text),
+      );
     }
   }
   return text;
@@ -72,14 +76,13 @@ export const coerceValue = (
   if (spec.kind === "count") return true;
 
   const text = String(raw);
-  const subject = `option '--${kebab(key)}'`;
 
   if (spec.kind === "custom") {
     try {
       return spec.parse(text);
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
-      throw new InvalidValueError(messages.customInvalid(subject, detail));
+      throw new InvalidValueError(messages.customInvalid(`option '--${kebab(key)}'`, detail));
     }
   }
 
@@ -87,13 +90,13 @@ export const coerceValue = (
 
   const parsed = text.trim() === "" ? Number.NaN : Number(text);
   if (!Number.isFinite(parsed)) {
-    throw new InvalidValueError(messages.invalidNumber(subject, text));
+    throw new InvalidValueError(messages.invalidNumber(`option '--${kebab(key)}'`, text));
   }
   if (spec.min !== undefined && parsed < spec.min) {
-    throw new InvalidValueError(messages.belowMin(subject, spec.min));
+    throw new InvalidValueError(messages.belowMin(`option '--${kebab(key)}'`, spec.min));
   }
   if (spec.max !== undefined && parsed > spec.max) {
-    throw new InvalidValueError(messages.aboveMax(subject, spec.max));
+    throw new InvalidValueError(messages.aboveMax(`option '--${kebab(key)}'`, spec.max));
   }
   return parsed;
 };
