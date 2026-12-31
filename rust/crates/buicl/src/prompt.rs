@@ -123,6 +123,7 @@ pub enum Key {
     Delete,
     Escape,
     Enter,
+    Newline,
     Space,
     Tab,
     Backspace,
@@ -225,8 +226,10 @@ pub fn parse_keys(buffer: &str) -> (Vec<Key>, String) {
             keys.push(Key::Cancel);
         } else if let Some(control) = control {
             keys.push(Key::Control(control));
-        } else if character == '\r' || character == '\n' {
+        } else if character == '\r' {
             keys.push(Key::Enter);
+        } else if character == '\n' {
+            keys.push(Key::Newline);
         } else if character == ' ' {
             keys.push(Key::Space);
         } else if character == '\t' {

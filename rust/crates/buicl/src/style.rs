@@ -29,6 +29,10 @@ impl Painter {
         self.wrap(2, text)
     }
 
+    pub fn italic(&self, text: &str) -> String {
+        self.wrap(3, text)
+    }
+
     pub fn red(&self, text: &str) -> String {
         self.wrap(31, text)
     }

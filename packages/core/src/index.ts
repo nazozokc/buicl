@@ -75,5 +75,5 @@ export type {
   Values,
 } from "./types.ts";
 export { displayWidth, padEnd, stripAnsi, wrapText } from "./width.ts";
-export { createPainter } from "./style.ts";
+export { createPainter, detectColor } from "./style.ts";
 export type { Painter } from "./style.ts";

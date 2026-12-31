@@ -39,6 +39,7 @@ at [Semantic Versioning](https://semver.org/) from 1.0 on. Releases before
 - A public API snapshot for `@buicl/full` and its subpaths, and compile-time
   type tests for core and full.
 - A documented stability policy for the pre-1.0 period.
+- The `@buicl/full/chat` subpath (also `@buicl/chat`): an inline, AI-agent-style conversation UI with Markdown rendering, token streaming, tool-call cards, slash commands with history and a multi-line composer. Pure renderers, the reducer, composer key mapping, built-in commands and a default theme are exported. The Rust `chat` feature separately provides Rust-native conversation state, command matching, composer key mapping and terminal renderers.
 
 ## v0.9.1 (2026-12-15)
 

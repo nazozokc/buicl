@@ -41,6 +41,10 @@
       "types": "./dist/prompt.d.ts",
       "import": "./dist/prompt.js"
     },
+    "./chat": {
+      "types": "./dist/chat.d.ts",
+      "import": "./dist/chat.js"
+    },
     "./render": {
       "types": "./dist/render.d.ts",
       "import": "./dist/render.js"
@@ -75,6 +79,7 @@
     "test:watch": "vitest"
   },
   "devDependencies": {
+    "@buicl/chat": "workspace:*",
     "@buicl/completion": "workspace:*",
     "@buicl/config": "workspace:*",
     "@buicl/core": "workspace:*",

@@ -6,6 +6,7 @@ export default defineConfig({
     "src/testing.ts",
     "src/config.ts",
     "src/prompt.ts",
+    "src/chat.ts",
     "src/render.ts",
     "src/completion.ts",
     "src/manpage.ts",

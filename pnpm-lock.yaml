@@ -222,6 +222,27 @@ importers:
         specifier: ^1.6.4
         version: 1.6.4(@algolia/client-search@5.66.0)(@types/node@26.6.12)(postcss@8.5.34)(search-insights@2.17.3)(typescript@5.9.3)
 
+  packages/chat:
+    devDependencies:
+      '@buicl/core':
+        specifier: workspace:*
+        version: link:../core
+      '@buicl/prompt':
+        specifier: workspace:*
+        version: link:../prompt
+      '@buicl/testing':
+        specifier: workspace:*
+        version: link:../testing
+      '@types/node':
+        specifier: ^26.0.0
+        version: 26.6.12
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@6.4.6(@types/node@26.6.12))
+
   packages/completion:
     devDependencies:
       '@buicl/core':
@@ -269,6 +290,9 @@ importers:
 
   packages/full:
     devDependencies:
+      '@buicl/chat':
+        specifier: workspace:*
+        version: link:../chat
       '@buicl/completion':
         specifier: workspace:*
         version: link:../completion

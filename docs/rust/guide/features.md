@@ -10,6 +10,7 @@ optional modules.
 | `manpage` | Roff manpage rendering | Yes |
 | `prompt` | Interactive and line-based prompts | Yes |
 | `render` | Tables, columns, logger, and spinner | Yes |
+| `chat` | Inline agent-style chat state, commands, composer, and Markdown rendering | Yes |
 
 ## Full and core-only builds
 

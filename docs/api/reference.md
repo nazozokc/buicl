@@ -112,6 +112,36 @@ Types: `PromptOptions`, `TextPromptOptions`, `CheckboxOptions`, `SelectOptions`,
 
 `text` / `confirm` / `select` / `checkbox` / `number` / `password` / `autocomplete` / `search` / `multiline` / `editor` / `date` and `PromptCancelledError` are also available from the main entry.
 
+### `@buicl/full/chat`
+
+```ts
+import {
+  chat,
+  composerKey,
+  createChatState,
+  createCommands,
+  helpText,
+  matchCommands,
+  resolveSlash,
+  renderComposer,
+  renderInline,
+  renderItem,
+  renderMarkdown,
+  renderTranscript,
+  renderWelcome,
+  tailLines,
+  truncate,
+  defaultTheme,
+  resolveTheme,
+} from "@buicl/full/chat";
+```
+
+Types: `ChatOptions`, `ChatResult`, `ChatHandler`, `ChatController`, `ChatItem`, `ChatState`, `ChatTheme`, `SlashCommand`, `SlashOutcome`, `ToolStart`, `ToolEnd`, `ComposerEvent`, `ComposerRenderOptions`, `MarkdownOptions`, `RenderOptions`, `ChatAction`, `AssistantStatus`, `ChatExitReason`, `SlashResolution`, `SystemTone`
+
+`chat` runs the interactive conversation loop; the reducer, renderers,
+composer key mapping and built-in slash commands are exported for custom
+surfaces and tests.
+
 ### `@buicl/full/render`
 
 ```ts
