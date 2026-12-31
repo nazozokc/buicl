@@ -79,6 +79,20 @@ describe("wrapText", () => {
     expect(wrapText("the quick brown fox", 10)).toEqual(["the quick", "brown fox"]);
   });
 
+  it("keeps a word that ends exactly on the width on the full line", () => {
+    // `aa bb` is exactly five cells; the following space must not make the
+    // wrapper re-break at the earlier separator and orphan `aa`.
+    expect(wrapText("aa bb cc dd", 5)).toEqual(["aa bb", "cc dd"]);
+    expect(wrapText("one two three", 7)).toEqual(["one two", "three"]);
+    expect(wrapText("jumps over the lazy", 10)).toEqual(["jumps over", "the lazy"]);
+  });
+
+  it("fills exact-width lines in the grapheme path too", () => {
+    // A wide character forces the segmenter path for the whole paragraph,
+    // which shares the separator-overflow rule with the ASCII fast path.
+    expect(wrapText("aa bb cc あ", 5)).toEqual(["aa bb", "cc あ"]);
+  });
+
   it("hard-breaks a word longer than the width", () => {
     expect(wrapText("abcdefghij", 4)).toEqual(["abcd", "efgh", "ij"]);
   });

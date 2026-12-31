@@ -229,6 +229,15 @@ export const wrapText = (text: string, width: number): string[] => {
       for (let index = 0; index < paragraph.length; index++) {
         const char = paragraph.charAt(index);
         if (line !== "" && lineWidth + 1 > width) {
+          // A space that does not fit terminates a full line: emit it whole
+          // and drop the space instead of re-breaking at an earlier separator.
+          if (char === " ") {
+            lines.push(line);
+            line = "";
+            lineWidth = 0;
+            lastSpace = -1;
+            continue;
+          }
           if (lastSpace > 0) {
             lines.push(line.slice(0, lastSpace));
             line = line.slice(lastSpace + 1);
@@ -258,6 +267,15 @@ export const wrapText = (text: string, width: number): string[] => {
       const segmentWidth = clusterWidth(segment);
 
       if (line !== "" && lineWidth + segmentWidth > width) {
+        // See the ASCII path: a separator that overflows ends the full line
+        // before it; keep that line whole and consume the separator.
+        if (segment === " ") {
+          lines.push(line);
+          line = "";
+          lineWidth = 0;
+          lastSpace = -1;
+          continue;
+        }
         if (lastSpace > 0) {
           lines.push(line.slice(0, lastSpace));
           const rest = line.slice(lastSpace + 1);

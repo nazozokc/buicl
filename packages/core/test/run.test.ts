@@ -200,6 +200,27 @@ describe("__complete", () => {
     expect(seen).toEqual({ words: ["hello", "wor"], current: "wor", path: ["hello"] });
   });
 
+  it("does not descend into a command name that is an option value", async () => {
+    let seenPath: readonly string[] | undefined;
+    const cli = defineCli({
+      name: "d",
+      globals: { env: arg.string({ short: "e" }) },
+      complete: (context) => {
+        seenPath = context.path;
+        return [];
+      },
+      commands: {
+        prod: command({ run: () => {} }),
+        build: command({ run: () => {} }),
+      },
+    });
+    await cli.run(["__complete", "--env", "prod", ""], { io: captureIO().io });
+    expect(seenPath).toEqual([]);
+
+    await cli.run(["__complete", "-e", "prod", ""], { io: captureIO().io });
+    expect(seenPath).toEqual([]);
+  });
+
   it("swallows provider errors", async () => {
     const cli = defineCli({
       name: "d",
