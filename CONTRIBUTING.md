@@ -106,8 +106,10 @@ The full design rationale is in `docs/guide/design.md`.
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`,
   `docs:`, `chore:`, `test:`, `refactor:`.
-- Do not bump versions or create tags. Releases are driven by pushing a `v*` tag on `main`
-  HEAD; the release workflow sets the version, runs the full check, and publishes.
+- Do not bump versions or create tags. npm releases are driven by pushing a `v*` tag on
+  `main` HEAD; the release workflow sets the version, runs the full check, and publishes.
+  The `buicl` crate on crates.io keeps its own 0.1.x line and releases from a
+  `rust-vX.Y.Z` tag via `release-rust.yml`.
 - Do not commit generated output (`dist/`, coverage, generated docs).
 - Open the PR against `main`. CI runs lint, typecheck, test (multi-OS, multi-Node), build,
   package, and docs; all of them must pass.
