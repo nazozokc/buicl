@@ -112,6 +112,33 @@ import {
 
 `text` / `confirm` / `select` / `checkbox` / `number` / `password` / `autocomplete` / `search` / `multiline` / `editor` / `date` と `PromptCancelledError` はメインエントリからも取得できます。
 
+### `@buicl/full/chat`
+
+```ts
+import {
+  chat,
+  composerKey,
+  createChatState,
+  createCommands,
+  helpText,
+  matchCommands,
+  resolveSlash,
+  renderComposer,
+  renderItem,
+  renderMarkdown,
+  renderTranscript,
+  renderWelcome,
+  tailLines,
+  truncate,
+  defaultTheme,
+  resolveTheme,
+} from "@buicl/full/chat";
+```
+
+型: `ChatOptions`、`ChatResult`、`ChatHandler`、`ChatController`、`ChatItem`、`ChatState`、`ChatTheme`、`SlashCommand`、`SlashOutcome`、`ToolStart`、`ToolEnd`、`ComposerEvent`、`ComposerRenderOptions`、`MarkdownOptions`、`RenderOptions`、`ChatAction`、`AssistantStatus`、`ChatExitReason`、`SlashResolution`、`SystemTone`
+
+`chat` は対話ループを起動します。reducer・描画関数・コンポーザキーマッピング・組み込みスラッシュコマンドはカスタム画面やテスト向けにエクスポートされます。
+
 ### `@buicl/full/render`
 
 ```ts

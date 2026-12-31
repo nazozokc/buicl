@@ -15,12 +15,13 @@ repository.workspace = true
 # (@buicl/mini equivalent); the default set adds the full surface
 # (@buicl/full equivalent).
 [features]
-default = ["completion", "config", "manpage", "prompt", "render"]
+default = ["chat", "completion", "config", "manpage", "prompt", "render"]
 completion = []
 config = []
 manpage = []
 prompt = []
 render = []
+chat = []
 testing = []
 
 [dependencies]

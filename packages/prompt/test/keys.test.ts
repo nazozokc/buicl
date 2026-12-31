@@ -73,10 +73,10 @@ describe("keypresses", () => {
     expect(await collect(["\u0003"])).toEqual([{ type: "cancel" }]);
   });
 
-  it("maps enter, tab, space and backspace variants", async () => {
+  it("maps enter, newline, tab, space and backspace variants", async () => {
     expect(await collect(["\r\n\t \u007f\b"])).toEqual([
       { type: "enter" },
-      { type: "enter" },
+      { type: "newline" },
       { type: "tab" },
       { type: "space" },
       { type: "backspace" },

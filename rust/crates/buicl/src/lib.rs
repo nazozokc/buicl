@@ -11,6 +11,8 @@
 #![allow(clippy::type_complexity)]
 
 pub mod arg;
+#[cfg(feature = "chat")]
+pub mod chat;
 pub mod cli;
 pub mod command;
 pub mod compile;
@@ -41,6 +43,15 @@ pub mod width;
 pub use arg::{
     boolean, count, custom, number, one_of, positional, string, ArgKind, ArgSpec, Deprecated,
     Value, Values,
+};
+#[cfg(feature = "chat")]
+pub use chat::{
+    composer_key, create_chat_state, create_commands, default_theme, help_text, match_commands,
+    reduce_chat, render_composer, render_inline, render_item, render_markdown, render_transcript,
+    render_welcome, resolve_slash, resolve_theme, tail_lines, truncate, AssistantStatus,
+    ChatAction, ChatItem, ChatState, ChatTheme, ComposerEvent, ComposerRenderOptions,
+    MarkdownOptions, RenderOptions, SlashCommand, SlashOutcome, SlashResolution, SystemTone,
+    ToolStatus,
 };
 pub use cli::{create_cli, define_cli, main, Cli, CliConfig, DefineError};
 pub use command::{

@@ -25,6 +25,7 @@ export type Key =
   | { readonly type: "delete" }
   | { readonly type: "escape" }
   | { readonly type: "enter" }
+  | { readonly type: "newline" }
   | { readonly type: "space" }
   | { readonly type: "tab" }
   | { readonly type: "backspace" }
@@ -146,7 +147,8 @@ const parseKeys = (buffer: string): { keys: Key[]; rest: string } => {
     const control = CONTROLS[character];
     if (character === "\u0003") keys.push({ type: "cancel" });
     else if (control !== undefined) keys.push({ type: "control", key: control });
-    else if (character === "\r" || character === "\n") keys.push({ type: "enter" });
+    else if (character === "\r") keys.push({ type: "enter" });
+    else if (character === "\n") keys.push({ type: "newline" });
     else if (character === " ") keys.push({ type: "space" });
     else if (character === "\t") keys.push({ type: "tab" });
     else if (character === "\u007f" || character === "\b") keys.push({ type: "backspace" });

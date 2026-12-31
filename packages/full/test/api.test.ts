@@ -5,6 +5,7 @@ import * as completion from "../src/completion.ts";
 import * as config from "../src/config.ts";
 import * as manpage from "../src/manpage.ts";
 import * as prompt from "../src/prompt.ts";
+import * as chat from "../src/chat.ts";
 import * as render from "../src/render.ts";
 import * as testing from "../src/testing.ts";
 
@@ -23,6 +24,7 @@ const surface = (): Record<string, string[]> => ({
   "./config": Object.keys(config).sort(),
   "./manpage": Object.keys(manpage).sort(),
   "./prompt": Object.keys(prompt).sort(),
+  "./chat": Object.keys(chat).sort(),
   "./render": Object.keys(render).sort(),
   "./testing": Object.keys(testing).sort(),
 });

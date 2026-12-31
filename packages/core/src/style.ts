@@ -11,6 +11,7 @@ export interface Painter {
   readonly enabled: boolean;
   readonly bold: (text: string) => string;
   readonly dim: (text: string) => string;
+  readonly italic: (text: string) => string;
   readonly red: (text: string) => string;
   readonly green: (text: string) => string;
   readonly yellow: (text: string) => string;
@@ -24,6 +25,7 @@ const PLAIN_PAINTER: Painter = Object.freeze({
   enabled: false,
   bold: identity,
   dim: identity,
+  italic: identity,
   red: identity,
   green: identity,
   yellow: identity,
@@ -45,6 +47,7 @@ export const createPainter = (enabled: boolean): Painter => {
     enabled: true,
     bold: wrap(1),
     dim: wrap(2),
+    italic: wrap(3),
     red: wrap(31),
     green: wrap(32),
     yellow: wrap(33),
