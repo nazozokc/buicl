@@ -1,9 +1,10 @@
 [package]
 name = "buicl"
-version = "0.1.0"
+version = "0.13.0"
 description = "Zero-dependency, type-safe CLI toolkit: parse, route, validate and render help from one declaration"
 keywords = ["cli", "command-line", "arguments", "parser", "zero-dependency"]
 categories = ["command-line-interface"]
+readme = "README.md"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
