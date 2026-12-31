@@ -7,11 +7,13 @@
 use std::io::Cursor;
 use std::sync::Arc;
 
+#[cfg(unix)]
+use buicl::prompt::EditorOptions;
 use buicl::prompt::{
     apply_edit, is_cancel, parse_keys, render_edit, start_edit, AutocompleteOptions,
-    CheckboxOptions, ConfirmOptions, ControlKey, DateOptions, DateValue, EditorOptions,
-    FilterListConfig, Key, MatchKind, MultilineOptions, NumberOptions, PasswordOptions,
-    PromptError, PromptSession, SearchOptions, SelectOptions, TextOptions,
+    CheckboxOptions, ConfirmOptions, ControlKey, DateOptions, DateValue, FilterListConfig, Key,
+    MatchKind, MultilineOptions, NumberOptions, PasswordOptions, PromptError, PromptSession,
+    SearchOptions, SelectOptions, TextOptions,
 };
 
 fn output_text(output: &[u8]) -> String {
