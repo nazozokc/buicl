@@ -57,6 +57,49 @@ Prefer the smallest build? `@buicl/mini` is the core only: declaration, parsing,
 
 Requires Node.js 22 or later. ESM only.
 
+## Rust
+
+A feature-complete port lives in [`rust/`](./rust/): the same declaration drives
+parsing, validation, help, and exit codes, with zero runtime dependencies and
+no Node.js at runtime — one binary of 850 KB (747 KB core-only).
+
+```rust
+use buicl::{arg, define_cli, CliConfig, Command};
+
+fn main() {
+    let cli = define_cli(
+        CliConfig::new("greet")
+            .version("0.1.0")
+            .description("greet someone")
+            .command(
+                "hello",
+                Command::new()
+                    .description("greet one person")
+                    .arg("name", arg::positional().description("who to greet"))
+                    .arg("loud", arg::boolean().short('l').description("shout"))
+                    .run(|ctx| {
+                        let name = ctx.values.get_str("name").unwrap_or_default();
+                        let greeting = format!("hello {name}");
+                        let loud = ctx.values.get_bool("loud").unwrap_or(false);
+                        ctx.io.stdout(&format!(
+                            "{}\n",
+                            if loud { greeting.to_uppercase() } else { greeting }
+                        ));
+                        Ok(0)
+                    }),
+            ),
+    )
+    .expect("greet defines");
+    std::process::exit(cli.run_process());
+}
+```
+
+Help output, error messages, and exit codes match the TypeScript
+implementation (`just rs-parity`), and `just rs-bench` measures parse/help
+throughput on both sides. See the
+[Rust guide](https://nazozokc.github.io/buicl/rust/guide/getting-started) and
+[which to choose](https://nazozokc.github.io/buicl/comparison).
+
 ## Documentation
 
 Full guides and API reference: **https://nazozokc.github.io/buicl/**
