@@ -4,8 +4,9 @@ const base = process.env.DOCS_BASE ?? "/";
 
 const enThemeConfig = {
   nav: [
-    { text: "TypeScript", link: "/ja/typescript/" },
-    { text: "Rust", link: "/ja/rust/" },
+    { text: "TypeScript", link: "/typescript/" },
+    { text: "Rust", link: "/rust/" },
+    { text: "Which to choose", link: "/comparison" },
     { text: "Guide", link: "/guide/getting-started" },
     { text: "API", link: "/api/reference" },
     { text: "Examples", link: "/examples/otenki" },
@@ -65,8 +66,9 @@ const enThemeConfig = {
 
 const jaThemeConfig = {
   nav: [
-    { text: "TypeScript", link: "/typescript/" },
-    { text: "Rust", link: "/rust/" },
+    { text: "TypeScript", link: "/ja/typescript/" },
+    { text: "Rust", link: "/ja/rust/" },
+    { text: "どちらを選ぶ", link: "/ja/comparison" },
     { text: "ガイド", link: "/ja/guide/getting-started" },
     { text: "API", link: "/ja/api/reference" },
     { text: "例", link: "/ja/examples/otenki" },

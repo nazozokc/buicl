@@ -5,9 +5,9 @@ Rust 版はランタイム依存のない CLI ツールキットです。コマ�
 
 ## はじめに
 
-- [Getting started](/rust/guide/getting-started)
-- [CLI とコマンド](/rust/guide/commands)
-- [Cargo feature](/rust/guide/features)
+- [Getting started](/ja/rust/guide/getting-started)
+- [CLI とコマンド](/ja/rust/guide/commands)
+- [Cargo feature](/ja/rust/guide/features)
 - [docs.rs の API リファレンス](https://docs.rs/buicl)
 
 ## 機能
@@ -15,7 +15,7 @@ Rust 版はランタイム依存のない CLI ツールキットです。コマ�
 デフォルトでは補完、設定、manpage、プロンプト、描画が有効です。
 `--no-default-features` でコアのみの構成にできます。
 
-詳細は [feature ガイド](/rust/guide/features) と
+詳細は [feature ガイド](/ja/rust/guide/features) と
 [Rust README](https://github.com/nazozokc/buicl/tree/main/rust/README.md) をご覧ください。
 
-TypeScript 版は [TypeScript ドキュメント](/typescript/) をご覧ください。
+TypeScript 版は [TypeScript ドキュメント](/ja/typescript/) をご覧ください。
