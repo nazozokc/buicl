@@ -30,3 +30,10 @@ features:
   - title: Fails at definition time
     details: Duplicate short flags, reserved names, required/default conflicts, and variadic positional placement all throw at import time.
 ---
+
+## Choose an implementation
+
+- [TypeScript](/typescript/) — Node.js API with compile-time type inference and
+  asynchronous prompts.
+- [Rust](/rust/) — synchronous API with Cargo feature flags and runtime
+  `Values` getters.

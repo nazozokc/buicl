@@ -1,0 +1,33 @@
+:root {
+  /* Kanagawa palette: use the blue and warm red accents to distinguish APIs. */
+  --kanagawa-blue: #7e9cd8;
+  --kanagawa-red: #e46876;
+}
+
+.lang-typescript {
+  --vp-c-brand-1: var(--kanagawa-blue);
+  --vp-c-brand-2: #658594;
+  --vp-c-brand-3: #54546d;
+  --vp-c-brand-soft: rgb(126 156 216 / 14%);
+}
+
+.lang-rust {
+  --vp-c-brand-1: var(--kanagawa-red);
+  --vp-c-brand-2: #c34043;
+  --vp-c-brand-3: #8a3b3c;
+  --vp-c-brand-soft: rgb(228 104 118 / 14%);
+}
+
+.dark .lang-typescript {
+  --vp-c-brand-1: #7e9cd8;
+  --vp-c-brand-2: #658594;
+  --vp-c-brand-3: #54546d;
+  --vp-c-brand-soft: rgb(126 156 216 / 14%);
+}
+
+.dark .lang-rust {
+  --vp-c-brand-1: #e46876;
+  --vp-c-brand-2: #c34043;
+  --vp-c-brand-3: #8a3b3c;
+  --vp-c-brand-soft: rgb(228 104 118 / 14%);
+}

@@ -30,3 +30,8 @@ features:
   - title: 定義時に落ちる
     details: short 重複、予約名、required と default の矛盾、可変長位置引数の位置などは import 時点で例外。
 ---
+
+## 実装を選ぶ
+
+- [TypeScript](/ja/typescript/) — Node.js 向け API。型推論と非同期プロンプトに対応します。
+- [Rust](/ja/rust/) — Cargo feature で機能を選択できる同期 API です。

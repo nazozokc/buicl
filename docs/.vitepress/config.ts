@@ -4,6 +4,8 @@ const base = process.env.DOCS_BASE ?? "/";
 
 const enThemeConfig = {
   nav: [
+    { text: "TypeScript", link: "/ja/typescript/" },
+    { text: "Rust", link: "/ja/rust/" },
     { text: "Guide", link: "/guide/getting-started" },
     { text: "API", link: "/api/reference" },
     { text: "Examples", link: "/examples/otenki" },
@@ -63,6 +65,8 @@ const enThemeConfig = {
 
 const jaThemeConfig = {
   nav: [
+    { text: "TypeScript", link: "/typescript/" },
+    { text: "Rust", link: "/rust/" },
     { text: "ガイド", link: "/ja/guide/getting-started" },
     { text: "API", link: "/ja/api/reference" },
     { text: "例", link: "/ja/examples/otenki" },
@@ -127,6 +131,15 @@ export default defineConfig({
   description: "Zero-dependency, type-safe CLI toolkit",
   cleanUrls: true,
   lastUpdated: true,
+  transformPageData(pageData) {
+    if (pageData.relativePath.startsWith("typescript/") ||
+        pageData.relativePath.startsWith("ja/typescript/")) {
+      pageData.frontmatter.langTheme = "typescript";
+    } else if (pageData.relativePath.startsWith("rust/") ||
+               pageData.relativePath.startsWith("ja/rust/")) {
+      pageData.frontmatter.langTheme = "rust";
+    }
+  },
   head: [["link", { rel: "icon", href: `${base}logo.svg`, type: "image/svg+xml" }]],
   locales: {
     root: { label: "English", lang: "en" },
