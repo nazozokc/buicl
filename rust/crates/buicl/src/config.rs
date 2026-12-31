@@ -421,6 +421,12 @@ pub mod json {
 
     /// Serialise like `JSON.stringify(value, null, indent)`.
     pub fn stringify(value: &JsonValue, indent: Option<usize>) -> String {
+        // Match the JS indent coercion: below 1 means compact, and the number
+        // of spaces is clamped to 10.
+        let indent = match indent {
+            Some(n) if n >= 1 => Some(n.min(10)),
+            _ => None,
+        };
         let mut out = String::new();
         write_value(value, indent, 0, &mut out);
         out
@@ -430,6 +436,8 @@ pub mod json {
         match value {
             JsonValue::Null => out.push_str("null"),
             JsonValue::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
+            // JSON has no Infinity/NaN: JSON.stringify emits `null` for them.
+            JsonValue::Number(n) if !n.is_finite() => out.push_str("null"),
             JsonValue::Number(n) => out.push_str(&crate::util::js_format_number(*n)),
             JsonValue::String(s) => out.push_str(&crate::util::json_stringify(s)),
             JsonValue::Array(items) => {
@@ -582,7 +590,9 @@ fn env_segment(segment: &str) -> String {
             out.push('_');
         }
     }
-    out.trim_matches('_').to_string()
+    // No trimming: the TS port keeps leading/trailing underscores produced by
+    // non-alphanumeric key segments, e.g. `_private` -> `_PRIVATE`.
+    out
 }
 
 /// Replace one path in a JSON tree without mutating the original.

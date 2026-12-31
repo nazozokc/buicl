@@ -167,6 +167,58 @@ fn env_overrides_only_existing_leaves() {
 }
 
 #[test]
+fn env_override_keys_keep_underscore_segments() {
+    // The TS port does not trim underscores from a segment, so a leading or
+    // trailing non-alphanumeric key changes the variable name.
+    let data = obj(vec![
+        ("_private", JsonValue::String("x".into())),
+        ("trailing_", JsonValue::String("y".into())),
+    ]);
+    let env = env(&[
+        ("APP__PRIVATE", "secret"),
+        ("APP_TRAILING_", "\"t\""),
+        // The trimmed spellings must NOT match.
+        ("APP_PRIVATE", "wrong"),
+        ("APP_TRAILING", "wrong"),
+    ]);
+    let out = apply_env_overrides(&data, "APP", &env);
+    assert_eq!(
+        out.get("_private"),
+        Some(&JsonValue::String("secret".into()))
+    );
+    assert_eq!(out.get("trailing_"), Some(&JsonValue::String("t".into())));
+}
+
+#[test]
+fn stringify_matches_json_stringify_semantics() {
+    // JSON has no Infinity/NaN: JSON.stringify emits null for them.
+    assert_eq!(
+        stringify_json(&JsonValue::Number(f64::INFINITY), None),
+        "null"
+    );
+    assert_eq!(stringify_json(&JsonValue::Number(f64::NAN), None), "null");
+    if let Ok(overflow) = parse_json("1e999") {
+        assert_eq!(stringify_json(&overflow, None), "null");
+    }
+
+    // indent 0 is compact (JS treats <1 as no indentation)...
+    let nested = obj(vec![("a", obj(vec![("b", JsonValue::Number(1.0))]))]);
+    assert_eq!(stringify_json(&nested, Some(0)), r#"{"a":{"b":1}}"#);
+    // ...and a numeric indent is clamped to 10 spaces per depth level.
+    let wide = stringify_json(&nested, Some(11));
+    let a_indent = " ".repeat(10);
+    let b_indent = " ".repeat(20);
+    assert!(
+        wide.contains(&format!("\n{a_indent}\"a\"")),
+        "expected 10-space indent for level 1, got:\n{wide}"
+    );
+    assert!(
+        wide.contains(&format!("\n{b_indent}\"b\"")),
+        "expected 20-space indent for level 2, got:\n{wide}"
+    );
+}
+
+#[test]
 fn load_missing_explicit_invalid_and_defaults() {
     let dir = tempdir("load");
     let home = dir.display().to_string();

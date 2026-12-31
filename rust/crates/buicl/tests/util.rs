@@ -124,6 +124,20 @@ fn js_number_follows_the_ecmascript_number_conversion() {
             "expected NaN for {rejected:?}"
         );
     }
+
+    // The full ECMAScript WhiteSpace + LineTerminator set is trimmed, not just
+    // ASCII spaces (ideographic space, BOM and line separator included).
+    for padded in [
+        "\u{3000}5\u{3000}",
+        "\u{FEFF}5",
+        "5\u{2028}",
+        "\u{00A0}5\u{00A0}",
+        "\t 5 \n",
+    ] {
+        assert_eq!(js_number(padded), 5.0, "padded {padded:?}");
+    }
+    // U+0085 (NEL) is deliberately absent from the JS whitespace set.
+    assert!(js_number("\u{85}5").is_nan());
 }
 
 #[test]
