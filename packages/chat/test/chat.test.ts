@@ -77,6 +77,13 @@ describe("chat piped loop", () => {
     expect(output).toContain("Unknown command /nope");
   });
 
+  it("prints an unknown slash notice only once before the next message", async () => {
+    const { output } = await run("/nope\nhi\n/exit\n", (_text, ctl) => ctl.delta("reply"));
+    expect(output.match(/Unknown command \/nope/g) ?? []).toHaveLength(1);
+    expect(output).toContain("❯ hi");
+    expect(output).toContain("reply");
+  });
+
   it("clears the transcript on /clear", async () => {
     const { output } = await run("hi\n/clear\n/exit\n", (_t, ctl) => ctl.delta("reply"));
     // The separator is printed and the loop survives the clear.
