@@ -84,4 +84,24 @@ describe("chat TTY loop", () => {
     expect(result.exitReason).toBe("exit");
     expect(handler).not.toHaveBeenCalled();
   });
+
+  it("clears the composer draft after a slash command", async () => {
+    const seen: string[] = [];
+    const { io, done } = startChat((text) => {
+      seen.push(text);
+    });
+
+    io.input.write("/help\r");
+    await settle();
+    io.input.write("abc\r");
+    await settle();
+
+    // The slash line must not stay in the draft and get prepended to "abc".
+    expect(seen).toEqual(["abc"]);
+    expect(io.written()).not.toContain("Unknown command /helpabc");
+
+    io.input.write("\u0004"); // empty composer: Ctrl+D exits
+    const result = await done;
+    expect(result.exitReason).toBe("exit");
+  });
 });
